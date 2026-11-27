@@ -54,7 +54,8 @@ var SCHEMAS = {
   Clients: [
     'client_id', 'token', 'name', 'field', 'template', 'include', 'exclude',
     'branch', 'stages_open', 'stages_locked', 'show_probes', 'intro',
-    'deadline', 'status', 'consent_at', 'consent_version', 'created_at'
+    'deadline', 'status', 'consent_at', 'consent_version', 'created_at',
+    'salutation'
   ],
   Responses: [
     'client_id', 'round', 'stage', 'code', 'answer', 'answer_extra',
@@ -80,7 +81,7 @@ var SCHEMAS = {
 var PLAIN_TEXT_COLUMNS = {
   Questions: ['code', 'group', 'branch', 'probes'],
   Templates: ['template_id', 'default_branch', 'codes'],
-  Clients: ['client_id', 'token', 'template', 'include', 'exclude', 'branch', 'stages_open', 'stages_locked', 'deadline', 'consent_at', 'consent_version', 'created_at'],
+  Clients: ['client_id', 'token', 'template', 'include', 'exclude', 'branch', 'stages_open', 'stages_locked', 'deadline', 'consent_at', 'consent_version', 'created_at', 'salutation'],
   Responses: ['client_id', 'round', 'code', 'flags', 'matched_vague', 'updated_at'],
   LiveNotes: ['client_id', 'round', 'code', 'tag', 'created_at'],
   StageReviews: ['client_id', 'round', 'submitted_at'],
@@ -400,6 +401,68 @@ function interpolateVars_(text, client) {
     .replace(/\{field\}/g, String((client && client.field) || 'lĩnh vực của anh/chị'));
 }
 
+/**
+ * Chuẩn hoá xưng hô của khách: 'anh' | 'chị' | '' (để chung "anh/chị").
+ */
+function normalizeSalutation_(val) {
+  var v = String(val || '').trim().toLowerCase();
+  if (v === 'anh') return 'anh';
+  if (v === 'chị' || v === 'chi') return 'chị';
+  return '';
+}
+
+/**
+ * Tên gọi thân mật theo văn hoá Việt: "chị Hà" (xưng hô + tên riêng = từ cuối của họ tên).
+ * Chưa chọn xưng hô -> giữ nguyên họ tên đầy đủ.
+ */
+function buildAddressName_(client) {
+  var name = String((client && client.name) || '').trim();
+  var sal = normalizeSalutation_(client && client.salutation);
+  if (!sal) return name;
+  var parts = name.split(/\s+/).filter(Boolean);
+  var given = parts.length ? parts[parts.length - 1] : '';
+  return given ? (sal + ' ' + given) : sal;
+}
+
+/**
+ * Thay "anh/chị" chung chung bằng đúng xưng hô của khách (giữ chữ hoa đầu câu).
+ */
+function personalizeText_(text, client) {
+  var s = String(text || '');
+  var sal = normalizeSalutation_(client && client.salutation);
+  if (!sal || !s) return s;
+  var cap = sal.charAt(0).toUpperCase() + sal.slice(1);
+  return s.replace(/Anh\/chị/g, cap).replace(/anh\/chị/g, sal);
+}
+
+/**
+ * Định dạng mốc thời gian ISO (UTC) sang giờ Việt Nam "HH:mm dd/MM/yyyy" (UTC+7, không có giờ mùa hè).
+ */
+var VN_UTC_OFFSET_HOURS = 7;
+function formatLocalTime_(iso) {
+  var raw = String(iso || '').trim();
+  if (!raw) return '';
+  var ms = Date.parse(raw);
+  if (isNaN(ms)) return raw;
+  var d = new Date(ms + VN_UTC_OFFSET_HOURS * 3600 * 1000);
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ' ' +
+    p2(d.getUTCDate()) + '/' + p2(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
+}
+
+/**
+ * Tự bổ sung cột còn thiếu ở dòng tiêu đề (an toàn với Sheet production chưa chạy "Nâng cấp cấu trúc").
+ */
+function ensureColumn_(sheetName, colName) {
+  try {
+    var sheet = getActiveSpreadsheet_().getSheetByName(sheetName);
+    if (!sheet) return;
+    var info = getTabHeaders_(sheet);
+    if (Object.prototype.hasOwnProperty.call(info.map, colName)) return;
+    sheet.getRange(1, info.headers.length + 1, 1, 1).setValues([[colName]]);
+  } catch (e) {}
+}
+
 function countWords_(text) {
   if (!text) return 0;
   var cleaned = String(text).trim();
@@ -526,7 +589,8 @@ function normalizeClient_(raw) {
     status: String(raw.status || 'active').trim().toLowerCase(),
     consent_at: String(raw.consent_at || '').trim(),
     consent_version: String(raw.consent_version || '').trim(),
-    created_at: String(raw.created_at || '').trim()
+    created_at: String(raw.created_at || '').trim(),
+    salutation: normalizeSalutation_(raw.salutation)
   };
 }
 
@@ -551,6 +615,7 @@ function resolveClientQuestions_(client, bundle, options) {
   var needsBranchChoice = false;
   var hasBranchA = false;
   var hasBranchB = false;
+  var branchCount = { A: 0, B: 0 };
 
   var matched = [];
   bundle.questions.forEach(function (q) {
@@ -561,6 +626,7 @@ function resolveClientQuestions_(client, bundle, options) {
 
     if (q.branch === 'A') hasBranchA = true;
     if (q.branch === 'B') hasBranchB = true;
+    if (q.branch === 'A' || q.branch === 'B') branchCount[q.branch]++;
 
     if (q.branch) {
       if (!effectiveBranch) {
@@ -580,7 +646,8 @@ function resolveClientQuestions_(client, bundle, options) {
   return {
     questions: matched,
     effectiveBranch: effectiveBranch,
-    needsBranchChoice: needsBranchChoice
+    needsBranchChoice: needsBranchChoice,
+    pendingBranchCount: needsBranchChoice ? Math.max(branchCount.A, branchCount.B) : 0
   };
 }
 

@@ -67,6 +67,10 @@
       <div class="status-icon" id="errorIcon">🔒</div>
       <h1 id="errorTitle" class="h2">Không mở được liên kết</h1>
       <p id="errorMessage" class="muted"></p>
+      <div class="error-actions">
+        <button id="retryBtn" class="btn btn-primary hidden" type="button">Thử lại</button>
+      </div>
+      <p id="errorHelp" class="muted small error-help">Nếu vẫn chưa mở được, anh/chị nhắn lại chuyên gia qua Zalo để nhận đường link mới nhé.</p>
     </section>
 
     <!-- Màn hình 1: Chào & Đồng ý bảo mật -->
@@ -74,53 +78,36 @@
       <h1 class="h1" id="welcomeGreeting">Xin chào anh/chị</h1>
       <p id="welcomeIntro" class="lead"></p>
 
-      <div class="info-grid">
-        <div class="info-box">
-          <span class="info-label">Số câu cần chuẩn bị</span>
-          <strong id="welcomeCount" class="info-value">9 câu</strong>
-        </div>
-        <div class="info-box">
-          <span class="info-label">Thời gian dự kiến</span>
-          <strong id="welcomeDuration" class="info-value">20–30 phút</strong>
-        </div>
-        <div class="info-box" id="welcomeDeadlineBox">
-          <span class="info-label">Hạn hoàn thành</span>
-          <strong id="welcomeDeadline" class="info-value">Trước buổi gặp</strong>
-        </div>
-      </div>
+      <ul class="meta-chips" aria-label="Thông tin phần chuẩn bị">
+        <li class="meta-chip"><span class="meta-chip-k">Số câu</span><strong id="welcomeCount">9 câu</strong></li>
+        <li class="meta-chip"><span class="meta-chip-k">Thời gian</span><strong id="welcomeDuration">20–30 phút</strong></li>
+        <li class="meta-chip" id="welcomeDeadlineBox"><span class="meta-chip-k">Hạn</span><strong id="welcomeDeadline">Trước buổi gặp</strong></li>
+      </ul>
 
-      <div class="tips-box">
-        <div class="tips-title">Để hoàn thành nhẹ nhàng và chất lượng nhất:</div>
-        <ul>
-          <li>Anh/chị không cần làm hết trong một lần — hệ thống tự lưu lại để anh/chị quay lại làm tiếp bất cứ lúc nào.</li>
-          <li>Gặp câu cần lục số liệu/tin nhắn, anh/chị cứ bấm <b>"Làm sau"</b> để nhảy sang câu khác trước.</li>
-          <li>Trên điện thoại, anh/chị có thể bấm nút <b>🎤 micro trên bàn phím</b> để nói thành chữ cho nhanh và tự nhiên.</li>
-        </ul>
-      </div>
+      <ul class="tips-list">
+        <li><span class="tip-ic" aria-hidden="true">💾</span><span>Tự lưu sau mỗi câu — làm dần, quay lại link này bất cứ lúc nào.</span></li>
+        <li><span class="tip-ic" aria-hidden="true">⏭</span><span>Câu cần lục số liệu? Bấm <b>Làm sau</b> để sang câu khác trước.</span></li>
+        <li><span class="tip-ic" aria-hidden="true">🎤</span><span>Lười gõ? Bấm micro trên bàn phím điện thoại để nói thành chữ.</span></li>
+      </ul>
 
       <details id="welcomePrevSummary" class="prev-summary-box hidden">
         <summary>📌 Xem lại Tóm tắt đã thống nhất ở Giai đoạn trước</summary>
         <div id="welcomePrevSummaryBody" class="prev-summary-body"></div>
       </details>
 
-      <label class="consent-box" id="consentLabel">
-        <input type="checkbox" id="consentCheckbox">
-        <span id="consentText"></span>
-      </label>
-
-      <div class="welcome-actions">
-        <button id="startBtn" class="btn btn-primary btn-lg" type="button" disabled>
-          Bắt đầu trả lời →
+      <div class="welcome-actions sticky-actions">
+        <button id="startBtn" class="btn btn-primary btn-lg btn-block" type="button">
+          Đồng ý &amp; Bắt đầu →
         </button>
+        <p id="consentNote" class="consent-note">
+          <span aria-hidden="true">🔒</span>
+          <span>Khi bấm bắt đầu, anh/chị xác nhận: “<span id="consentText"></span>”</span>
+        </p>
       </div>
     </section>
 
     <!-- Màn hình 2: Câu hỏi (mỗi màn 1 câu) -->
     <section id="viewQuestion" class="card hidden">
-      <div class="q-meta-row">
-        <span id="qCodeBadge" class="code-pill">1.2.2</span>
-      </div>
-
       <div id="lockedNotice" class="locked-notice hidden">
         🔒 <b>Phần này đã được chốt</b> sau buổi làm việc trước. Anh/chị có thể xem lại câu trả lời của mình nhưng không cần chỉnh sửa thêm.
       </div>
@@ -178,8 +165,7 @@
           </div>
         </div>
         <div class="evidence-actions">
-          <button id="skipEvidenceBtn" class="btn btn-ghost" type="button">Bỏ qua, đi tiếp</button>
-          <button id="saveEvidenceBtn" class="btn btn-amber" type="button">Lưu bổ sung &amp; Tiếp →</button>
+          <button id="skipEvidenceBtn" class="btn btn-link" type="button">Bỏ qua phần này</button>
         </div>
       </div>
 
@@ -197,7 +183,7 @@
         </div>
       </div>
 
-      <div class="q-footer">
+      <div class="q-footer sticky-actions">
         <div class="q-footer-left">
           <button id="prevBtn" class="btn btn-ghost" type="button">← Câu trước</button>
           <button id="skipBtn" class="btn btn-ghost" type="button">Làm sau</button>
@@ -235,9 +221,12 @@
 
       <div id="reviewList" class="review-list"></div>
 
-      <div class="review-actions">
-        <button id="backFromReviewBtn" class="btn btn-ghost" type="button">← Quay lại chỉnh sửa</button>
-        <button id="submitStageBtn" class="btn btn-primary btn-lg" type="button">Hoàn tất &amp; Gửi cho chuyên gia ✓</button>
+      <div class="review-actions sticky-actions">
+        <button id="backFromReviewBtn" class="btn btn-ghost" type="button">← Sửa tiếp</button>
+        <div class="review-actions-right">
+          <button id="finishMissingBtn" class="btn btn-secondary hidden" type="button">Làm nốt câu còn thiếu</button>
+          <button id="submitStageBtn" class="btn btn-primary btn-lg" type="button">Gửi cho chuyên gia ✓</button>
+        </div>
       </div>
     </section>
 
@@ -246,6 +235,11 @@
       <div class="done-badge">✓</div>
       <h1 class="h2">Đã gửi dữ liệu thành công!</h1>
       <p id="doneMessage" class="lead"></p>
+      <ol class="next-steps" aria-label="Bước tiếp theo">
+        <li><b>Chuyên gia đọc kỹ</b> phần chuẩn bị của anh/chị.</li>
+        <li><b>Liên hệ anh/chị</b> để hẹn buổi làm việc trực tiếp.</li>
+        <li>Trong buổi gặp, hai bên <b>đào sâu</b> những điểm đáng giá nhất.</li>
+      </ol>
       <p id="doneTimestamp" class="muted small"></p>
       <div class="done-actions">
         <button id="reopenReviewBtn" class="btn btn-secondary" type="button">Xem lại câu trả lời của anh/chị</button>

@@ -33,6 +33,7 @@ function serializeClientForUi_(c, baseUrl) {
     status: c.status,
     consent_at: c.consent_at,
     created_at: c.created_at,
+    salutation: c.salutation || '',
     link: buildClientLink_(c.token, baseUrl)
   };
 }
@@ -383,8 +384,10 @@ function ccCreateClient(input) {
       status: 'active',
       consent_at: '',
       consent_version: '',
-      created_at: nowIso_()
+      created_at: nowIso_(),
+      salutation: normalizeSalutation_(input && input.salutation)
     };
+    ensureColumn_(TABS.CLIENTS, 'salutation');
     appendRowByHeader_(TABS.CLIENTS, record);
   } finally {
     lock.releaseLock();
@@ -412,6 +415,7 @@ function ccUpdateClient(input) {
   if (input.field !== undefined) patch.field = String(input.field).trim();
   if (input.deadline !== undefined) patch.deadline = String(input.deadline).trim();
   if (input.intro !== undefined) patch.intro = String(input.intro).trim();
+  if (input.salutation !== undefined) patch.salutation = normalizeSalutation_(input.salutation);
   if (input.include !== undefined) patch.include = parsePipeList_(input.include).join('|');
   if (input.exclude !== undefined) patch.exclude = parsePipeList_(input.exclude).join('|');
   if (input.show_probes !== undefined) patch.show_probes = Boolean(input.show_probes);
@@ -431,6 +435,8 @@ function ccUpdateClient(input) {
     var stVal = String(input.status).trim().toLowerCase();
     patch.status = (stVal === 'closed' || stVal === 'archived') ? stVal : 'active';
   }
+
+  if (patch.salutation !== undefined) ensureColumn_(TABS.CLIENTS, 'salutation');
 
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);

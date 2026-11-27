@@ -210,17 +210,20 @@ function handleGetSession_(client, payload) {
       client: {
         client_id: client.client_id,
         name: client.name,
+        salutation: client.salutation || '',
+        address_name: buildAddressName_(client),
         field: client.field,
         branch: resolved.effectiveBranch,
         stages_open: client.stages_open,
         stages_locked: client.stages_locked,
-        intro: interpolateVars_(client.intro, client),
+        intro: personalizeText_(interpolateVars_(client.intro, client), client),
         deadline: client.deadline,
         has_consented: hasConsented,
         consent_at: client.consent_at
       },
       round: round,
       needs_branch_choice: resolved.needsBranchChoice,
+      pending_branch_count: resolved.pendingBranchCount || 0,
       stage_titles: STAGE_TITLES,
       questions: safeQuestions,
       responses: responsesMap,
@@ -408,6 +411,16 @@ function handleSubmitStage_(client, payload) {
   };
 }
 
+/**
+ * Link mở thẳng hồ sơ khách trên Trung tâm Điều khiển Web (admin.html#c=C001&s=1).
+ */
+function buildAdminDeepLink_(clientId, stage) {
+  var base = getClientAppBaseUrl_();
+  if (!base) return '';
+  var root = String(base).replace(/#.*$/, '').replace(/[^\/]*$/, '');
+  return root + 'admin.html#c=' + encodeURIComponent(clientId) + (stage ? ('&s=' + stage) : '');
+}
+
 function sendSubmitNotificationEmail_(client, stage, round) {
   var bundle = getStaticBundle_();
   var shouldNotify = bundle.config.notify_email_on_submit === undefined
@@ -428,10 +441,12 @@ function sendSubmitNotificationEmail_(client, stage, round) {
   } catch (e) {}
 
   var cleanText = buildCleanAnswersText_(client.client_id, stage, round, { anonymize: false });
+  var adminUrl = buildAdminDeepLink_(client.client_id, stage);
   var subject = '[THCN] Khách ' + client.name + ' (' + client.client_id + ') đã hoàn thành Giai đoạn ' + stage;
   var body = [
     'Khách hàng ' + client.name + ' (' + client.client_id + ' – ' + (client.field || 'Chưa rõ') + ') vừa bấm Hoàn tất & Gửi bài cho Giai đoạn ' + stage + '.',
-    ssUrl ? ('Mở Sheet & Trung tâm Điều khiển: ' + ssUrl) : '',
+    adminUrl ? ('Mở thẳng hồ sơ khách trên Trung tâm Điều khiển: ' + adminUrl) : '',
+    ssUrl ? ('Mở Google Sheet: ' + ssUrl) : '',
     '',
     '============================================================',
     cleanText

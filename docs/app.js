@@ -93,22 +93,22 @@
     [
       'inAppBanner', 'inAppName', 'dismissInAppBtn',
       'appHeader', 'brandTitle', 'syncBadge', 'drawerTrigger', 'progressPillText', 'progressBarFill',
-      'viewLoading', 'viewError', 'errorIcon', 'errorTitle', 'errorMessage',
+      'viewLoading', 'viewError', 'errorIcon', 'errorTitle', 'errorMessage', 'retryBtn', 'errorHelp',
       'viewWelcome', 'welcomeGreeting', 'welcomeIntro',
       'welcomeCount', 'welcomeDuration', 'welcomeDeadlineBox', 'welcomeDeadline',
       'welcomePrevSummary', 'welcomePrevSummaryBody',
       'drawerPrevSummary', 'drawerPrevSummaryBody',
-      'consentCheckbox', 'consentText', 'startBtn',
-      'viewQuestion', 'qCodeBadge', 'lockedNotice',
+      'consentNote', 'consentText', 'startBtn',
+      'viewQuestion', 'lockedNotice',
       'qContextEcho', 'qContextEchoLabel', 'qContextEchoText', 'qTitle',
       'qHintBox', 'qHintText', 'qProbesBox', 'qProbesList',
       'answerInput', 'voiceBtn', 'voiceBtnLabel', 'mobileMicTip', 'wordCountLabel', 'voiceStatus',
       'evidenceBox', 'evidenceReason', 'extraInput', 'extraVoiceBtn', 'extraVoiceBtnLabel', 'extraMobileMicTip',
-      'skipEvidenceBtn', 'saveEvidenceBtn',
+      'skipEvidenceBtn',
       'savedExtraWrap', 'savedExtraInput', 'savedExtraToolbar', 'savedExtraVoiceBtn', 'savedExtraVoiceBtnLabel',
       'prevBtn', 'skipBtn', 'nextBtn',
       'viewBranch', 'branchABtn', 'branchBBtn',
-      'viewReview', 'reviewEyebrow', 'reviewTitle', 'reviewSub', 'reviewList', 'backFromReviewBtn', 'submitStageBtn',
+      'viewReview', 'reviewEyebrow', 'reviewTitle', 'reviewSub', 'reviewList', 'backFromReviewBtn', 'submitStageBtn', 'finishMissingBtn',
       'viewDone', 'doneMessage', 'doneTimestamp', 'reopenReviewBtn',
       'drawerBackdrop', 'questionDrawer', 'drawerSummary', 'closeDrawerBtn', 'drawerBody', 'drawerToReviewBtn'
     ].forEach(function (id) { el[id] = $(id); });
@@ -117,10 +117,11 @@
   function bindEvents() {
     el.dismissInAppBtn.addEventListener('click', function () { el.inAppBanner.classList.add('hidden'); });
 
-    el.consentCheckbox.addEventListener('change', function () {
-      el.startBtn.disabled = !el.consentCheckbox.checked;
-    });
     el.startBtn.addEventListener('click', onStartInterview);
+    el.retryBtn.addEventListener('click', function () {
+      el.appHeader.classList.remove('hidden');
+      loadLiveSession();
+    });
 
     el.answerInput.addEventListener('input', onAnswerInput);
     el.savedExtraInput.addEventListener('input', onSavedExtraInput);
@@ -140,7 +141,6 @@
     el.nextBtn.addEventListener('click', onNextQuestion);
 
     el.skipEvidenceBtn.addEventListener('click', onSkipEvidence);
-    el.saveEvidenceBtn.addEventListener('click', onSaveEvidence);
 
     el.branchABtn.addEventListener('click', function () { chooseBranch('A'); });
     el.branchBBtn.addEventListener('click', function () { chooseBranch('B'); });
@@ -151,6 +151,13 @@
       openQuestionByIndex(state.currentIndex);
     });
     el.submitStageBtn.addEventListener('click', onSubmitStage);
+    el.finishMissingBtn.addEventListener('click', function () {
+      var idx = Logic.findNextUnansweredIndex(state.session.questions, state.responses, state.activeStage, -1);
+      if (idx === -1) return;
+      state.returnToReviewMode = true;
+      state.openedUnansweredFromReview = true;
+      openQuestionByIndex(idx);
+    });
     el.reopenReviewBtn.addEventListener('click', openReviewView);
 
     el.drawerTrigger.addEventListener('click', openDrawer);
@@ -218,9 +225,14 @@
         if (err && (err.code === 'NOT_FOUND' || err.code === 'INVALID_TOKEN' || err.code === 'SESSION_CLOSED')) {
           try { sessionStorage.removeItem('thcn_active_token'); } catch (e) {}
         }
-        var icon = err.code === 'SESSION_CLOSED' ? '✅' : '🔒';
-        var title = err.code === 'SESSION_CLOSED' ? 'Phiên phỏng vấn đã đóng' : 'Không tải được phiên phỏng vấn';
-        showError(icon, title, err.message || 'Anh/chị vui lòng kiểm tra kết nối mạng và tải lại trang.');
+        var fatal = err && (err.code === 'NOT_FOUND' || err.code === 'INVALID_TOKEN' || err.code === 'SESSION_CLOSED');
+        var icon = err.code === 'SESSION_CLOSED' ? '✅' : (fatal ? '🔒' : '📶');
+        var title = err.code === 'SESSION_CLOSED' ? 'Phiên phỏng vấn đã đóng'
+          : (fatal ? 'Đường link chưa đúng hoặc đã hết hạn' : 'Chưa kết nối được máy chủ');
+        showError(icon, title, err.message || 'Anh/chị vui lòng kiểm tra kết nối mạng rồi thử lại.', {
+          retry: !fatal,
+          help: err.code !== 'SESSION_CLOSED'
+        });
       });
   }
 
@@ -242,16 +254,20 @@
     });
 
     restoreLocalDraftsAndQueue();
+    restorePendingConsent();
     setupVoiceAvailability();
+    personalizeStaticDom();
     renderPreviousSummaries();
     el.appHeader.classList.remove('hidden');
     updateHeaderProgress();
 
-    if (sessionData.client.has_consented) {
-      var startIdx = findFirstUnansweredIndex(state.activeStage);
-      openQuestionByIndex(startIdx);
+    if (!sessionData.client.has_consented) {
+      renderWelcomeScreen({ returning: false });
+    } else if (isFreshlyOpenedStage()) {
+      // Giai đoạn mới vừa mở trên đúng link cũ -> chào lại + tóm tắt đã chốt, 1 chạm để tiếp tục
+      renderWelcomeScreen({ returning: true });
     } else {
-      renderWelcomeScreen();
+      openQuestionByIndex(findFirstUnansweredIndex(state.activeStage));
     }
 
     if (state.pendingQueue.length > 0 && navigator.onLine) {
@@ -276,46 +292,121 @@
 
   // ==================== WELCOME & CONSENT ====================
 
-  function renderWelcomeScreen() {
+  function getAddressName() {
+    var c = (state.session && state.session.client) || {};
+    return c.address_name || c.name || 'anh/chị';
+  }
+
+  function txt(s) {
+    var sal = state.session && state.session.client && state.session.client.salutation;
+    return Logic.personalize(Logic.stripQuestionCodes(s), sal);
+  }
+
+  /**
+   * Cá nhân hoá 1 lần toàn bộ chữ tĩnh trên trang ("anh/chị" -> "chị") khi đã biết xưng hô của khách.
+   */
+  function personalizeStaticDom() {
+    var sal = state.session && state.session.client && state.session.client.salutation;
+    if (!sal) return;
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var node;
+    while ((node = walker.nextNode())) {
+      if (/anh\/chị/i.test(node.nodeValue)) node.nodeValue = Logic.personalize(node.nodeValue, sal);
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[placeholder]'), function (n) {
+      n.setAttribute('placeholder', Logic.personalize(n.getAttribute('placeholder'), sal));
+    });
+  }
+
+  function isFreshlyOpenedStage() {
+    if (state.activeStage <= 1) return false;
+    if (state.session.client.stages_locked.indexOf(state.activeStage) !== -1) return false;
+    var seenKey = 'thcn_stage_seen_' + state.session.client.client_id + '_' + state.activeStage;
+    try { if (localStorage.getItem(seenKey)) return false; } catch (e) {}
+    return Logic.computeStageProgress(state.session.questions, state.responses, state.activeStage).answered === 0;
+  }
+
+  function renderWelcomeScreen(opts) {
+    var returning = Boolean(opts && opts.returning);
+    state.welcomeReturning = returning;
     var client = state.session.client;
     var stageQs = state.session.questions.filter(function (q) { return q.stage === state.activeStage; });
-    var minMins = Math.max(10, stageQs.length * 2);
-    var maxMins = Math.max(15, stageQs.length * 3);
+    var count = Logic.estimateStageTotal(stageQs.length, state.session.needs_branch_choice, Boolean(client.branch), state.session.pending_branch_count);
+    var minMins = Math.max(10, count * 2);
+    var maxMins = Math.max(15, count * 3);
+    var addr = getAddressName();
 
-    el.welcomeGreeting.textContent = 'Xin chào ' + (client.name || 'anh/chị') + ' 👋';
-    el.welcomeIntro.textContent = client.intro || 'Cảm ơn anh/chị đã dành thời gian chuẩn bị dữ kiện trước buổi làm việc trực tiếp.';
-    el.welcomeCount.textContent = stageQs.length + ' câu';
+    if (returning) {
+      el.welcomeGreeting.textContent = 'Chào mừng ' + addr + ' quay lại 👋';
+      el.welcomeIntro.textContent = txt('Phần chuẩn bị tiếp theo đã được mở ngay trên đường link này. Những điểm hai bên đã thống nhất nằm ở bên dưới để anh/chị tiện xem lại trước khi trả lời.');
+      if (el.welcomePrevSummary) el.welcomePrevSummary.open = true;
+    } else {
+      el.welcomeGreeting.textContent = 'Xin chào ' + addr + ' 👋';
+      el.welcomeIntro.textContent = txt(client.intro || 'Cảm ơn anh/chị đã dành thời gian chuẩn bị dữ kiện trước buổi làm việc trực tiếp.');
+    }
+    el.welcomeCount.textContent = count + ' câu';
     el.welcomeDuration.textContent = minMins + '–' + maxMins + ' phút';
     if (client.deadline) {
       el.welcomeDeadline.textContent = client.deadline;
       el.welcomeDeadlineBox.classList.remove('hidden');
     } else {
-      el.welcomeDeadline.textContent = 'Trước buổi gặp 3 ngày';
+      el.welcomeDeadlineBox.classList.add('hidden');
     }
-    el.consentText.textContent = state.session.config.consent_text ||
+    var consent = state.session.config.consent_text ||
       'Tôi đồng ý cung cấp thông tin này cho quá trình tư vấn thương hiệu cá nhân. Dữ liệu chỉ phục vụ cho dự án tư vấn của tôi.';
-    el.consentCheckbox.checked = false;
-    el.startBtn.disabled = true;
+    el.consentText.textContent = consent;
+    el.consentNote.classList.toggle('hidden', returning);
+    el.startBtn.disabled = false;
+    el.startBtn.textContent = returning ? 'Tiếp tục trả lời →' : 'Đồng ý & Bắt đầu →';
 
     showOnly('viewWelcome');
+    window.scrollTo(0, 0);
   }
 
+  /**
+   * 1 chạm "Đồng ý & Bắt đầu": mở câu hỏi ngay (0ms), ghi nhận đồng ý chạy nền theo chuỗi đồng bộ tuần tự.
+   */
   function onStartInterview() {
-    if (!el.consentCheckbox.checked) return;
-    el.startBtn.disabled = true;
-    el.startBtn.textContent = 'Đang khởi tạo...';
+    var client = state.session.client;
+    try { localStorage.setItem('thcn_stage_seen_' + client.client_id + '_' + state.activeStage, '1'); } catch (e) {}
 
-    callApi('saveConsent', { consent_version: state.session.config.consent_version })
-      .then(function () {
-        state.session.client.has_consented = true;
-        el.startBtn.textContent = 'Bắt đầu trả lời →';
-        openQuestionByIndex(findFirstUnansweredIndex(state.activeStage));
-      })
-      .catch(function (err) {
-        el.startBtn.disabled = false;
-        el.startBtn.textContent = 'Bắt đầu trả lời →';
-        alert(err.message || 'Không thể lưu xác nhận, anh/chị vui lòng thử lại.');
-      });
+    if (!client.has_consented) {
+      client.has_consented = true;
+      markConsentPending(true);
+      syncConsentInBackground();
+    }
+    openQuestionByIndex(findFirstUnansweredIndex(state.activeStage));
+  }
+
+  function consentPendingKey() {
+    return 'thcn_consent_pending_' + state.session.client.client_id;
+  }
+
+  function markConsentPending(on) {
+    try {
+      if (on) localStorage.setItem(consentPendingKey(), state.session.config.consent_version || '1');
+      else localStorage.removeItem(consentPendingKey());
+    } catch (e) {}
+  }
+
+  function syncConsentInBackground() {
+    state.syncChain = state.syncChain.then(function () {
+      return callApi('saveConsent', { consent_version: state.session.config.consent_version })
+        .then(function () { markConsentPending(false); })
+        .catch(function () { /* giữ cờ chờ, tự gửi lại ở lần mở trang / có mạng kế tiếp */ });
+    });
+  }
+
+  function restorePendingConsent() {
+    var pending = '';
+    try { pending = localStorage.getItem(consentPendingKey()) || ''; } catch (e) {}
+    if (!pending) return;
+    if (state.session.client.has_consented) {
+      markConsentPending(false);
+      return;
+    }
+    state.session.client.has_consented = true;
+    syncConsentInBackground();
   }
 
   function renderPreviousSummaries() {
@@ -345,15 +436,15 @@
   function renderContextEcho(q) {
     if (!el.qContextEcho) return;
     var refMap = {
-      '2.1.2': { ref: '2.1.1', label: 'Nhóm khách hàng anh/chị đã chọn ở câu 2.1.1:' },
-      '2.1.3': { ref: '2.1.1', label: 'Nhóm khách hàng anh/chị đã chọn ở câu 2.1.1:' },
-      '3.2.2': { ref: '3.2.1', label: 'Tài sản trải nghiệm thử anh/chị nêu ở câu 3.2.1:' }
+      '2.1.2': { ref: '2.1.1', label: 'Nhóm khách hàng anh/chị đã chọn ở trên:' },
+      '2.1.3': { ref: '2.1.1', label: 'Nhóm khách hàng anh/chị đã chọn ở trên:' },
+      '3.2.2': { ref: '3.2.1', label: 'Tài sản trải nghiệm thử anh/chị đã nêu ở trên:' }
     };
     var cfg = refMap[q.code];
     var refResp = cfg ? state.responses[cfg.ref] : null;
     var refText = refResp && String(refResp.answer || '').trim();
     if (cfg && refText) {
-      el.qContextEchoLabel.textContent = cfg.label;
+      el.qContextEchoLabel.textContent = txt(cfg.label);
       el.qContextEchoText.textContent = refText.length > 260 ? (refText.slice(0, 260) + '...') : refText;
       el.qContextEcho.classList.remove('hidden');
     } else {
@@ -389,19 +480,18 @@
     state.usedVoiceOnCurrent = resp.input_mode === 'noi' || resp.input_mode === 'hon_hop';
     state.usedTypeOnCurrent = resp.input_mode === 'go' || resp.input_mode === 'hon_hop';
 
-    el.qCodeBadge.textContent = q.code;
     renderContextEcho(q);
-    el.qTitle.textContent = q.question_self;
+    el.qTitle.textContent = txt(q.question_self);
 
     if (q.self_hint) {
-      el.qHintText.textContent = q.self_hint;
+      el.qHintText.textContent = txt(q.self_hint);
       el.qHintBox.classList.remove('hidden');
     } else {
       el.qHintBox.classList.add('hidden');
     }
 
     if (q.probes && q.probes.length > 0) {
-      el.qProbesList.innerHTML = q.probes.map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('');
+      el.qProbesList.innerHTML = q.probes.map(function (p) { return '<li>' + escapeHtml(txt(p)) + '</li>'; }).join('');
       el.qProbesBox.open = false;
       el.qProbesBox.classList.remove('hidden');
     } else {
@@ -654,7 +744,9 @@
         state.promptedCodes[q.code] = true;
         el.evidenceReason.textContent = check.reason;
         el.extraInput.value = '';
+        el.evidenceReason.textContent = txt(check.reason);
         el.evidenceBox.classList.remove('hidden');
+        el.nextBtn.textContent = 'Lưu & Tiếp →';
         // Lưu nền luôn câu trả lời chính trong lúc anh/chị đọc nhắc bằng chứng
         persistCurrentAnswer({ forceServer: false });
         el.extraInput.focus();
@@ -685,20 +777,6 @@
     el.evidenceBox.classList.add('hidden');
     // Chuyển trang tức thì (không chờ mạng), đồng bộ cờ bo_qua_nhac chạy nền
     persistCurrentAnswer({ forceServer: true, extraOverrides: { addFlag: 'bo_qua_nhac' } });
-    goForwardAfterCurrent();
-  }
-
-  function onSaveEvidence() {
-    stopVoiceIfRunning();
-    var extra = el.extraInput.value.trim();
-    el.savedExtraInput.value = extra;
-    el.evidenceBox.classList.add('hidden');
-    if (extra) el.savedExtraWrap.classList.remove('hidden');
-    // Chuyển trang tức thì (0ms), đồng bộ câu trả lời + bổ sung chạy nền
-    persistCurrentAnswer({
-      forceServer: true,
-      extraOverrides: extra ? null : { addFlag: 'bo_qua_nhac' }
-    });
     goForwardAfterCurrent();
   }
 
@@ -758,10 +836,10 @@
     var isStageLocked = state.session.client.stages_locked.indexOf(stage) !== -1;
 
     el.reviewEyebrow.textContent = 'XEM LẠI TRƯỚC KHI GỬI';
-    el.reviewTitle.textContent = 'Anh/chị đã trả lời ' + progress.answered + '/' + progress.total + ' câu';
-    el.reviewSub.textContent = progress.remaining > 0
-      ? 'Còn ' + progress.remaining + ' câu chưa trả lời. Anh/chị có thể bấm trực tiếp vào bất kỳ câu nào bên dưới để bổ sung, hoặc gửi luôn phần đã chuẩn bị.'
-      : 'Tuyệt vời! Anh/chị đã hoàn thành toàn bộ các câu chuẩn bị. Hãy rà nhanh một lượt rồi bấm Gửi cho chuyên gia.';
+    el.reviewTitle.textContent = txt('Anh/chị đã trả lời ' + progress.answered + '/' + progress.total + ' câu');
+    el.reviewSub.textContent = txt(progress.remaining > 0
+      ? 'Còn ' + progress.remaining + ' câu chưa trả lời — có thể làm nốt ngay, hoặc gửi luôn phần đã chuẩn bị (những câu còn lại sẽ trao đổi trong buổi gặp).'
+      : 'Tuyệt vời! Anh/chị đã hoàn thành toàn bộ. Rà nhanh một lượt rồi bấm Gửi cho chuyên gia nhé.');
 
     el.reviewList.innerHTML = stageQs.map(function (q) {
       var globalIdx = state.session.questions.indexOf(q);
@@ -771,14 +849,15 @@
         ? '<span class="badge" style="background:var(--success-bg);color:var(--success);">Đã trả lời (' + Logic.countWords(r.answer) + ' từ)</span>'
         : '<span class="badge" style="background:var(--amber-bg);color:var(--amber);">Chưa trả lời</span>';
       var preview = hasAns
-        ? '<p class="review-item-a">' + escapeHtml(r.answer) + (r.answer_extra ? '\n[Bổ sung]: ' + escapeHtml(r.answer_extra) : '') + '</p>'
-        : '<p class="review-item-a review-empty">Bấm vào đây để trả lời câu này...</p>';
+        ? '<span class="review-item-a">' + escapeHtml(r.answer) + (r.answer_extra ? '\n[Bổ sung]: ' + escapeHtml(r.answer_extra) : '') + '</span>'
+        : '<span class="review-item-a review-empty">Chạm để trả lời câu này →</span>';
+      var pos = stageQs.indexOf(q) + 1;
 
-      return '<div class="review-item" data-index="' + globalIdx + '" data-unanswered="' + (hasAns ? '0' : '1') + '">' +
-        '<div class="review-item-head"><span class="code-pill">' + escapeHtml(q.code) + '</span>' + badge + '</div>' +
-        '<p class="review-item-q">' + escapeHtml(q.question_self) + '</p>' +
+      return '<button type="button" class="review-item' + (hasAns ? '' : ' is-empty') + '" data-index="' + globalIdx + '" data-unanswered="' + (hasAns ? '0' : '1') + '">' +
+        '<span class="review-item-head"><span class="review-num">Câu ' + pos + '</span>' + badge + '</span>' +
+        '<span class="review-item-q">' + escapeHtml(txt(q.question_self)) + '</span>' +
         preview +
-        '</div>';
+        '</button>';
     }).join('');
 
     Array.prototype.forEach.call(el.reviewList.querySelectorAll('.review-item'), function (node) {
@@ -790,9 +869,17 @@
     });
 
     el.submitStageBtn.disabled = isStageLocked;
-    el.submitStageBtn.textContent = isStageLocked ? 'Phần này đã được khóa' : 'Hoàn tất & Gửi cho chuyên gia ✓';
+    el.submitStageBtn.textContent = isStageLocked ? 'Phần này đã được khóa'
+      : (progress.remaining > 0 ? 'Gửi luôn' : 'Gửi cho chuyên gia ✓');
+    el.submitStageBtn.classList.toggle('btn-primary', !(progress.remaining > 0) || isStageLocked);
+    el.submitStageBtn.classList.toggle('btn-secondary', progress.remaining > 0 && !isStageLocked);
+    el.finishMissingBtn.classList.toggle('hidden', !(progress.remaining > 0) || isStageLocked);
+    el.finishMissingBtn.classList.toggle('btn-primary', progress.remaining > 0);
+    el.finishMissingBtn.classList.toggle('btn-secondary', false);
+    el.finishMissingBtn.textContent = 'Làm nốt ' + progress.remaining + ' câu →';
 
     showOnly('viewReview');
+    updateHeaderProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -808,16 +895,17 @@
       })
       .then(function (res) {
         el.submitStageBtn.disabled = false;
-        el.submitStageBtn.textContent = 'Hoàn tất & Gửi cho chuyên gia ✓';
-        el.doneMessage.textContent = 'Cảm ơn ' + (state.session.client.name || 'anh/chị') + '! Phần chuẩn bị đã được gửi tới ' +
-          (CFG.CONSULTANT_NAME || 'chuyên gia tư vấn') + ' để tổng hợp trước buổi gặp trực tiếp.';
+        el.submitStageBtn.textContent = 'Gửi cho chuyên gia ✓';
+        el.doneMessage.textContent = 'Cảm ơn ' + getAddressName() + '! Phần chuẩn bị đã được gửi tới ' +
+          (CFG.CONSULTANT_NAME || 'chuyên gia tư vấn') + '.';
         el.doneTimestamp.textContent = 'Thời điểm ghi nhận: ' + formatTimeVi(res.submitted_at);
         showOnly('viewDone');
+        updateHeaderProgress();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       })
       .catch(function (err) {
         el.submitStageBtn.disabled = false;
-        el.submitStageBtn.textContent = 'Hoàn tất & Gửi cho chuyên gia ✓';
+        el.submitStageBtn.textContent = 'Gửi cho chuyên gia ✓';
         alert(err.message || 'Chưa gửi được xác nhận nộp bài (có thể do mất mạng). Câu trả lời của anh/chị vẫn an toàn, hãy thử bấm lại.');
       });
   }
@@ -831,8 +919,13 @@
     var curQ = getCurrentQuestion();
     var posInStage = curQ && curQ.stage === state.activeStage ? (stageQs.indexOf(curQ) + 1) : Math.max(1, prog.answered);
 
-    el.progressPillText.textContent = 'Câu ' + Math.max(1, posInStage) + '/' + Math.max(1, prog.total);
-    el.progressBarFill.style.width = prog.percent + '%';
+    var total = Logic.estimateStageTotal(prog.total, state.session.needs_branch_choice,
+      Boolean(state.session.client && state.session.client.branch), state.session.pending_branch_count);
+    var onSummaryView = !el.viewReview.classList.contains('hidden') || !el.viewDone.classList.contains('hidden');
+    el.progressPillText.textContent = onSummaryView
+      ? ('Đã làm ' + prog.answered + '/' + Math.max(1, total))
+      : ('Câu ' + Math.max(1, posInStage) + '/' + Math.max(1, total));
+    el.progressBarFill.style.width = (total > 0 ? Math.round((prog.answered / total) * 100) : 0) + '%';
   }
 
   function openDrawer() {
@@ -862,11 +955,12 @@
         var icon = entry.q.locked ? '🔒' : (hasAns ? '✓' : (isSkipped ? '⏳' : '○'));
         var color = hasAns ? 'color:var(--success);font-weight:700;' : (isSkipped ? 'color:var(--amber);' : 'color:var(--ink-muted);');
         var isCurrent = entry.idx === state.currentIndex ? ' current' : '';
-        var shortText = entry.q.question_self.length > 74 ? entry.q.question_self.slice(0, 74) + '…' : entry.q.question_self;
+        var qText = txt(entry.q.question_self);
+        var shortText = qText.length > 74 ? qText.slice(0, 74) + '…' : qText;
 
         return '<button class="drawer-item' + isCurrent + '" data-idx="' + entry.idx + '" type="button">' +
           '<span class="drawer-status" style="' + color + '">' + icon + '</span>' +
-          '<span class="drawer-item-text"><span class="drawer-item-code">' + escapeHtml(entry.q.code) + '</span> ' + escapeHtml(shortText) + '</span>' +
+          '<span class="drawer-item-text">' + escapeHtml(shortText) + '</span>' +
           '</button>';
       }).join('');
       return header + items;
@@ -1092,11 +1186,14 @@
     });
   }
 
-  function showError(icon, title, message) {
+  function showError(icon, title, message, opts) {
+    var o = opts || {};
     el.appHeader.classList.add('hidden');
     el.errorIcon.textContent = icon;
     el.errorTitle.textContent = title;
     el.errorMessage.textContent = message;
+    el.retryBtn.classList.toggle('hidden', !o.retry);
+    el.errorHelp.classList.toggle('hidden', !o.help);
     showOnly('viewError');
   }
 

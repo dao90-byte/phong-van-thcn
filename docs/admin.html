@@ -223,6 +223,28 @@
     .qb-sub { font-size: 11.5px; color: #047857; margin-top: 1px; word-break: break-all; }
     .qb-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
+    /* v4.2: Thanh "Bước tiếp theo" – 1 việc cần làm ngay, 1 nút */
+    .next-step {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 9px; padding: 10px 12px 10px 14px; margin-bottom: 12px;
+    }
+    .next-step.tone-amber { border-left-color: var(--amber); }
+    .next-step.tone-green { border-left-color: var(--green-dot); }
+    .ns-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ns-eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .ns-text strong { font-size: 13.5px; color: var(--ink); }
+    .ns-sub { font-size: 12px; color: var(--ink2); }
+    .ns-btns { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .autosave-state { font-size: 11px; color: var(--muted); margin-left: 6px; }
+    .autosave-state.ok { color: var(--green); }
+    .autosave-state.err { color: var(--red); }
+    @media (max-width: 640px) {
+      .next-step { flex-direction: column; align-items: stretch; }
+      .ns-btns { justify-content: stretch; }
+      .ns-btns .btn { flex: 1; justify-content: center; }
+    }
+
     /* Tab 1: Answers */
     .ans-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .chip-row { display: flex; gap: 5px; flex-wrap: wrap; }
@@ -710,6 +732,19 @@
 
         <!-- Scrollable Workspace Content -->
         <div class="ws-body">
+          <!-- v4.2: Bước tiếp theo theo trạng thái khách (giảm quyết định: 1 việc, 1 nút) -->
+          <div id="nextStepBar" class="next-step hidden" role="status" aria-live="polite">
+            <div class="ns-text">
+              <span class="ns-eyebrow">Bước tiếp theo</span>
+              <strong id="nsTitle"></strong>
+              <span id="nsSub" class="ns-sub"></span>
+            </div>
+            <div class="ns-btns">
+              <button id="nsSecondaryBtn" class="btn btn-sec btn-sm hidden" type="button"></button>
+              <button id="nsPrimaryBtn" class="btn btn-primary btn-sm" type="button"></button>
+            </div>
+          </div>
+
           <!-- Post-Create / Post-Transition Quick Action Banner -->
           <div id="quickBanner" class="quick-banner hidden">
             <div class="qb-text">
@@ -819,6 +854,14 @@
                   <input id="setName" class="inp">
                 </div>
                 <div>
+                  <label class="fld">Xưng hô với khách</label>
+                  <select id="setSalutation" class="inp">
+                    <option value="chị">Chị</option>
+                    <option value="anh">Anh</option>
+                    <option value="">Để chung “anh/chị”</option>
+                  </select>
+                </div>
+                <div>
                   <label class="fld">Lĩnh vực chuyên môn</label>
                   <input id="setField" class="inp">
                 </div>
@@ -892,23 +935,31 @@
       <div class="modal-body">
         <div class="grid2">
           <div>
-            <label class="fld">Tên khách hàng *</label>
-            <input id="newName" class="inp" placeholder="VD: Nguyễn Minh Anh">
+            <label class="fld" for="newName">Tên khách hàng *</label>
+            <input id="newName" class="inp" placeholder="VD: Nguyễn Minh Anh" autocomplete="off">
           </div>
           <div>
-            <label class="fld">Lĩnh vực chuyên môn</label>
-            <input id="newField" class="inp" placeholder="VD: Nha khoa thẩm mỹ">
+            <label class="fld" for="newSalutation">Xưng hô với khách</label>
+            <select id="newSalutation" class="inp">
+              <option value="chị">Chị (VD: “Chào chị Anh”)</option>
+              <option value="anh">Anh (VD: “Chào anh Nam”)</option>
+              <option value="">Để chung “anh/chị”</option>
+            </select>
           </div>
         </div>
         <div class="grid2">
           <div>
-            <label class="fld">Bộ câu hỏi</label>
-            <select id="newTemplate" class="inp"></select>
+            <label class="fld" for="newField">Lĩnh vực chuyên môn</label>
+            <input id="newField" class="inp" placeholder="VD: Nha khoa thẩm mỹ">
           </div>
           <div>
-            <label class="fld">Hạn hoàn thành (tuỳ chọn)</label>
+            <label class="fld" for="newDeadline">Hạn hoàn thành (tuỳ chọn)</label>
             <input id="newDeadline" class="inp" placeholder="VD: 30/11/2026">
           </div>
+        </div>
+        <div>
+          <label class="fld" for="newTemplate">Bộ câu hỏi</label>
+          <select id="newTemplate" class="inp"></select>
         </div>
         <details class="adv-box" style="margin-top:10px;">
           <summary>+ Tùy chỉnh lời chào riêng</summary>
@@ -1137,6 +1188,43 @@
     }
 
     // ==================== PURE CLIENT-SIDE DATA & EXPORT ENGINE (0ms) ====================
+    // v4.2: Giờ Việt Nam (UTC+7) cho mọi mốc thời gian hiển thị (trước đây hiển thị giờ UTC, lệch 7 tiếng)
+    function fmtLocal(iso) {
+      var raw = String(iso || '').trim();
+      if (!raw) return '';
+      var ms = Date.parse(raw);
+      if (isNaN(ms)) return raw;
+      var d = new Date(ms + 7 * 3600 * 1000);
+      function p2(n) { return (n < 10 ? '0' : '') + n; }
+      return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ' ' + p2(d.getUTCDate()) + '/' + p2(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
+    }
+
+    // v4.2: Xưng hô đúng với từng khách ("Chào chị Hà" thay vì "Chào anh/chị Lê Thu Hà")
+    function salOf(client) {
+      var v = String((client && client.salutation) || '').trim().toLowerCase();
+      return (v === 'anh' || v === 'chị') ? v : '';
+    }
+    function addressName(client) {
+      var name = String((client && client.name) || '').trim();
+      var sal = salOf(client);
+      if (!sal) return name;
+      var parts = name.split(/\s+/).filter(Boolean);
+      return sal + (parts.length ? ' ' + parts[parts.length - 1] : '');
+    }
+    function personalizeMsg(text, client) {
+      var sal = salOf(client);
+      var out = String(text || '');
+      if (!sal) return out;
+      var addr = addressName(client);
+      var addrCap = addr.charAt(0).toUpperCase() + addr.slice(1);
+      var cap = sal.charAt(0).toUpperCase() + sal.slice(1);
+      var full = String(client.name || '');
+      if (full) {
+        out = out.split('Anh/chị ' + full).join(addrCap).split('anh/chị ' + full).join(addr);
+      }
+      return out.replace(/Anh\/chị/g, cap).replace(/anh\/chị/g, sal);
+    }
+
     function interpolateVars(text, client) {
       if (!text) return '';
       return String(text)
@@ -1274,7 +1362,7 @@
       var today = new Date().toISOString().slice(0, 10);
       var interpClient = anonymize ? { name: client.client_id, field: client.field } : client;
       var submittedLabel = (ctx.currentReview && ctx.currentReview.submitted_at)
-        ? ctx.currentReview.submitted_at.slice(0, 16).replace('T', ' ')
+        ? fmtLocal(ctx.currentReview.submitted_at)
         : 'Chưa bấm nộp (đang nháp)';
 
       var lines = [
@@ -1484,12 +1572,12 @@
       var tpl = kind === 'next_stage'
         ? (cfg.zalo_next_stage_template || 'Chào anh/chị {name},\n\nPhần chuẩn bị cho Giai đoạn {next_stage} đã được mở sẵn trên đường link cũ:\n{link}\n\nAnh/chị mở lại đường link này để điền tiếp trước buổi làm việc sắp tới nhé!')
         : (cfg.zalo_invite_template || 'Chào anh/chị {name},\n\nGửi anh/chị đường link chuẩn bị dữ kiện trước buổi làm việc xây dựng thương hiệu cá nhân:\n{link}\n\n{deadline_line}Anh/chị có thể điền dần khi rảnh và nên mở bằng Safari/Chrome để dùng giọng nói mượt nhất nhé!');
-      return String(tpl)
+      return personalizeMsg(String(tpl)
         .replace(/\{name\}/g, client.name || '')
         .replace(/\{field\}/g, client.field || '')
         .replace(/\{link\}/g, client.link || '')
         .replace(/\{deadline_line\}/g, deadlineLine)
-        .replace(/\{next_stage\}/g, String(nextStage || 2));
+        .replace(/\{next_stage\}/g, String(nextStage || 2)), client);
     }
 
     function getSmartZaloText(client) {
@@ -1610,21 +1698,21 @@
         ? ('Hiện anh/chị đã hoàn thành ' + ctx.doneCount + '/' + ctx.selfEligible.length + ' câu (chỉ còn ' + remain + ' câu ngắn nữa).')
         : ('Hiện phần chuẩn bị Giai đoạn ' + ctx.stageNum + ' gồm ' + ctx.selfEligible.length + ' câu ngắn.');
       var dueLine = client.deadline ? (' Hạn dự kiến: ' + client.deadline + '.') : '';
-      return 'Chào anh/chị ' + (client.name || '') + ',\n\n' +
+      return personalizeMsg('Chào anh/chị ' + (client.name || '') + ',\n\n' +
         'Em gửi nhắc nhẹ phần chuẩn bị dữ kiện Giai đoạn ' + ctx.stageNum + ' trước buổi làm việc sắp tới của mình nhé. ' +
         progLine + dueLine + '\n\n' +
         'Anh/chị bấm lại đúng link cũ để điền tiếp (hệ thống đã tự lưu phần trước đó):\n' +
         (client.link || '') + '\n\n' +
-        'Cảm ơn anh/chị nhiều ạ!';
+        'Cảm ơn anh/chị nhiều ạ!', client);
     }
 
     function buildConfirmZaloText(client, stageNum, summaryText) {
       var clean = String(summaryText || '').trim();
       if (!clean) return '';
-      return 'Chào anh/chị ' + (client.name || '') + ',\n\n' +
+      return personalizeMsg('Chào anh/chị ' + (client.name || '') + ',\n\n' +
         'Em gửi lại bản Tóm tắt chốt Giai đoạn ' + stageNum + ' mà hai bên vừa thống nhất để anh/chị xem và xác nhận:\n\n' +
         clean + '\n\n' +
-        'Anh/chị kiểm tra giúp em xem đã sát ý chưa, hoặc cần chỉnh thêm điểm nào để em chốt hồ sơ và mở tiếp giai đoạn sau nhé!';
+        'Anh/chị kiểm tra giúp em xem đã sát ý chưa, hoặc cần chỉnh thêm điểm nào để em chốt hồ sơ và mở tiếp giai đoạn sau nhé!', client);
     }
 
     function renderRoundSelector(client) {
@@ -1769,9 +1857,31 @@
         S.selectedStage = S.summaries[0].active_stage;
         S.selectedRound = 'R1';
       }
+      applyDeepLink(false); // chỉ tác động khi URL có #c=… và khách đã có trong dữ liệu
 
       renderClientList();
       renderWorkspace();
+    }
+
+    /**
+     * v4.2: Mở thẳng hồ sơ từ link trong email thông báo: admin.html#c=C001&s=1
+     */
+    function applyDeepLink(rerender) {
+      var h = String(window.location.hash || '').replace(/^#/, '');
+      if (!h || !S.snap) return;
+      var params = {};
+      h.split('&').forEach(function (kv) {
+        var i = kv.indexOf('=');
+        if (i > 0) params[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1));
+      });
+      if (!params.c || !getClientById(params.c)) return;
+      S.selectedClientId = params.c;
+      var stg = parseInt(params.s, 10);
+      var sum = S.summaries.filter(function (x) { return x.client_id === params.c; })[0];
+      S.selectedStage = (stg >= 1 && stg <= 4) ? stg : (sum ? sum.active_stage : 1);
+      S.selectedRound = 'R1';
+      try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+      if (rerender) { renderClientList(); renderWorkspace(); }
     }
 
     function refreshFromServer(silent) {
@@ -1894,11 +2004,156 @@
       var nonPrepNotesCount = ctx.stageNotes.filter(function (n) { return String(n.code || '').toUpperCase() !== 'PREP' && String(n.tag || '').toUpperCase() !== 'PREP'; }).length;
       document.getElementById('tabNoteCount').textContent = nonPrepNotesCount;
 
+      renderNextStep(client, ctx);
       renderStrategyPane(client);
       renderAnswersPane(ctx);
       renderNotesPane(ctx);
       renderReviewPane(ctx);
       renderSettingsPane(client);
+    }
+
+    /**
+     * v4.2: Gợi ý đúng 1 việc nên làm tiếp theo cho khách đang chọn (Hick's law: bớt lựa chọn, bớt nghĩ).
+     */
+    function computeNextStep(client, ctx) {
+      if (!client || client.status === 'closed' || client.status === 'archived') return null;
+      var st = ctx.stageNum;
+      var locked = (client.stages_locked || []).indexOf(st) !== -1;
+      var open = (client.stages_open || []).indexOf(st) !== -1;
+      var rev = ctx.currentReview || {};
+      if (locked) {
+        if (!String(rev.approved_summary || '').trim()) return null;
+        return {
+          tone: 'green', title: 'GĐ ' + st + ' đã chốt',
+          sub: 'Gửi khách bản tóm tắt đã thống nhất để xác nhận lại.',
+          primary: { label: 'Copy bản xác nhận Zalo', run: function (b) { copyInstant(buildConfirmZaloText(client, st, rev.approved_summary), 'Đã copy bản xác nhận GĐ ' + st, b); } }
+        };
+      }
+      if (!open) return null;
+      var total = ctx.selfEligible.length;
+      if (!rev.submitted_at) {
+        if (ctx.doneCount === 0) {
+          var neverOpened = st === 1 && !client.consent_at;
+          return {
+            tone: 'amber',
+            title: neverOpened ? 'Gửi link mời khách' : ('Báo khách phần GĐ ' + st + ' đã mở'),
+            sub: neverOpened ? 'Khách chưa mở link. Tin Zalo đã kèm sẵn link riêng của khách.' : ('Khách chưa bắt đầu ' + total + ' câu của GĐ ' + st + '.'),
+            primary: { label: 'Copy tin Zalo', run: function (b) { copyInstant(getExportByKey('zaloSmart'), 'Đã copy tin Zalo — dán gửi khách', b); } }
+          };
+        }
+        return {
+          tone: 'amber',
+          title: 'Khách đang điền ' + ctx.doneCount + '/' + total + ' câu',
+          sub: 'Chờ khách bấm Gửi. Lâu chưa thấy thì nhắc nhẹ qua Zalo.',
+          primary: { label: 'Copy tin nhắc Zalo', run: function (b) { copyInstant(buildNudgeZaloText(client, ctx), 'Đã copy tin nhắc điền tiếp', b); } }
+        };
+      }
+      var liveDone = ctx.resolved.questions.some(function (q) {
+        var r = ctx.stageResponses[q.code];
+        return q.mode === 'live' && r && String(r.answer || '').trim();
+      });
+      var notesDone = ctx.stageNotes.some(function (n) {
+        return String(n.code || '').toUpperCase() !== 'PREP' && String(n.tag || '').toUpperCase() !== 'PREP';
+      });
+      if (liveDone || notesDone || String(rev.review_note || '').trim()) {
+        return {
+          tone: 'green', title: 'Sau buổi gặp: đánh giá & chốt GĐ ' + st,
+          sub: 'Dán bản này vào AI → lấy khối “TÓM TẮT CHỐT” → dán vào tab Chốt giai đoạn.',
+          primary: { label: 'Copy cho AI đánh giá', run: function (b) { copyInstant(getExportByKey('evalLlm'), 'Đã copy Bản đánh giá cho AI', b); } },
+          secondary: { label: 'Mở Chốt giai đoạn', run: function () { setActiveTab('review'); } }
+        };
+      }
+      return {
+        tone: 'green', title: 'Khách đã nộp GĐ ' + st + ' — chuẩn bị buổi gặp',
+        sub: 'AI đọc trước sẽ gợi ý câu hỏi đào sâu; trong buổi gặp ghi thẳng vào Phỏng vấn Live (tự lưu).',
+        primary: { label: 'Copy cho AI đọc trước', run: function (b) { copyInstant(getExportByKey('prereadLlm'), 'Đã copy Bản đọc trước cho AI', b); } },
+        secondary: { label: 'Mở Phỏng vấn Live', run: function () { setActiveTab('answers'); var lb = document.getElementById('fltLiveBtn'); if (lb) lb.click(); } }
+      };
+    }
+
+    function renderNextStep(client, ctx) {
+      var bar = document.getElementById('nextStepBar');
+      var step = computeNextStep(client, ctx);
+      S.nextStep = step;
+      var bannerOpen = !document.getElementById('quickBanner').classList.contains('hidden');
+      if (!step || bannerOpen) { bar.classList.add('hidden'); return; }
+      bar.className = 'next-step tone-' + (step.tone || 'accent');
+      document.getElementById('nsTitle').textContent = step.title;
+      document.getElementById('nsSub').textContent = step.sub || '';
+      document.getElementById('nsPrimaryBtn').textContent = step.primary.label;
+      var sec = document.getElementById('nsSecondaryBtn');
+      sec.classList.toggle('hidden', !step.secondary);
+      if (step.secondary) sec.textContent = step.secondary.label;
+    }
+
+    // ==================== v4.2: TỰ LƯU CHẾ ĐỘ PHỎNG VẤN LIVE ====================
+    var LS_LIVE_DRAFTS = 'thcn_cc_live_drafts_v1';
+    var liveAutosave = { timers: {}, inFlight: 0, lastSaved: {} };
+
+    function persistLiveDrafts() {
+      try { localStorage.setItem(LS_LIVE_DRAFTS, JSON.stringify(S.liveDrafts)); } catch (e) {}
+    }
+    function restoreLiveDrafts() {
+      try {
+        var raw = localStorage.getItem(LS_LIVE_DRAFTS);
+        if (raw) S.liveDrafts = JSON.parse(raw) || {};
+      } catch (e) { S.liveDrafts = {}; }
+    }
+    function setAutosaveState(code, kind, text) {
+      var el = document.querySelector('[data-autosave="' + code + '"]');
+      if (!el) return;
+      el.className = 'autosave-state' + (kind ? ' ' + kind : '');
+      el.textContent = text;
+    }
+    function scheduleLiveAutosave(code, value, manualOnly) {
+      var dk = draftKeyFor(code);
+      S.liveDrafts[dk] = value;
+      persistLiveDrafts();
+      if (manualOnly) {
+        // Câu khách đã tự trả lời: không tự ghi đè, chỉ giữ nháp trên máy tới khi bấm "Cập nhật chốt"
+        setAutosaveState(code, '', 'Nháp đã giữ trên máy · bấm Cập nhật chốt để ghi đè');
+        return;
+      }
+      setAutosaveState(code, '', 'Đang gõ…');
+      clearTimeout(liveAutosave.timers[dk]);
+      liveAutosave.timers[dk] = setTimeout(function () { flushLiveAutosave(code); }, 1800);
+    }
+    function flushLiveAutosave(code) {
+      var dk = draftKeyFor(code);
+      clearTimeout(liveAutosave.timers[dk]);
+      delete liveAutosave.timers[dk];
+      var val = String(S.liveDrafts[dk] === undefined ? '' : S.liveDrafts[dk]);
+      var ans = val.trim();
+      if (!ans || liveAutosave.lastSaved[dk] === ans) { setAutosaveState(code, '', ''); return; }
+      var cid = S.selectedClientId, st = S.selectedStage, rd = S.selectedRound;
+      liveAutosave.inFlight++;
+      setAutosaveState(code, '', 'Đang lưu…');
+      callServer('ccSaveResponse', [{
+        client_id: cid, stage: st, round: rd, code: code,
+        answer: ans, answer_extra: '', input_mode: S.voice.usedByKey[dk] ? 'noi' : 'go'
+      }], function (res) {
+        liveAutosave.inFlight = Math.max(0, liveAutosave.inFlight - 1);
+        liveAutosave.lastSaved[dk] = ans;
+        if (res && res.response) upsertLocalResponse(cid, res.response);
+        // Chỉ xóa nháp khi không có chữ mới gõ thêm trong lúc chờ lưu
+        if (String(S.liveDrafts[dk] || '').trim() === ans) { delete S.liveDrafts[dk]; persistLiveDrafts(); }
+        recomputeClientSummaries();
+        renderClientList();
+        var c = getClientById(S.selectedClientId);
+        if (c && cid === S.selectedClientId) {
+          var ctx = computeClientStageContext(c, S.selectedStage, S.selectedRound);
+          document.getElementById('tabAnsCount').textContent = ctx.doneCount + '/' + ctx.selfEligible.length;
+          renderNextStep(c, ctx);
+        }
+        var d = new Date();
+        setAutosaveState(code, 'ok', 'Đã tự lưu ✓ ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes());
+      }, function (e) {
+        liveAutosave.inFlight = Math.max(0, liveAutosave.inFlight - 1);
+        setAutosaveState(code, 'err', 'Chưa lưu được — nháp vẫn giữ trên máy, bấm Lưu để thử lại');
+      });
+    }
+    function hasPendingLiveWork() {
+      return liveAutosave.inFlight > 0 || Object.keys(liveAutosave.timers).length > 0;
     }
 
     function countWordsLocal(text) {
@@ -1993,7 +2248,8 @@
         if (finalChunk) {
           S.voice.finalText += finalChunk;
           taEl.value = (S.voice.baseText + S.voice.finalText).replace(/\s+$/, '');
-          S.liveDrafts[draftKeyFor(code)] = taEl.value;
+          if (taEl.hasAttribute('data-live-ta')) scheduleLiveAutosave(code, taEl.value, taEl.getAttribute('data-has-ans') === '1');
+          else S.liveDrafts[draftKeyFor(code)] = taEl.value;
           var wcEl = document.querySelector('[data-wc="' + code + '"]');
           if (wcEl) wcEl.textContent = countWordsLocal(taEl.value) + ' từ';
         }
@@ -2072,6 +2328,9 @@
           upsertLocalResponse(S.selectedClientId, res.response);
         }
         delete S.liveDrafts[dk];
+        clearTimeout(liveAutosave.timers[dk]); delete liveAutosave.timers[dk];
+        liveAutosave.lastSaved[dk] = ans;
+        persistLiveDrafts();
         delete S.voice.usedByKey[dk];
         if (!isLiveFlow && S.editingCode === code) S.editingCode = '';
         recomputeClientSummaries();
@@ -2127,7 +2386,7 @@
         }
         var prepVal = prepRec ? prepRec.note : '';
         html += '<div class="live-banner">' +
-          '<div><strong>Chế độ Phỏng vấn Live (' + liveAgendaCount + ' câu trọng tâm)</strong> · Gom đủ câu hỏi trực tiếp, câu hybrid cần chốt và câu có lưu ý — lưu xong giữ nguyên trên màn hình.</div>' +
+          '<div><strong>Chế độ Phỏng vấn Live (' + liveAgendaCount + ' câu trọng tâm)</strong> · Gom đủ câu hỏi trực tiếp, câu hybrid cần chốt và câu có lưu ý — câu mới <b>tự lưu sau 2 giây ngừng gõ</b>; câu khách đã trả lời chỉ ghi đè khi bấm <b>Cập nhật chốt</b>. Tải lại trang không mất nháp.</div>' +
         '</div>';
         html += '<div class="prep-box">' +
           '<div class="prep-head">' +
@@ -2202,7 +2461,7 @@
               '</div>' +
               refBlock +
               probesHtml +
-              '<textarea class="live-ta" data-live-ta="' + esc(q.code) + '" placeholder="Ghi nhanh hoặc bấm Nói để thu âm câu trả lời / ý chốt trực tiếp...">' + esc(draftVal) + '</textarea>' +
+              '<textarea class="live-ta" data-live-ta="' + esc(q.code) + '" data-has-ans="' + (hasAns ? '1' : '0') + '" placeholder="Ghi nhanh hoặc bấm Nói để thu âm câu trả lời / ý chốt trực tiếp...">' + esc(draftVal) + '</textarea>' +
               '<div class="voice-interim' + (isRec ? '' : ' hidden') + '" data-interim="' + esc(q.code) + '">' + (isRec ? 'Đang thu âm...' : '') + '</div>' +
               '<div class="live-foot">' +
                 '<div class="live-foot-left">' +
@@ -2210,9 +2469,12 @@
                     (isRec ? '<span class="rec-dot"></span><span>Dừng nói</span>' : (micSvg() + '<span>Nói</span>')) +
                   '</button>' +
                   '<span class="q-tag" data-wc="' + esc(q.code) + '">' + countWordsLocal(draftVal) + ' từ</span>' +
+                  '<span class="autosave-state" data-autosave="' + esc(q.code) + '">' + (S.liveDrafts[dk] !== undefined && String(S.liveDrafts[dk]).trim() !== String(existingAns || '').trim() ? 'Nháp chưa lưu (đã giữ trên máy)' : '') + '</span>' +
                 '</div>' +
                 '<div class="live-foot-right">' +
-                  '<button class="btn btn-primary btn-sm" data-save-live="' + esc(q.code) + '" type="button">' + (hasAns ? 'Cập nhật chốt' : 'Lưu câu này') + '</button>' +
+                  (hasAns
+                    ? '<button class="btn btn-primary btn-sm" data-save-live="' + esc(q.code) + '" type="button" title="Câu khách đã trả lời: chỉ ghi đè khi anh/chị bấm (⌘/Ctrl+S)">Cập nhật chốt</button>'
+                    : '<button class="btn btn-sec btn-sm" data-save-live="' + esc(q.code) + '" type="button" title="Tự lưu sau 2 giây ngừng gõ — bấm để lưu ngay (⌘/Ctrl+S)">Lưu ngay</button>') +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -2401,9 +2663,12 @@
       Array.prototype.forEach.call(box.querySelectorAll('[data-live-ta]'), function (ta) {
         var code = ta.getAttribute('data-live-ta');
         ta.addEventListener('input', function () {
-          S.liveDrafts[draftKeyFor(code)] = ta.value;
+          scheduleLiveAutosave(code, ta.value, ta.getAttribute('data-has-ans') === '1');
           var wcEl = box.querySelector('[data-wc="' + code + '"]');
           if (wcEl) wcEl.textContent = countWordsLocal(ta.value) + ' từ';
+        });
+        ta.addEventListener('blur', function () {
+          if (liveAutosave.timers[draftKeyFor(code)]) flushLiveAutosave(code);
         });
         ta.addEventListener('keydown', function (e) {
           if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
@@ -2457,7 +2722,7 @@
       }
       var tagNames = { F: 'Sự thật', A: 'Giả định', G: 'Mục tiêu', Q: 'Trích dẫn', RAW: 'RAW' };
       listEl.innerHTML = visibleNotes.slice().reverse().map(function (n) {
-        var timeStr = n.created_at ? n.created_at.slice(0, 16).replace('T', ' ') : '';
+        var timeStr = n.created_at ? fmtLocal(n.created_at) : '';
         var tCode = String(n.tag || 'RAW').toUpperCase();
         var tCls = 'ntag ntag-' + (tagNames[tCode] ? tCode : 'RAW');
         var codeLbl = n.code === 'RAW' ? 'Chung' : n.code;
@@ -2473,7 +2738,7 @@
       var strip = document.getElementById('reviewSubmitStrip');
       if (r.submitted_at) {
         strip.className = 'submit-strip ok';
-        strip.textContent = 'Khách đã hoàn tất & gửi bài Giai đoạn ' + ctx.stageNum + ' lúc ' + r.submitted_at.slice(0, 16).replace('T', ' ');
+        strip.textContent = 'Khách đã hoàn tất & gửi bài Giai đoạn ' + ctx.stageNum + ' lúc ' + fmtLocal(r.submitted_at);
       } else {
         strip.className = 'submit-strip wait';
         strip.textContent = 'Khách chưa bấm nút Gửi bài cho Giai đoạn ' + ctx.stageNum + ' (' + ctx.doneCount + '/' + ctx.selfEligible.length + ' câu đã điền).';
@@ -2495,6 +2760,7 @@
     function renderSettingsPane(c) {
       document.getElementById('setName').value = c.name || '';
       document.getElementById('setField').value = c.field || '';
+      document.getElementById('setSalutation').value = salOf(c);
       document.getElementById('setDeadline').value = c.deadline || '';
       document.getElementById('setBranch').value = c.branch || '';
       document.getElementById('setStatus').value = c.status || 'active';
@@ -2650,6 +2916,7 @@
       callServer('ccUpdateClient', [{
         client_id: S.selectedClientId,
         name: document.getElementById('setName').value,
+        salutation: document.getElementById('setSalutation').value,
         field: document.getElementById('setField').value,
         deadline: document.getElementById('setDeadline').value,
         branch: document.getElementById('setBranch').value,
@@ -2683,11 +2950,18 @@
     function submitCreateClient() {
       var err = document.getElementById('createErr');
       err.textContent = '';
+      var newNameVal = document.getElementById('newName').value.trim();
+      if (!newNameVal) { err.textContent = 'Vui lòng nhập tên khách hàng.'; document.getElementById('newName').focus(); return; }
+      var dup = ((S.snap && S.snap.clients) || []).filter(function (c) {
+        return String(c.name || '').trim().toLowerCase() === newNameVal.toLowerCase() && c.status !== 'archived';
+      })[0];
+      if (dup && !window.confirm('Đã có khách "' + dup.name + '" (' + dup.client_id + '). Vẫn tạo thêm hồ sơ mới?')) return;
       var btn = document.getElementById('submitCreateBtn');
       btn.disabled = true; btn.textContent = 'Đang tạo...';
 
       callServer('ccCreateClient', [{
         name: document.getElementById('newName').value,
+        salutation: document.getElementById('newSalutation').value,
         field: document.getElementById('newField').value,
         template: document.getElementById('newTemplate').value,
         deadline: document.getElementById('newDeadline').value,
@@ -2759,8 +3033,13 @@
       document.getElementById('quickBannerTitle').textContent = title;
       document.getElementById('quickBannerSub').textContent = sub;
       document.getElementById('quickBanner').classList.remove('hidden');
+      document.getElementById('nextStepBar').classList.add('hidden');
     }
-    function hideQuickBanner() { document.getElementById('quickBanner').classList.add('hidden'); }
+    function hideQuickBanner() {
+      document.getElementById('quickBanner').classList.add('hidden');
+      var c = getClientById(S.selectedClientId);
+      if (c && S.snap) renderNextStep(c, computeClientStageContext(c, S.selectedStage, S.selectedRound));
+    }
 
     function openCreateModal() {
       document.getElementById('newName').value = '';
@@ -3042,6 +3321,20 @@
       document.getElementById('completeNextBtn').addEventListener('click', completeAndOpenNext);
       document.getElementById('saveSettingsBtn').addEventListener('click', saveClientSettings);
 
+      document.getElementById('nsPrimaryBtn').addEventListener('click', function () {
+        if (S.nextStep && S.nextStep.primary) S.nextStep.primary.run(this);
+      });
+      document.getElementById('nsSecondaryBtn').addEventListener('click', function () {
+        if (S.nextStep && S.nextStep.secondary) S.nextStep.secondary.run(this);
+      });
+      window.addEventListener('beforeunload', function (e) {
+        if (!hasPendingLiveWork()) return;
+        e.preventDefault();
+        e.returnValue = 'Đang tự lưu câu trả lời Live. Vui lòng chờ 2 giây trước khi đóng trang.';
+        return e.returnValue;
+      });
+      window.addEventListener('hashchange', function () { applyDeepLink(true); });
+
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') { closeExportPop(); closeCreateModal(); closePreviewModal(); }
       });
@@ -3049,6 +3342,7 @@
 
     function init() {
       bindEvents();
+      restoreLiveDrafts();
       var injected = readInjectedSnapshot();
       if (injected) {
         hydrateSnapshot(injected, false);

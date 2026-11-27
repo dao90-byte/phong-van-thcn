@@ -42,3 +42,14 @@ Mỗi khi có bản nâng cấp mới trên GitHub:
 4. Bấm biểu tượng **Cây bút (Chỉnh sửa / Edit)** ở bản triển khai đang chạy → mục Phiên bản chọn **Phiên bản mới (New version)** → bấm **Triển khai**.
    - **CẤM**: Không bấm "Tạo bản triển khai mới (New deployment)" vì sẽ làm đổi đường link `/exec` và khiến toàn bộ link đã gửi khách bị lỗi.
 5. Quay lại Google Sheet → bấm menu **`⚙️ Tư vấn THCN → Quản trị hệ thống → Kiểm tra / Nâng cấp cấu trúc Sheet`** (an toàn, không bao giờ xóa dữ liệu khách) và bấm **`Bật sao lưu tự động hàng ngày (02:00)`** 1 lần.
+
+---
+
+## 5. Chạy thử an toàn trước khi cập nhật (Sandbox – không chạm dữ liệu thật)
+
+```bash
+python3 scripts/sandbox/serve.py
+```
+Mở `http://localhost:8765/admin.html` (PIN thử: `1234`). Sandbox chạy đúng code `gas/*.gs` trên một Google Sheet giả lập lưu trong trình duyệt — tạo khách, mở link khách, nộp bài, chốt giai đoạn đều thử được mà không ảnh hưởng `CSDL Phỏng vấn THCN`.
+
+**Từ v4.2**: tab `Clients` có thêm cột `salutation` (anh / chị / để trống). Cột này tự được thêm ở lần tạo hoặc sửa khách đầu tiên — không cần thao tác tay.

@@ -120,7 +120,9 @@
       };
     }
 
-    if (minWords > 0 && wc < minWords) {
+    // Câu ngắn nhưng đã có số liệu / trích dẫn và đạt >= 60% số từ tối thiểu -> đủ "bằng chứng cứng", không nhắc thừa
+    var hardEvidenceEnough = hasHardEvidenceSignal(text) && wc >= Math.ceil(minWords * 0.6);
+    if (minWords > 0 && wc < minWords && !hardEvidenceEnough) {
       flags.push('ngan');
     }
 
@@ -257,6 +259,37 @@
   }
 
   /**
+   * Thay "anh/chị" chung bằng đúng xưng hô của khách ('anh' | 'chị'), giữ chữ hoa đầu câu.
+   */
+  function personalize(text, salutation) {
+    var s = String(text || '');
+    var sal = String(salutation || '').trim().toLowerCase();
+    if (sal !== 'anh' && sal !== 'chị') return s;
+    var cap = sal.charAt(0).toUpperCase() + sal.slice(1);
+    return s.replace(/Anh\/chị/g, cap).replace(/anh\/chị/g, sal);
+  }
+
+  /**
+   * Bỏ mã câu nội bộ (VD: " ở câu 2.1.1", "(câu 1.1.5)") khỏi văn bản hiển thị cho khách.
+   */
+  function stripQuestionCodes(text) {
+    var CODE = '\\d+\\.\\d+\\.\\d+[AB]?';
+    return String(text || '')
+      .replace(new RegExp('\\s*\\((?:câu\\s*)?' + CODE + '\\)', 'gi'), '')
+      .replace(new RegExp('\\s+ở (?:câu )?' + CODE, 'gi'), ' ở trên')
+      .replace(new RegExp('(câu)\\s+' + CODE + '(?:\\s*(?:,|và)\\s*' + CODE + ')*', 'gi'), '$1');
+  }
+
+  /**
+   * Ước tính tổng số câu của giai đoạn khi khách CHƯA chọn nhánh A/B (tránh thanh tiến độ "5/5" rồi nhảy lùi "6/8").
+   */
+  function estimateStageTotal(currentTotal, needsBranchChoice, hasBranch, branchExtra) {
+    var base = Number(currentTotal) || 0;
+    if (needsBranchChoice && !hasBranch) return base + (Number(branchExtra) || 0);
+    return base;
+  }
+
+  /**
    * Quản lý hàng đợi đồng bộ offline (pure array helpers).
    */
   function enqueuePendingSave(queue, item) {
@@ -285,6 +318,9 @@
     determineActiveStage: determineActiveStage,
     findNextUnansweredIndex: findNextUnansweredIndex,
     findNextNavigationTarget: findNextNavigationTarget,
+    personalize: personalize,
+    stripQuestionCodes: stripQuestionCodes,
+    estimateStageTotal: estimateStageTotal,
     enqueuePendingSave: enqueuePendingSave,
     dequeuePendingSave: dequeuePendingSave
   };
