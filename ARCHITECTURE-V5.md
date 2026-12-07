@@ -303,7 +303,9 @@ Mỗi Job có `attempts`, `last_error`, thử lại với thời gian chờ tăn
 > **Đã triển khai ở Phase 0+1 (07/12/2026) — khác bảng trên ở 3 điểm, có chủ đích:**
 > - **Không tạo tab `People`.** Tab `Clients` cũ tiếp tục là sổ khách (thêm cột `email`, `phone`, `lead_id`, `project_id`), tab `Journey` khóa theo `client_id`. Lý do: giữ nguyên token/link khách và mọi chỗ đang đọc `Clients`; `People` sẽ tách ra ở Phase 2 khi có Lead chưa thành khách.
 > - **Không tạo tab `Tasks`.** Việc trên màn Hôm nay được **tính** từ `Journey` + `AiRuns` + `Jobs` mỗi lần mở, nên không bao giờ lệch trạng thái.
-> - **Cổng khách v32 có 3 phần**: 1 = Chuẩn bị (Q01–Q04 A/B), 2 = Buổi 1 (Q05–Q15), 3 = Buổi 2 (Q16–Q25 A/B). Q26–Q37 để sau (theo mặc định quyết định 1 ở mục 15).
+> - **Cổng khách v32 có 5 phần**: 1 = Chuẩn bị (Q01–Q04 A/B), 2 = Buổi 1 (Q05–Q15), 3 = Buổi 2 (Q16–Q25 A/B), 4 = Buổi 3 – Nội dung & tài sản (Q26–Q31), 5 = Buổi 4 – Rà soát tăng trưởng (Q32–Q37, có Đợt như GĐ4 cũ). Chẩn đoán Stage 3 chỉ xét phần 1–3; Q26–Q37 không bị tính là "thiếu". Template v32 cũ (3 phần) được setup nâng lên 5 phần đúng một lần.
+> - **Live Copilot** là một tab trong hồ sơ khách (chưa tách màn riêng): đồng hồ buổi, câu cần hỏi từ Pre-call Brief, câu hỏi của phần đang mở + câu đào sâu, chuỗi 7 câu ghim bằng chứng, ghi nhanh với 9 mã V3.2, AI gợi ý hỏi tiếp sau mỗi lần lưu, đẩy ghi chú sang Evidence Log một chạm. Trạng thái tick/đồng hồ lưu trên trình duyệt của chuyên gia.
+> - **Docs/PDF**: báo cáo và Brief xuất ra Google Docs + PDF trong thư mục `THCN_AI_Data` (chưa tách thư mục từng khách, chưa dùng file mẫu). Tự xuất khi duyệt G2; email gửi khách đính kèm PDF. Khách tự lưu PDF trên cổng bằng nút In / Lưu PDF, nên không cần chia sẻ file Drive.
 > - Tab đã tạo: `Pipelines`, `GatePolicy`, `Journey`, `Gates`, `Jobs`, `Evidence`, `Artifacts`, `AiRuns`, `AiSteps`. Văn bản > 45.000 ký tự (báo cáo dài) tự lưu sang Drive (`THCN_AI_Data`), ô chỉ giữ `drive:<id>`.
 
 ### 10.2. ID

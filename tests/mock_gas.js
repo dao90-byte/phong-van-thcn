@@ -239,8 +239,8 @@
     };
 
     global.MailApp = {
-      sendEmail: function (to, subject, body) {
-        sentEmails.push({ to: to, subject: subject, body: body });
+      sendEmail: function (to, subject, body, options) {
+        sentEmails.push({ to: to, subject: subject, body: body, options: options || {} });
       }
     };
 
@@ -349,13 +349,15 @@
         }
       };
       f.createFile = function (fname, content) {
+        if (fname && typeof fname === 'object' && fname._isBlob) { content = fname._content; fname = fname._name; }
         fileSeq++;
         var fid = 'DFILE_' + fileSeq;
         var fo = {
           _trashed: false, _content: String(content),
           getId: function () { return fid; },
           getName: function () { return fname; },
-          getBlob: function () { return { getDataAsString: function () { return fo._content; } }; },
+          getBlob: function () { return { getDataAsString: function () { return fo._content; }, getName: function () { return fname; } }; },
+          getUrl: function () { return 'https://drive.google.com/file/d/' + fid + '/view'; },
           setTrashed: function (b) { this._trashed = b; }
         };
         driveFiles[fid] = fo;
@@ -400,6 +402,69 @@
             return copyObj;
           }
         };
+      }
+    };
+
+    // DocumentApp giả lập: ghi lại các phần tử đã thêm vào thân tài liệu (global.__docs[id])
+    global.__docs = {};
+    var docSeq = 0;
+    function makeText(holder) {
+      return {
+        setBold: function (a, b, v) { holder.bold = (holder.bold || []).concat([[a, b, v]]); return this; },
+        setItalic: function () { holder.italic = true; return this; },
+        getText: function () { return holder.text || ''; }
+      };
+    }
+    function makeEl(kind, text) {
+      var e = { kind: kind, text: text };
+      e.setText = function (t) { e.text = t; return e; };
+      e.setHeading = function (h) { e.heading = h; return e; };
+      e.setGlyphType = function (g) { e.glyph = g; return e; };
+      e.setIndentStart = function () { return e; };
+      e.editAsText = function () { return makeText(e); };
+      e.asText = function () { return makeText(e); };
+      e.removeFromParent = function () { e.removed = true; };
+      return e;
+    }
+    global.DocumentApp = {
+      ParagraphHeading: { HEADING1: 'H1', HEADING2: 'H2', HEADING3: 'H3', NORMAL: 'N' },
+      GlyphType: { BULLET: 'BULLET', NUMBER: 'NUMBER' },
+      create: function (name) {
+        docSeq++;
+        var id = 'DOC_' + docSeq;
+        var els = [makeEl('paragraph', '')];
+        var body = {
+          _els: els,
+          getChild: function (i) { return els[i]; },
+          getNumChildren: function () { return els.length; },
+          appendParagraph: function (t) { var e = makeEl('paragraph', t); els.push(e); return e; },
+          appendListItem: function (t) { var e = makeEl('list', t); els.push(e); return e; },
+          appendHorizontalRule: function () { var e = makeEl('hr', ''); els.push(e); return e; },
+          appendTable: function (cells) {
+            var e = makeEl('table', ''); e.cells = cells;
+            e.getRow = function () { return { getCell: function () { return { editAsText: function () { return makeText({}); } }; } }; };
+            els.push(e); return e;
+          }
+        };
+        var doc = { _name: name, getId: function () { return id; }, getUrl: function () { return 'https://docs.google.com/document/d/' + id + '/edit'; },
+          getBody: function () { return body; }, saveAndClose: function () { doc._saved = true; } };
+        global.__docs[id] = doc;
+        driveFiles[id] = {
+          _trashed: false, _isDoc: true,
+          getId: function () { return id; },
+          getName: function () { return name; },
+          moveTo: function (folder) { driveFiles[id]._folder = folder.getId(); },
+          getAs: function (mime) {
+            return { _isBlob: true, _mime: mime, _name: name + '.pdf', _content: 'PDF:' + id,
+              setName: function (n) { this._name = n; return this; }, getName: function () { return this._name; } };
+          },
+          setTrashed: function (b) { this._trashed = b; }
+        };
+        return doc;
+      },
+      openById: function (id) {
+        if (!global.__docs[id]) throw new Error('Doc not found');
+        return global.__docs[id];
       }
     };
 

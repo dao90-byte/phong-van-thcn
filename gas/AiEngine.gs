@@ -356,9 +356,14 @@ function buildAiDossier_(clientId, anonymize) {
   if (!client) throw new Error('Không tìm thấy khách ' + clientId);
   var bundle = getStaticBundle_();
   var allStages = JSON.parse(JSON.stringify(client));
-  allStages.stages_open = [1, 2, 3, 4];
+  var maxStage = getMaxStageForClient_(bundle, client);
+  allStages.stages_open = [];
+  for (var st = 1; st <= maxStage; st++) allStages.stages_open.push(st);
   allStages.stages_locked = [];
   var resolved = resolveClientQuestions_(allStages, bundle, { includeLive: true });
+  // Câu thiếu chỉ tính trong phạm vi đang chẩn đoán: v32 = Chuẩn bị · Buổi 1 · Buổi 2, hoặc phần khách đã được mở.
+  var openMax = client.stages_open.length ? Math.max.apply(null, client.stages_open) : 1;
+  var missingMax = Math.max(isV32Client_(client) ? V32_DIAGNOSIS_MAX_STAGE : maxStage, openMax);
   var titles = buildStageTitlesMap_(bundle, client);
   var displayName = anonymize ? client.client_id : client.name;
   var interp = anonymize ? { name: client.client_id, field: client.field, salutation: client.salutation } : client;
@@ -380,7 +385,7 @@ function buildAiDossier_(clientId, anonymize) {
   resolved.questions.forEach(function (q) {
     var r = resp[q.code];
     var ans = r ? String(r.answer || '').trim() : '';
-    if (!ans) { missing.push(q.code); return; }
+    if (!ans) { if (q.stage <= missingMax) missing.push(q.code); return; }
     if (q.stage !== curStage) {
       curStage = q.stage;
       lines.push('## ' + (titles[q.stage] || ('Phần ' + q.stage)));
@@ -729,12 +734,17 @@ function buildAiView_(clientId) {
     report: report ? {
       artifact_id: report.artifact_id, title: report.title, version: report.version, status: report.status,
       content: report.content, sent_at: report.sent_at, created_at: report.created_at,
+      doc_url: report.doc_url, pdf_url: report.pdf_url,
       weighted: reportData ? reportData.weighted : null,
       flags: reportData && reportData.scoring ? (reportData.scoring.flags || []) : [],
       priorities: reportData && reportData.scoring ? (reportData.scoring.priorities || []) : [],
       modules: reportData && reportData.scoring ? (reportData.scoring.recommended_modules || []) : []
     } : null,
-    brief: brief ? { artifact_id: brief.artifact_id, title: brief.title, content: brief.content, created_at: brief.created_at } : null,
+    brief: brief ? {
+      artifact_id: brief.artifact_id, title: brief.title, content: brief.content, created_at: brief.created_at,
+      doc_url: brief.doc_url, pdf_url: brief.pdf_url,
+      data: (function () { try { return brief.data_json ? JSON.parse(brief.data_json) : null; } catch (e) { return null; } })()
+    } : null,
     gates: readGates_(clientId).sort(function (a, b) { return String(b.decided_at).localeCompare(String(a.decided_at)); }),
     evidence: readEvidence_(clientId).filter(function (e) { return e.status === 'active'; }),
     qa: (function () {

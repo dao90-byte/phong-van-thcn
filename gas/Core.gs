@@ -128,7 +128,7 @@ var SCHEMAS = {
   ],
   Artifacts: [
     'artifact_id', 'client_id', 'type', 'title', 'version', 'status', 'content',
-    'data_json', 'run_id', 'created_at', 'updated_at', 'sent_at'
+    'data_json', 'run_id', 'created_at', 'updated_at', 'sent_at', 'doc_url', 'pdf_url', 'pdf_file_id'
   ],
   AiRuns: [
     'run_id', 'client_id', 'pipeline', 'status', 'requested_by', 'started_at',

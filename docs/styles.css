@@ -1243,6 +1243,20 @@ button.review-item {
   margin-top: 12px;
 }
 .decision-btn { width: 100%; }
+
+/* In / Lưu PDF báo cáo: chỉ giữ nội dung báo cáo, bỏ thanh điều hướng và nút */
+@media print {
+  body.printing-report > *:not(main),
+  body.printing-report main > *:not(#viewReport),
+  body.printing-report .report-decision,
+  body.printing-report .done-actions,
+  body.printing-report .app-header { display: none !important; }
+  body.printing-report #viewReport { box-shadow: none; border: 0; padding: 0; margin: 0; max-width: none; }
+  body.printing-report .report-body { font-size: 12pt; line-height: 1.55; }
+  body.printing-report .report-body h2, body.printing-report .report-body h3 { break-after: avoid; }
+  body.printing-report .md-table table, body.printing-report .report-body li { break-inside: avoid; }
+  @page { margin: 16mm; }
+}
 .decision-done {
   margin: 12px 0 0;
   padding: 10px 12px;

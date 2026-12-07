@@ -4,7 +4,8 @@
  * Loại việc:
  *   ai_run            {run_id}   Tiến một lượt chạy AI nhiều bước (gửi bước đủ điều kiện, kiểm tra batch, chốt kết quả)
  *   reminder_prework  {}         Nhắc khách làm phần Chuẩn bị nếu quá hạn
- *   send_report_email {gate_id}  Gửi email báo khách đã có báo cáo (sau G2)
+ *   send_report_email {gate_id}  Gửi email báo khách đã có báo cáo (sau G2), đính kèm PDF nếu bật
+ *   export_doc        {artifact_id} Xuất báo cáo ra Google Docs + PDF (thư mục THCN_AI_Data)
  *
  * Trạng thái: queued → running → done | failed | cancelled. Lỗi thử lại sau 1 / 5 / 30 phút, quá 3 lần → failed
  * (hiện lên màn Hôm nay để bấm thử lại).
@@ -144,6 +145,9 @@ function runJobHandler_(job) {
       return jobReminderPrework_(job);
     case 'send_report_email':
       return jobSendReportEmail_(job);
+    case 'export_doc':
+      exportArtifactToDoc_(job.payload.artifact_id);
+      return { done: true };
     default:
       throw new Error('Loại việc không hỗ trợ: ' + job.type);
   }
@@ -183,14 +187,34 @@ function jobSendReportEmail_(job) {
   if (!client || !client.email) return { done: true };
   var link = buildClientLink_(client.token, getClientAppBaseUrl_());
   var who = (client.salutation || 'Anh/chị');
+  var options = {};
+  var attachNote = '';
+  if (g.artifact_id && toBool_(getConfigValue_('client_email_attach_pdf', 'TRUE'))) {
+    try {
+      var pdf = getReportPdfBlob_(g.artifact_id);
+      if (pdf) { options.attachments = [pdf]; attachNote = 'Bản PDF được đính kèm trong email này để tiện lưu lại.\n'; }
+    } catch (e) {
+      logEvent_('WARN', 'REPORT_PDF_ATTACH', client.client_id, '', e && e.message ? e.message : String(e));
+    }
+  }
   MailApp.sendEmail(client.email,
     'Báo cáo chẩn đoán thương hiệu cá nhân đã sẵn sàng',
     'Chào ' + who + ' ' + client.name + ',\n\n' +
     'Báo cáo chẩn đoán của ' + who.toLowerCase() + ' đã sẵn sàng. ' +
     'Sau khi đọc, ' + who.toLowerCase() + ' có thể chọn hướng đi tiếp ngay trên cùng trang.\n' +
-    (link ? ('Xem báo cáo: ' + link + '\n') : '') + '\nTrân trọng.');
+    attachNote +
+    (link ? ('Xem báo cáo: ' + link + '\n') : '') + '\nTrân trọng.', options);
   logEvent_('INFO', 'REPORT_EMAILED', client.client_id, '', gateId);
   return { done: true };
+}
+
+/** PDF của báo cáo để đính kèm email: dùng bản đã xuất, chưa có thì xuất ngay. */
+function getReportPdfBlob_(artifactId) {
+  var art = readArtifacts_('').filter(function (a) { return a.artifact_id === artifactId; })[0];
+  if (!art) return null;
+  var fileId = art.pdf_file_id;
+  if (!fileId) fileId = exportArtifactToDoc_(artifactId).pdf_file_id;
+  return fileId ? DriveApp.getFileById(fileId).getBlob() : null;
 }
 
 // ==================== TRIGGER ====================

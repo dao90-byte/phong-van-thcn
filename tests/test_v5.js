@@ -172,6 +172,42 @@ var g2 = callAdmin('ccDecideGate', { client_id: cid, gate: 'G2', decision: 'PASS
 tickAll(2);
 assert(env.sentEmails.some(function (m) { return m.to === 'ha@example.com' && m.subject.indexOf('Báo cáo chẩn đoán') !== -1; }),
   'Email báo khách khi báo cáo được duyệt (sau thời gian chờ hoàn tác)');
+// Xuất Google Docs + PDF (tự động khi G2 PASS) + đính kèm PDF vào email khách
+var repArt = getLatestArtifact_(cid, 'report');
+assert(readJobs_().some(function (j) { return j.type === 'export_doc' && j.client_id === cid && j.status === 'done'; }),
+  'G2 PASS → việc export_doc chạy xong');
+assert(/docs\.google\.com\/document\/d\//.test(repArt.doc_url) && /drive\.google\.com\/file\/d\//.test(repArt.pdf_url) && repArt.pdf_file_id,
+  'Báo cáo có link Google Docs + PDF trong tab Artifacts');
+var docObj = __docs[docIdFromUrl_(repArt.doc_url)];
+var docEls = docObj.getBody()._els.filter(function (e) { return !e.removed; });
+assert(docObj._saved && docEls.some(function (e) { return e.heading === 'H1' || e.heading === 'H2'; }) && docEls.some(function (e) { return e.kind === 'list'; }),
+  'Doc dựng từ markdown: có tiêu đề, danh sách');
+assert(docEls.every(function (e) { return String(e.text || '').indexOf('**') === -1 && !/^#+\s/.test(String(e.text || '')); }),
+  'Doc không còn ký hiệu markdown thô (**, #)');
+var mailRep = env.sentEmails.filter(function (m) { return m.to === 'ha@example.com' && m.subject.indexOf('Báo cáo chẩn đoán') !== -1; }).pop();
+assert(mailRep && mailRep.options.attachments && mailRep.options.attachments.length === 1 && /\.pdf$/.test(mailRep.options.attachments[0].getName()),
+  'Email báo cáo gửi khách có đính kèm PDF');
+var oldPdfId = repArt.pdf_file_id;
+var reExp = callAdmin('ccExportReportDoc', { client_id: cid });
+assert(reExp.ok && reExp.data.pdf_file_id !== oldPdfId && DriveApp.getFileById(oldPdfId)._trashed === true,
+  'Xuất lại → bản mới, bản PDF cũ vào thùng rác');
+var briefExp = callAdmin('ccExportReportDoc', { client_id: cid, type: 'brief' });
+assert(briefExp.ok && briefExp.data.doc_url && callAdmin('ccGetAiView', { client_id: cid }).data.brief.doc_url === briefExp.data.doc_url,
+  'Xuất Brief ra Docs; ccGetAiView trả link');
+assert(callAdmin('ccGetAiView', { client_id: cid }).data.brief.data && Array.isArray(callAdmin('ccGetAiView', { client_id: cid }).data.brief.data.verify_questions),
+  'ccGetAiView trả dữ liệu Brief có cấu trúc (câu cần xác minh) cho Live Copilot');
+var noRep = ccCreateClient({ name: 'Chưa Báo Cáo', field: 'Y tế' });
+assert(!callAdmin('ccExportReportDoc', { client_id: noRep.client_id }).ok, 'Chưa có báo cáo → báo lỗi rõ, không tạo file');
+
+// Live Copilot: ghi chú gắn mã V3.2
+var copNote = callAdmin('ccSaveLiveNotes', { client_id: cid, stage: 2, round: 'R1', mode: 'coded', code: 'Q05', tag: 'V', text: 'Khách nói: "chị ấy luôn trả lời trong 2 giờ"' });
+assert(copNote.ok && copNote.data.notes[0].tag === 'V' && copNote.data.notes[0].code === 'Q05', 'Ghi chú Copilot lưu mã V3.2 (V) gắn câu Q05');
+var badTag = callAdmin('ccSaveLiveNotes', { client_id: cid, stage: 2, round: 'R1', mode: 'raw', tag: 'XX', text: 'abc' });
+assert(badTag.ok && badTag.data.notes[0].tag === 'RAW', 'Mã lạ → RAW');
+var pinEv = callAdmin('ccSaveEvidence', { client_id: cid, claim: 'Khách nói: "chị ấy luôn trả lời trong 2 giờ"', code: 'V', source: 'Buổi gặp', source_ref: 'Q05', confidence: 'Trung bình', next_action: 'Giữ nguyên' });
+assert(pinEv.ok && readEvidence_(cid).some(function (e) { return e.evidence_id === pinEv.data.evidence_id && e.origin === 'human'; }),
+  'Ghi chú → Bằng chứng (origin human, không bị AI chạy lại xóa)');
+
 var badDec = callPost('recordDecision', tok, { decision: 'XYZ' });
 assert(!badDec.ok, 'Từ chối lựa chọn không hợp lệ');
 var dec = callPost('recordDecision', tok, { decision: 'PROCEED' });
@@ -184,6 +220,36 @@ assert(sub(cid) === 'S3-HOLD', 'G2 HOLD → S3-HOLD');
 var tag = callAdmin('ccTagLiveNotes', { client_id: cid, notes: [{ index: 1, text: 'Tôi rất tận tâm' }, { index: 2, text: 'Năm 2024 doanh thu tăng 35% nhờ quy trình mới cho 8 khách doanh nghiệp' }] });
 assert(tag.ok && tag.data.items.length === 2 && tag.data.items[0].needs_pinning === true && tag.data.items[1].code === 'F2',
   'Gắn mã ghi chú: nhận định chung chung cần Evidence Pinning, có số liệu → F2');
+
+// ==================== 5b. Bộ V3.2 đủ 5 phần (Q26–Q37) ====================
+var seedCodes = getSeedQuestionsV32_().map(function (q) { return q.code; });
+['Q26', 'Q27', 'Q28', 'Q29', 'Q30', 'Q31', 'Q32', 'Q33', 'Q34', 'Q35', 'Q36', 'Q37'].forEach(function (code) {
+  assert(seedCodes.indexOf(code) !== -1, 'Bộ V3.2 có ' + code);
+});
+assert(getSeedQuestionsV32_().filter(function (q) { return q.stage === 4; }).length === 6 &&
+  getSeedQuestionsV32_().filter(function (q) { return q.stage === 5; }).length === 6, 'Buổi 3 (phần 4) 6 câu, Buổi 4 (phần 5) 6 câu');
+var sess5 = callPost('getSession', tok, {});
+assert(sess5.data.stage_titles[4].indexOf('Buổi 3') === 0 && sess5.data.stage_titles[5].indexOf('Buổi 4') === 0, 'Cổng khách có tên phần Buổi 3, Buổi 4');
+assert(sess5.data.report && sess5.data.report.scope_max_stage === 3, 'Báo cáo cho cổng khách ghi phạm vi (v32: tới Buổi 2) để Buổi 3–4 vẫn trả lời được');
+var dos = buildAiDossier_(cid, false);
+assert(dos.text.indexOf('Q26') === -1 && dos.text.indexOf('Q37') === -1, 'Hồ sơ chẩn đoán Stage 3 không liệt kê Q26–Q37 là "thiếu"');
+var c4 = callAdmin('ccCompleteAndOpenNextStage', { client_id: cid, stage: 4 });
+assert(c4.ok && c4.data.opened_stage === 5 && findClientById_(cid).stages_open.indexOf(5) !== -1, 'v32: chốt Buổi 3 (phần 4) → mở Buổi 4 (phần 5)');
+var c5 = callAdmin('ccCompleteAndOpenNextStage', { client_id: cid, stage: 5 });
+assert(c5.ok && c5.data.opened_stage === null, 'v32: phần 5 là phần cuối');
+var leg4 = ccCreateClient({ name: 'Cũ Bốn Phần', field: 'Luật', template: 'chuan' });
+var l4 = callAdmin('ccCompleteAndOpenNextStage', { client_id: leg4.client_id, stage: 4 });
+assert(l4.ok && l4.data.opened_stage === null && findClientById_(leg4.client_id).stages_open.indexOf(5) === -1, 'Template cũ vẫn 4 phần');
+// Sheet đã có template v32 bản 3 phần → setup nâng 1 lần, không đụng lần 2
+upsertRowByHeader_(TABS.TEMPLATES, {
+  codes: getSeedQuestionsV32_().filter(function (q) { return q.stage <= 3; }).map(function (q) { return q.code; }).join('|'),
+  stage_titles: 'Chuẩn bị trước buổi gặp|Buổi 1 – Con người & năng lực|Buổi 2 – Khách hàng, định vị & kinh doanh'
+}, function (r) { return String(r.template_id) === 'v32'; });
+var upA = setupWorkbook();
+var tplRow = readTabAsObjects_(TABS.TEMPLATES).filter(function (r) { return String(r.template_id) === 'v32'; })[0];
+assert(upA.v32TemplateUpgraded === true && parsePipeList_(tplRow.stage_titles).length === 5 && parsePipeList_(tplRow.codes).indexOf('Q37') !== -1,
+  'Nâng template v32 cũ: thêm Buổi 3–4 + mã Q26–Q37');
+assert(setupWorkbook().v32TemplateUpgraded === false, 'Nâng template v32 chỉ chạy 1 lần');
 
 // ==================== 6. AI thật qua Claude API giả lập (Batch) + QA thử lại ====================
 env = resetGasMock();

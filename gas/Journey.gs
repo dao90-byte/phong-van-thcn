@@ -300,6 +300,10 @@ function decideGate_(input) {
   journeyOnEvent_(clientId, 'GATE_DECIDED', { gate: gate, decision: decision, rationale: input.rationale });
 
   if (gate === 'G2' && decision !== 'HOLD') {
+    // Bản Google Docs + PDF cho chuyên gia (chạy nền, không chặn màn hình)
+    if (artifactId && toBool_(getConfigValue_('auto_export_doc', 'TRUE'))) {
+      enqueueJob_(clientId, 'export_doc', { artifact_id: artifactId }, 0);
+    }
     // Email cho khách chạy qua hàng đợi (đợi hết thời gian hoàn tác nếu có)
     enqueueJob_(clientId, 'send_report_email', { gate_id: gateId }, policy.undo_hours > 0 ? Math.min(policy.undo_hours, 1) * 3600 : 0);
   }
@@ -427,7 +431,8 @@ function readArtifacts_(clientId) {
       title: String(a.title || ''), version: parseInt(a.version, 10) || 1, status: String(a.status || 'draft'),
       content: loadLargeText_(String(a.content || '')), data_json: loadLargeText_(String(a.data_json || '')),
       run_id: String(a.run_id || ''), created_at: String(a.created_at || ''), updated_at: String(a.updated_at || ''),
-      sent_at: String(a.sent_at || '')
+      sent_at: String(a.sent_at || ''), doc_url: String(a.doc_url || ''), pdf_url: String(a.pdf_url || ''),
+      pdf_file_id: String(a.pdf_file_id || '')
     };
   });
 }
@@ -462,6 +467,126 @@ function updateArtifact_(artifactId, patch) {
     rec[k] = (k === 'content' || k === 'data_json') ? storeLargeText_(patch[k], artifactId + '_' + k) : patch[k];
   });
   upsertRowByHeader_(TABS.ARTIFACTS, rec, function (row) { return String(row.artifact_id || '') === artifactId; });
+}
+
+// ==================== XUẤT GOOGLE DOCS + PDF ====================
+/**
+ * Dựng Google Doc từ nội dung markdown của artifact (tiêu đề, danh sách, bảng, chữ đậm), lưu vào thư mục
+ * THCN_AI_Data, xuất thêm bản PDF. Ghi doc_url / pdf_url / pdf_file_id vào tab Artifacts.
+ * File chỉ chủ Sheet thấy (không tự chia sẻ). Gọi lại sẽ tạo bản mới, đánh dấu bản cũ vào thùng rác.
+ */
+function exportArtifactToDoc_(artifactId) {
+  var art = readArtifacts_('').filter(function (a) { return a.artifact_id === artifactId; })[0];
+  if (!art) throw new Error('Không tìm thấy tài liệu ' + artifactId);
+  if (!art.content) throw new Error('Tài liệu chưa có nội dung để xuất.');
+  var client = findClientById_(art.client_id);
+  var name = (art.title || 'Báo cáo') + ' – ' + (client ? client.name : art.client_id) + ' (v' + art.version + ')';
+  var folder = getOrCreateAiFolder_();
+
+  var doc = DocumentApp.create(name);
+  renderMarkdownToDocBody_(doc.getBody(), art.content);
+  doc.saveAndClose();
+  var docFile = DriveApp.getFileById(doc.getId());
+  try { docFile.moveTo(folder); } catch (e) {}
+
+  var pdfBlob = docFile.getAs('application/pdf');
+  pdfBlob.setName(name + '.pdf');
+  var pdfFile = folder.createFile(pdfBlob);
+
+  // Bản xuất cũ của cùng tài liệu → thùng rác (khôi phục được trong 30 ngày)
+  [art.doc_url ? docIdFromUrl_(art.doc_url) : '', art.pdf_file_id].forEach(function (oldId) {
+    if (!oldId) return;
+    try { DriveApp.getFileById(oldId).setTrashed(true); } catch (e) {}
+  });
+
+  var out = { doc_url: doc.getUrl(), pdf_url: pdfFile.getUrl(), pdf_file_id: pdfFile.getId() };
+  updateArtifact_(art.artifact_id, out);
+  logEvent_('INFO', 'ARTIFACT_EXPORTED', art.client_id, '', art.type + ' v' + art.version);
+  return out;
+}
+
+function docIdFromUrl_(url) {
+  var m = String(url || '').match(/\/d\/([a-zA-Z0-9_-]+)/);
+  return m ? m[1] : '';
+}
+
+/** Markdown tối giản → thân Google Doc. Hỗ trợ #/##/###, - * 1., bảng |…|, > trích dẫn, **đậm**. */
+function renderMarkdownToDocBody_(body, md) {
+  var H = DocumentApp.ParagraphHeading;
+  var lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+  var tableRows = [];
+  var first = true;
+
+  function put(par) {
+    // Thân Doc mới luôn có sẵn 1 đoạn rỗng: dùng nó cho dòng đầu để không thừa dòng trống
+    if (first) {
+      first = false;
+      try {
+        var p0 = body.getChild(0);
+        if (p0 && p0.asText && p0.asText().getText() === '' && body.getNumChildren() > 1) p0.removeFromParent();
+      } catch (e) {}
+    }
+    return par;
+  }
+  function inline(el, raw) {
+    var plain = '';
+    var spans = [];
+    var re = /\*\*([^*]+)\*\*/g;
+    var last = 0, m;
+    while ((m = re.exec(raw)) !== null) {
+      plain += raw.slice(last, m.index);
+      spans.push([plain.length, plain.length + m[1].length - 1]);
+      plain += m[1];
+      last = m.index + m[0].length;
+    }
+    plain += raw.slice(last);
+    plain = plain.replace(/(^|\s)\*([^*\s][^*]*)\*/g, '$1$2').replace(/`([^`]+)`/g, '$1');
+    el.setText(plain);
+    if (spans.length) {
+      var t = el.editAsText();
+      spans.forEach(function (sp) { if (sp[1] >= sp[0] && sp[1] < plain.length) t.setBold(sp[0], sp[1], true); });
+    }
+    return el;
+  }
+  function flushTable() {
+    if (!tableRows.length) return;
+    var cells = tableRows.map(function (r) { return r.map(function (c) { return c.replace(/\*\*/g, ''); }); });
+    var width = cells.reduce(function (w, r) { return Math.max(w, r.length); }, 0);
+    cells = cells.map(function (r) { while (r.length < width) r.push(''); return r; });
+    var table = put(body.appendTable(cells));
+    try {
+      for (var c = 0; c < width; c++) table.getRow(0).getCell(c).editAsText().setBold(true);
+    } catch (e) {}
+    tableRows = [];
+  }
+
+  lines.forEach(function (line) {
+    var t = line.trim();
+    if (/^\|.*\|$/.test(t)) {
+      if (/^\|[\s:|-]+\|$/.test(t)) return; // dòng kẻ |---|---|
+      tableRows.push(t.slice(1, -1).split('|').map(function (c) { return c.trim(); }));
+      return;
+    }
+    flushTable();
+    if (!t) return;
+    var m;
+    if ((m = t.match(/^(#{1,3})\s+(.*)$/))) {
+      var lvl = m[1].length;
+      inline(put(body.appendParagraph('')), m[2]).setHeading(lvl === 1 ? H.HEADING1 : lvl === 2 ? H.HEADING2 : H.HEADING3);
+    } else if ((m = t.match(/^[-*+]\s+(.*)$/))) {
+      inline(put(body.appendListItem('')), m[1]).setGlyphType(DocumentApp.GlyphType.BULLET);
+    } else if ((m = t.match(/^\d+[.)]\s+(.*)$/))) {
+      inline(put(body.appendListItem('')), m[1]).setGlyphType(DocumentApp.GlyphType.NUMBER);
+    } else if ((m = t.match(/^>\s?(.*)$/))) {
+      var q = inline(put(body.appendParagraph('')), m[1]);
+      try { q.editAsText().setItalic(true); q.setIndentStart(24); } catch (e) {}
+    } else if (/^(-{3,}|\*{3,})$/.test(t)) {
+      put(body.appendHorizontalRule ? body.appendHorizontalRule() : body.appendParagraph(''));
+    } else {
+      inline(put(body.appendParagraph('')), t);
+    }
+  });
+  flushTable();
 }
 
 // ==================== VĂN BẢN DÀI (> giới hạn 50.000 ký tự/ô của Google Sheets) ====================

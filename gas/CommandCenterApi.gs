@@ -484,7 +484,9 @@ function ccSaveLiveNotes(input) {
   var text = String((input && input.text) || '').trim();
   var code = String((input && input.code) || 'RAW').trim();
   var explicitTag = String((input && input.tag) || '').trim().toUpperCase();
-  if (['F', 'A', 'G', 'Q', 'PREP', 'RAW'].indexOf(explicitTag) === -1) explicitTag = '';
+  // F/A/G/Q (v4) + 9 mã V3.2 (F1 F2 O V A G I R U) cho Live Copilot
+  var allowedTags = ['F', 'A', 'G', 'Q', 'PREP', 'RAW'].concat(typeof V5_EVIDENCE_CODES !== 'undefined' ? V5_EVIDENCE_CODES : []);
+  if (allowedTags.indexOf(explicitTag) === -1) explicitTag = '';
 
   if (!clientId) throw new Error('Vui lòng chọn khách hàng.');
   if (!text) throw new Error('Vui lòng nhập nội dung ghi chú.');
@@ -700,10 +702,11 @@ function ccCompleteAndOpenNextStage(input) {
   var client = findClientById_(clientId);
   if (!client) throw new Error('Không tìm thấy khách hàng: ' + clientId);
 
-  var nextStage = stageNum < 4 ? (stageNum + 1) : 4;
+  var maxStage = getMaxStageForClient_(getStaticBundle_(), client);
+  var nextStage = stageNum < maxStage ? (stageNum + 1) : maxStage;
   var newOpen = client.stages_open.slice();
   if (newOpen.indexOf(stageNum) === -1) newOpen.push(stageNum);
-  if (stageNum < 4 && newOpen.indexOf(nextStage) === -1) newOpen.push(nextStage);
+  if (stageNum < maxStage && newOpen.indexOf(nextStage) === -1) newOpen.push(nextStage);
   newOpen.sort(function (a, b) { return a - b; });
 
   var newLocked = client.stages_locked.slice();
@@ -745,7 +748,7 @@ function ccCompleteAndOpenNextStage(input) {
   return {
     ok: true,
     locked_stage: stageNum,
-    opened_stage: stageNum < 4 ? nextStage : null,
+    opened_stage: stageNum < maxStage ? nextStage : null,
     stages_open: newOpen,
     stages_locked: newLocked,
     review: reviewRecord,

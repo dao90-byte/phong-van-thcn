@@ -130,6 +130,17 @@ function ccSaveEvidence(input) {
   return withScriptLock_(function () { return saveEvidence_(input); });
 }
 
+/** Xuất (lại) báo cáo/brief mới nhất ra Google Docs + PDF ngay lập tức. */
+function ccExportReportDoc(input) {
+  var c = requireClient_(input);
+  var type = String(input.type || 'report');
+  var art = input.artifact_id
+    ? readArtifacts_(c.client_id).filter(function (a) { return a.artifact_id === String(input.artifact_id); })[0]
+    : getLatestArtifact_(c.client_id, type);
+  if (!art) throw new Error('Khách này chưa có ' + (type === 'brief' ? 'bản Brief' : 'báo cáo') + ' để xuất.');
+  return exportArtifactToDoc_(art.artifact_id);
+}
+
 function ccUpgradeV5() {
   return upgradeToV5_();
 }
@@ -147,6 +158,7 @@ function dispatchAdminV5_(action, payload) {
     case 'ccRetryJob': return ccRetryJob(payload);
     case 'ccGetAiView': return ccGetAiView(payload);
     case 'ccSaveEvidence': return ccSaveEvidence(payload);
+    case 'ccExportReportDoc': return ccExportReportDoc(payload);
     case 'ccUpgradeV5': return ccUpgradeV5();
     default: return undefined;
   }

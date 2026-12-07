@@ -1,15 +1,19 @@
 /**
  * SeedV5.gs — Dữ liệu mẫu v5 "COS Tự lái" (Phase 0 + 1)
- * - Ngân hàng câu hỏi Interview & Diagnostic System V3.2 (Pre-work 1A–4B, Buổi 1 câu 5–15, Buổi 2 câu 16–25)
- * - Template 'v32' (3 phiên trên cổng khách: Chuẩn bị · Buổi 1 · Buổi 2)
+ * - Ngân hàng câu hỏi Interview & Diagnostic System V3.2 (Pre-work 1A–4B, Buổi 1 câu 5–15, Buổi 2 câu 16–25,
+ *   Buổi 3 câu 26–31 – Nội dung & tài sản, Buổi 4 câu 32–37 – Rà soát tăng trưởng sau 3–6 tháng)
+ * - Template 'v32' (5 phần trên cổng khách: Chuẩn bị · Buổi 1 · Buổi 2 · Buổi 3 · Buổi 4)
  * - Chuỗi bước AI (tab Pipelines): S3_BRIEF, S3_DIAGNOSIS, LIVE_TAG
  * - Chính sách tự động cho Gate (tab GatePolicy)
  * - Khóa Config mới
  * Mọi seed chỉ THÊM dòng còn thiếu (theo khóa), không ghi đè nội dung đã tùy biến trong Sheet.
  */
 
-var V32_STAGE_TITLES = 'Chuẩn bị trước buổi gặp|Buổi 1 – Con người & năng lực|Buổi 2 – Khách hàng, định vị & kinh doanh';
-var V32_PORTAL_STAGE = { PREWORK: 1, SESSION1: 2, SESSION2: 3 };
+var V32_STAGE_TITLES = 'Chuẩn bị trước buổi gặp|Buổi 1 – Con người & năng lực|Buổi 2 – Khách hàng, định vị & kinh doanh|' +
+  'Buổi 3 – Nội dung & tài sản|Buổi 4 – Rà soát tăng trưởng & dẫn dắt tư tưởng';
+var V32_PORTAL_STAGE = { PREWORK: 1, SESSION1: 2, SESSION2: 3, SESSION3: 4, SESSION4: 5 };
+/** Phạm vi chẩn đoán Stage 3 (Brief + Chẩn đoán): chỉ Chuẩn bị · Buổi 1 · Buổi 2. */
+var V32_DIAGNOSIS_MAX_STAGE = 3;
 
 function v32Q_(code, stage, group, order, mode, branch, output, qLive, qSelf, hint, goal, probes, minWords, checkVague) {
   return {
@@ -23,6 +27,10 @@ function v32Q_(code, stage, group, order, mode, branch, output, qLive, qSelf, hi
 
 function getSeedQuestionsV32_() {
   var S1 = V32_PORTAL_STAGE.PREWORK, S2 = V32_PORTAL_STAGE.SESSION1, S3 = V32_PORTAL_STAGE.SESSION2;
+  return getSeedQuestionsV32Core_(S1, S2, S3).concat(getSeedQuestionsV32Growth_());
+}
+
+function getSeedQuestionsV32Core_(S1, S2, S3) {
   return [
     // ===== PHIÊN 1: PRE-WORK A/B (V3.2 §13) =====
     v32Q_('Q01A', S1, 'PW', 1, 'self', 'A', 'Hồ sơ dữ liệu nền',
@@ -220,13 +228,98 @@ function getSeedQuestionsV32_() {
   ];
 }
 
+/** Buổi 3 (câu 26–31) và Buổi 4 (câu 32–37) – V3.2 Phần X, XI. Dùng chung cho nhánh A/B. */
+function getSeedQuestionsV32Growth_() {
+  var S4 = V32_PORTAL_STAGE.SESSION3, S5 = V32_PORTAL_STAGE.SESSION4;
+  return [
+    // ===== BUỔI 3: CONTENT & ASSET ARCHITECTURE (V3.2 Phần X) =====
+    v32Q_('Q26', S4, 'B3.N1', 26, 'hybrid', '', 'Trụ cột nội dung',
+      'Có khoảng 5–10 câu hỏi nào mà khách hàng mới hầu như lúc nào cũng hỏi lặp đi lặp lại trước khi quyết định làm việc với anh/chị?',
+      'Anh/chị liệt kê giúp 5–10 câu hỏi mà khách hàng mới hầu như lúc nào cũng hỏi lặp lại trước khi quyết định làm việc với anh/chị.',
+      'Thêm 3–5 sai lầm phổ biến khách thường tự làm rồi hỏng trước khi tìm tới anh/chị (nếu có).',
+      'Educational Pillars: chủ đề giáo dục theo từng giai đoạn hành trình (nhận biết · so sánh · cản trở mua).',
+      ['Câu hỏi nào anh/chị phải giải thích nhiều lần đến mức thuộc lòng?', 'Có 3–5 sai lầm phổ biến nào khách thường tự làm rồi hỏng trước khi tìm tới anh/chị?',
+        'Câu nào xuất hiện ở giai đoạn nhận biết, câu nào khi so sánh giải pháp?', 'Câu hỏi nào cản trở quyết định mua?'], 25, true),
+    v32Q_('Q27', S4, 'B3.N1', 27, 'hybrid', '', 'Trụ cột nội dung',
+      'Bên cạnh chuyên môn, những khía cạnh đời sống, hậu trường công việc hoặc câu chuyện vượt khó nào anh/chị thấy thoải mái để chia sẻ với cộng đồng?',
+      'Bên cạnh chuyên môn, những khía cạnh đời sống, hậu trường công việc hoặc câu chuyện vượt khó nào anh/chị thấy thoải mái chia sẻ với cộng đồng?',
+      'Ghi rõ luôn những chủ đề anh/chị KHÔNG muốn chia sẻ (ranh giới riêng tư).',
+      'Empathy & Lifestyle: câu chuyện thể hiện giá trị sống và cách làm nghề, kèm ranh giới riêng tư.',
+      ['Đồng nghiệp thân thiết thường nhận xét tính cách ngoài đời của anh/chị có điểm gì thú vị hoặc khác biệt so với lúc làm việc?',
+        'Câu chuyện nào thể hiện giá trị sống? Câu chuyện nào thể hiện cách làm nghề?', 'Nội dung nào vượt qua ranh giới riêng tư?'], 20, false),
+    v32Q_('Q28', S4, 'B3.N2', 28, 'hybrid', '', 'Lead Magnet',
+      'Trong bộ tài liệu nội bộ anh/chị đang dùng hàng ngày, có công cụ, checklist hay biểu mẫu nào có thể tách ra tặng để khách hàng dùng thử và thấy hiệu quả ngay không?',
+      'Trong bộ tài liệu nội bộ anh/chị đang dùng hàng ngày, có công cụ, checklist hay biểu mẫu nào có thể tách ra tặng để khách hàng dùng thử và thấy hiệu quả ngay không?',
+      'Nếu tổ chức một buổi chia sẻ ngắn 30 phút hoặc tặng một tài liệu mẫu, anh/chị sẽ chọn chủ đề nào thiết thực nhất?',
+      'Lead Magnet: trải nghiệm dùng thử cho kết quả nhanh, tự dùng được, đúng nhóm khách mục tiêu.',
+      ['Người dùng nhận được kết quả gì sau khi dùng?', 'Tài liệu có dễ sử dụng mà không cần hỗ trợ không?', 'Có phù hợp với nhóm khách hàng mục tiêu không?'], 20, true),
+    v32Q_('Q29', S4, 'B3.N2', 29, 'hybrid', '', 'Product Bridge',
+      'Sau khi dùng thử tài liệu hoặc tham gia buổi chia sẻ đó, khách hàng sẽ nhận ra tư duy làm việc của anh/chị khác biệt ở điểm nào?',
+      'Sau khi dùng thử tài liệu hoặc tham gia buổi chia sẻ đó, khách hàng sẽ nhận ra tư duy làm việc của anh/chị khác biệt ở điểm nào?',
+      'Dùng xong, khách hàng sẽ thấy mình còn thiếu mảnh ghép lớn nào mà chỉ dịch vụ chính của anh/chị mới giải quyết trọn vẹn?',
+      'Product Bridge trung lập: nối trải nghiệm thử với dịch vụ chính mà không ép bán.',
+      ['Người dùng có thể tự giải quyết hoàn toàn vấn đề bằng tài liệu này không?', 'Nếu chưa, phần khó nhất còn lại là gì?',
+        'Sản phẩm trả phí có thực sự cần thiết không?', 'Có dấu hiệu hành vi nào cho thấy người dùng muốn bước tiếp?'], 20, true),
+    v32Q_('Q30', S4, 'B3.N3', 30, 'hybrid', '', 'Định dạng nội dung',
+      'Khi giải thích một vấn đề phức tạp cho người thân hoặc đồng nghiệp, anh/chị thấy tự nhiên nhất khi viết ra, nói trước ống kính, trò chuyện đối thoại hay vẽ sơ đồ trình bày?',
+      'Khi giải thích một vấn đề phức tạp cho người thân hoặc đồng nghiệp, anh/chị thấy tự nhiên nhất khi viết ra, nói trước ống kính, trò chuyện đối thoại hay vẽ sơ đồ trình bày?',
+      'Giữa viết bài, quay video ngắn, làm podcast hay chia sẻ trực tiếp (webinar), hình thức nào giúp anh/chị bộc lộ sự sắc bén rõ nhất?',
+      'Content Format: định dạng sở trường, hợp hành vi khách, tạo bằng chứng chuyên môn, duy trì đều đặn được.',
+      ['Định dạng nào phù hợp với hành vi của khách hàng?', 'Định dạng nào tạo được bằng chứng chuyên môn?', 'Định dạng nào có thể duy trì đều đặn?'], 10, false),
+    v32Q_('Q31', S4, 'B3.N3', 31, 'hybrid', '', 'Kênh phân phối',
+      'Với quỹ thời gian và nguồn lực hiện có, anh/chị muốn chọn nền tảng nào làm kênh chính để xây dựng chiều sâu nội dung?',
+      'Với quỹ thời gian và nguồn lực hiện có, anh/chị muốn chọn nền tảng nào làm kênh chính để xây dựng chiều sâu nội dung?',
+      'Nếu chỉ duy trì đều đặn 2 bài/tuần trên một kênh duy nhất trong 6 tháng tới, anh/chị chọn kênh nào? Có 1–2 kênh phụ nào muốn tận dụng thêm không?',
+      'Channel Strategy: kênh chính + kênh phụ, người vận hành và cách đo lường.',
+      ['Kênh nào khách hàng mục tiêu thực sự sử dụng?', 'Kênh nào phù hợp với định dạng sở trường?',
+        'Kênh nào có khả năng tạo cuộc trò chuyện hoặc chuyển đổi?', 'Ai chịu trách nhiệm vận hành và đo lường?'], 10, false),
+    // ===== BUỔI 4: GROWTH REVIEW & THOUGHT LEADERSHIP (V3.2 Phần XI, sau 3–6 tháng) =====
+    v32Q_('Q32', S5, 'B4.N1', 32, 'hybrid', '', 'Chất lượng tiếp cận',
+      'Nhìn vào dữ liệu tin nhắn và khách hàng tiếp cận 3 tháng qua, những người mới tìm đến có hiểu đúng chuyên môn cốt lõi của anh/chị không?',
+      'Nhìn vào dữ liệu tin nhắn và khách hàng tiếp cận 3 tháng qua, những người mới tìm đến có hiểu đúng chuyên môn cốt lõi của anh/chị không?',
+      'Ước tính khoảng bao nhiêu phần trăm khách hỏi thăm quý vừa rồi đúng tệp mong muốn? Họ hay nhắc tới bài viết hay video cụ thể nào nhất khi mở lời?',
+      'Quality of Reach: tỷ lệ đúng tệp và nội dung kéo khách – cần số liệu thống kê kênh, CRM, inbox.',
+      ['Trong tổng số khách hỏi thăm quý vừa rồi, ước tính khoảng bao nhiêu phần trăm đúng tệp mình mong muốn?', 'Họ hay nhắc tới bài viết hay video cụ thể nào nhất khi mở lời?'], 20, true),
+    v32Q_('Q33', S5, 'B4.N1', 33, 'hybrid', '', 'Niềm tin & phản đối',
+      'Khách hàng mới có chủ động đề cập đến các nội dung anh/chị đã chia sẻ không, và ở khâu tư vấn chốt đơn thì băn khoăn nào vẫn lặp lại nhiều nhất?',
+      'Khách hàng mới có chủ động đề cập đến các nội dung anh/chị đã chia sẻ không? Ở khâu tư vấn chốt đơn, băn khoăn nào vẫn lặp lại nhiều nhất?',
+      'Các ca chưa chốt được thường rơi vào lý do nào nhiều nhất: mức phí, chưa tin vào kết quả, hay chưa đúng thời điểm?',
+      'Trust & Objection: nội dung có làm ấm khách trước tư vấn không; phản đối còn lại.',
+      ['Các ca chưa chốt được thường rơi vào lý do nào nhiều nhất: mức phí, chưa tin vào kết quả, hay chưa đúng thời điểm?'], 20, true),
+    v32Q_('Q34', S5, 'B4.N2', 34, 'hybrid', '', 'Hiệu quả nội dung',
+      'Đối chiếu bảng theo dõi chuyển đổi quý vừa qua, nhóm hoạt động nội dung nào đang mang lại khách hàng chất lượng nhất, và nhóm nào đang tốn nhiều công sức nhưng chưa ra kết quả tương xứng?',
+      'Đối chiếu số liệu chuyển đổi quý vừa qua, nhóm nội dung nào đang mang lại khách hàng chất lượng nhất, và nhóm nào tốn nhiều công sức nhưng chưa ra kết quả tương xứng?',
+      'Nếu tinh gọn 50% khối lượng sản xuất nội dung để dồn lực cho phần hiệu quả nhất, anh/chị sẽ giữ lại mảng nào?',
+      'Content Efficiency: giữ phần ra khách, cắt phần tốn công.',
+      ['Nếu sắp tới mình tinh gọn 50% khối lượng sản xuất nội dung để dồn lực cho phần hiệu quả nhất, anh/chị sẽ giữ lại mảng nào?'], 20, true),
+    v32Q_('Q35', S5, 'B4.N3', 35, 'hybrid', '', 'Tài sản trí tuệ',
+      'Từ những trường hợp thành công thực tế đã tích lũy, anh/chị đã đúc kết được một quy trình, công thức hay phương pháp làm việc mang dấu ấn riêng chưa?',
+      'Từ những trường hợp thành công thực tế đã tích lũy, anh/chị đã đúc kết được một quy trình, công thức hay phương pháp làm việc mang dấu ấn riêng chưa?',
+      'Nếu đặt một cái tên dễ nhớ cho quy trình 3–5 bước mà anh/chị luôn áp dụng hiệu quả cho khách hàng, anh/chị sẽ gọi tên nó là gì?',
+      'Intellectual Property: phương pháp có tên, có bước, có ca thành công làm bằng chứng.',
+      ['Nếu đặt một cái tên dễ nhớ cho quy trình 3–5 bước mà anh/chị luôn áp dụng hiệu quả cho khách hàng, anh/chị sẽ gọi tên nó là gì?'], 15, false),
+    v32Q_('Q36', S5, 'B4.N3', 36, 'hybrid', '', 'Kiểm chứng dẫn dắt tư tưởng',
+      'Ở giai đoạn hiện tại, đã bắt đầu có đồng nghiệp, học viên hoặc khách hàng nào trích dẫn lại câu nói hay áp dụng cách làm của anh/chị vào công việc của họ chưa?',
+      'Ở giai đoạn hiện tại, đã có đồng nghiệp, học viên hoặc khách hàng nào trích dẫn lại câu nói hay áp dụng cách làm của anh/chị vào công việc của họ chưa?',
+      'Có thuật ngữ, câu nói hay cách làm nào do anh/chị khởi xướng đang được mọi người trong ngành nhắc lại không? (ghi kèm link/ảnh chụp nếu có)',
+      'Thought Leadership Validation: bằng chứng bên thứ ba nhắc lại/áp dụng.',
+      ['Có thuật ngữ, câu nói hay cách làm nào do anh/chị khởi xướng đang được mọi người trong ngành nhắc lại không?'], 15, true),
+    v32Q_('Q37', S5, 'B4.N3', 37, 'hybrid', '', 'Thiết kế hạng mục',
+      'Ở chặng tiếp theo, anh/chị mong muốn dẫn dắt cộng đồng trong lĩnh vực của mình thay đổi một thói quen hay tiêu chuẩn làm nghề nào?',
+      'Ở chặng tiếp theo, anh/chị mong muốn dẫn dắt cộng đồng trong lĩnh vực của mình thay đổi một thói quen hay tiêu chuẩn làm nghề nào?',
+      'Khoảng 5 năm nữa, khi nhắc đến tên anh/chị trong ngành, anh/chị muốn đồng nghiệp và khách hàng nhớ đến đóng góp lớn nhất nào?',
+      'Category Design: chuẩn mực mới muốn dẫn dắt và di sản 5 năm.',
+      ['Khoảng 5 năm nữa, khi nhắc đến tên anh/chị trong ngành, anh/chị muốn đồng nghiệp và khách hàng nhớ đến đóng góp lớn nhất nào?'], 15, false)
+  ];
+}
+
 function getSeedTemplatesV5_() {
   var codes = getSeedQuestionsV32_().map(function (q) { return q.code; });
   return [{
     template_id: 'v32',
     default_branch: '',
     codes: codes.join('|'),
-    description: 'COS v5 – Bộ chẩn đoán V3.2 (Pre-work A/B · Buổi 1 · Buổi 2). Khách tự chọn nhánh A/B ở đầu.',
+    description: 'COS v5 – Bộ chẩn đoán V3.2 (Pre-work A/B · Buổi 1 · Buổi 2 · Buổi 3 · Buổi 4). Khách tự chọn nhánh A/B ở đầu.',
     stage_titles: V32_STAGE_TITLES
   }];
 }
@@ -243,7 +336,9 @@ function getSeedConfigV5_() {
     { key: 'ai_auto_run_brief', value: 'TRUE', note: 'Tự chạy Pre-call Brief ngay khi khách nộp phần Chuẩn bị' },
     { key: 'prework_reminder_hours', value: '48', note: 'Sau bao nhiêu giờ khách chưa nộp phần Chuẩn bị thì nhắc' },
     { key: 'notify_email_on_ai_done', value: 'TRUE', note: 'Gửi email cho chuyên gia khi AI chạy xong báo cáo' },
-    { key: 'client_email_report', value: 'TRUE', note: 'Gửi email cho khách (nếu có địa chỉ) khi báo cáo chẩn đoán được duyệt' }
+    { key: 'client_email_report', value: 'TRUE', note: 'Gửi email cho khách (nếu có địa chỉ) khi báo cáo chẩn đoán được duyệt' },
+    { key: 'auto_export_doc', value: 'TRUE', note: 'TRUE = khi duyệt G2 tự xuất báo cáo ra Google Docs + PDF (thư mục THCN_AI_Data, chỉ chuyên gia thấy)' },
+    { key: 'client_email_attach_pdf', value: 'TRUE', note: 'TRUE = email báo cáo gửi khách có đính kèm bản PDF' }
   ];
 }
 

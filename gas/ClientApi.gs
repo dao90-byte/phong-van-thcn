@@ -434,6 +434,13 @@ function buildStageTitlesMap_(bundle, client) {
   return out;
 }
 
+/** Số phần tối đa của khách: 4 (mặc định) hoặc theo số tên phần của template (v32: 5). */
+function getMaxStageForClient_(bundle, client) {
+  var tpl = bundle && client ? bundle.templates[client.template] : null;
+  var n = tpl && tpl.stage_titles ? tpl.stage_titles.length : 0;
+  return Math.max(4, n);
+}
+
 /** Báo cáo chẩn đoán đã qua G2 (status = sent) để khách đọc ngay trên link của mình. */
 function buildClientReportView_(client) {
   try {
@@ -444,6 +451,8 @@ function buildClientReportView_(client) {
       title: personalizeText_(rep.title, client),
       content: personalizeText_(rep.content, client),
       sent_at: rep.sent_at,
+      // Các phần sau phạm vi này (v32: Buổi 3, Buổi 4) khách vẫn trả lời tiếp như thường
+      scope_max_stage: isV32Client_(client) ? V32_DIAGNOSIS_MAX_STAGE : 4,
       decision: j.client_decision || '',
       options: Object.keys(CLIENT_DECISIONS).map(function (k) {
         return { key: k, label: CLIENT_DECISIONS[k].label };
