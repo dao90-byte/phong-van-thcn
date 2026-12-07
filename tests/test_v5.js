@@ -1,0 +1,317 @@
+/**
+ * test_v5.js — Kiểm thử v5 "COS tự lái": hành trình Stage 3, động cơ Jobs, AI giả lập (mock),
+ * AI thật qua Claude API giả lập (UrlFetchApp), Gate G2 + hoàn tác, lựa chọn của khách, ngân sách, văn bản dài.
+ * Chạy: jsc tests/test_v5.js
+ */
+
+load('tests/mock_gas.js');
+load('gas/Core.gs');
+load('gas/SeedData.gs');
+load('gas/Setup.gs');
+load('gas/ClientApi.gs');
+load('gas/ExportEngine.gs');
+load('gas/CommandCenterApi.gs');
+load('gas/MenuAndBackup.gs');
+load('gas/SeedV5.gs');
+load('gas/Journey.gs');
+load('gas/Orchestrator.gs');
+load('gas/AiEngine.gs');
+load('gas/CommandCenterV5.gs');
+
+var passed = 0;
+var failed = 0;
+function assert(cond, msg) {
+  if (!cond) { failed++; print('❌ FAIL: ' + msg); } else { passed++; print('✅ PASS: ' + msg); }
+}
+function callPost(action, token, payload) {
+  return JSON.parse(doPost({ postData: { contents: JSON.stringify({ action: action, token: token, payload: payload || {} }) } }).getContent());
+}
+function callAdmin(action, payload) {
+  return JSON.parse(doPost({ postData: { contents: JSON.stringify({ action: 'admin:' + action, admin_pin: '246810', payload: payload || {} }) } }).getContent());
+}
+function setConfig(k, v) {
+  upsertRowByHeader_(TABS.CONFIG, { key: k, value: v }, function (r) { return String(r.key || '').trim() === k; });
+  clearStaticCache_();
+}
+function forceDue() {
+  readJobs_().forEach(function (j) {
+    if (j.status === 'queued') updateJob_(j.job_id, { run_at: '2000-01-01T00:00:00.000Z' });
+  });
+}
+function tickAll(n) {
+  var total = 0;
+  for (var i = 0; i < (n || 6); i++) {
+    forceDue();
+    var st = runOrchestrator_(60000);
+    total += st.processed || 0;
+    if (!st.processed) break;
+  }
+  return total;
+}
+function sub(cid) { var j = getJourney_(cid); return j ? j.substate : ''; }
+function answerStage(token, stage, text) {
+  var s = callPost('getSession', token, {});
+  s.data.questions.filter(function (q) { return q.stage === stage; }).forEach(function (q, i) {
+    callPost('saveAnswer', token, { code: q.code, stage: stage, answer: text + ' câu ' + (i + 1) + ': năm 2025 tôi giúp 12 khách tăng 30% doanh thu.' });
+  });
+}
+
+// ==================== 1. Nâng cấp v5 an toàn trên dữ liệu v4 ====================
+var env = resetGasMock();
+setupWorkbook();
+setAdminPin_('246810');
+var legacy = ccCreateClient({ name: 'Khách Cũ', field: 'Luật', template: 'chuan' });
+var up1 = upgradeToV5_();
+var up2 = upgradeToV5_();
+assert(up1.journeyCreated === 0 && up2.journeyCreated === 0,
+  'Khách tạo sau khi đã có tab Journey được gắn hành trình ngay khi tạo (không cần nâng cấp lại)');
+assert(sub(legacy.client_id) === 'LEGACY', 'Khách template cũ → hành trình LEGACY');
+['Journey', 'Jobs', 'AiRuns', 'AiSteps', 'Evidence', 'Artifacts', 'Gates', 'Pipelines', 'GatePolicy'].forEach(function (t) {
+  assert(Boolean(env.ss.getSheetByName(t)), 'Tạo tab ' + t);
+});
+assert(getPipelineSteps_('S3_DIAGNOSIS').length === 6 && getPipelineSteps_('S3_BRIEF').length === 1 && getPipelineSteps_('LIVE_TAG').length === 1,
+  'Seed Pipelines: S3_DIAGNOSIS 6 bước, S3_BRIEF 1 bước, LIVE_TAG 1 bước');
+assert(setupWorkbook().pipelinesAdded === 0, 'Seed Pipelines idempotent (khóa ghép pipeline_id/step_key)');
+var schemaOk = getPipelineSteps_('S3_DIAGNOSIS').every(function (s) {
+  return s.schema && s.schema.type === 'object' && s.schema.additionalProperties === false && s.model === 'claude-opus-5-5';
+});
+assert(schemaOk, 'Mỗi bước có schema JSON (additionalProperties:false) và model claude-opus-5-5');
+
+// Khách v4 tạo trước khi nâng cấp → upgradeToV5_ gắn LEGACY
+var env0 = resetGasMock();
+setupWorkbook();
+env0.ss.deleteSheet && env0.ss.deleteSheet(env0.ss.getSheetByName('Journey'));
+var preJourney = !env0.ss.getSheetByName('Journey');
+if (preJourney) {
+  var old = ccCreateClient({ name: 'Trước nâng cấp', field: 'Y khoa', template: 'chuan' });
+  var upOld = upgradeToV5_();
+  assert(upOld.journeyCreated === 1 && sub(old.client_id) === 'LEGACY', 'upgradeToV5_ gắn hành trình LEGACY cho khách có sẵn');
+}
+
+// ==================== 2. Khách mới mặc định V3.2 + cổng khách ====================
+env = resetGasMock();
+setupWorkbook();
+setAdminPin_('246810');
+setConfig('ai_mode', 'mock');
+var c = ccCreateClient({ name: 'Nguyễn Thu Hà', field: 'Coaching lãnh đạo', salutation: 'chị', email: 'ha@example.com' });
+var cid = c.client_id;
+var tok = c.token;
+assert(findClientById_(cid).template === 'v32', 'Khách mới mặc định template v32 (Config default_template)');
+assert(sub(cid) === 'S3-PREWORK', 'Khách mới → S3-PREWORK');
+assert(readJobs_().some(function (j) { return j.type === 'reminder_prework' && j.client_id === cid; }), 'Hẹn việc nhắc phần Chuẩn bị');
+var sess = callPost('getSession', tok, {});
+assert(sess.ok && sess.data.stage_titles[1] === 'Chuẩn bị trước buổi gặp' && sess.data.stage_titles[3].indexOf('Buổi 2') === 0,
+  'Cổng khách nhận tên phần theo template v32');
+assert(sess.data.questions.every(function (q) { return q.stage === 1; }), 'Cổng khách chỉ thấy phần Chuẩn bị');
+assert(sess.data.report === null, 'Chưa có báo cáo → report = null');
+callPost('saveConsent', tok, { consent_version: 'v1.0' });
+callPost('setBranch', tok, { branch: 'A' });
+answerStage(tok, 1, 'Chuẩn bị');
+var subRes = callPost('submitStage', tok, { stage: 1 });
+assert(subRes.ok, 'Khách nộp phần Chuẩn bị');
+var cAfter = findClientById_(cid);
+assert(sub(cid) === 'S3-BRIEF' && cAfter.stages_open.join() === '1,2' && cAfter.stages_locked.join() === '1',
+  'Nộp Chuẩn bị → AI soạn Brief, mở sẵn Buổi 1 trên cổng, khóa Chuẩn bị');
+assert(readAiRuns_(cid).some(function (r) { return r.pipeline === 'S3_BRIEF' && r.status === 'queued'; }), 'Tạo lượt chạy S3_BRIEF');
+
+// ==================== 3. Động cơ + AI giả lập ====================
+tickAll(4);
+var brief = getLatestArtifact_(cid, 'brief');
+assert(brief && brief.content.indexOf('## Tóm tắt') === 0, 'AI giả lập soạn Pre-call Brief (Artifacts)');
+assert(sub(cid) === 'S3-SESSION1', 'Brief xong → S3-SESSION1');
+var reminderJob = readJobs_().filter(function (j) { return j.type === 'reminder_prework'; })[0];
+assert(reminderJob.status === 'done' && !env.sentEmails.some(function (m) { return m.subject.indexOf('Nhắc nhẹ') !== -1; }),
+  'Việc nhắc chạy nhưng không gửi vì khách đã nộp');
+
+var ev1 = callAdmin('ccJourneyEvent', { client_id: cid, event: 'SESSION1_DONE' });
+cAfter = findClientById_(cid);
+assert(ev1.ok && sub(cid) === 'S3-SESSION2' && cAfter.stages_open.join() === '1,2,3' && cAfter.stages_locked.join() === '1,2',
+  'Xong Buổi 1 → S3-SESSION2, mở Buổi 2, khóa Buổi 1');
+ccSaveLiveNotes({ client_id: cid, stage: 2, round: 'R1', mode: 'raw', text: 'Khách kể ca chuyển đổi đội sales 2024, tăng 40% chốt đơn.' });
+var ev2 = callAdmin('ccJourneyEvent', { client_id: cid, event: 'SESSION2_DONE' });
+assert(ev2.ok && sub(cid) === 'S3-ANALYSIS', 'Xong Buổi 2 → AI chẩn đoán (S3-ANALYSIS)');
+var mailsBefore = env.sentEmails.length;
+tickAll(6);
+var runD = readAiRuns_(cid).filter(function (r) { return r.pipeline === 'S3_DIAGNOSIS'; })[0];
+assert(runD && runD.status === 'done', 'Pipeline S3_DIAGNOSIS chạy xong 6 bước');
+assert(readAiSteps_(runD.run_id).every(function (s) { return s.status === 'done'; }), 'Mọi bước done');
+var evs = readEvidence_(cid).filter(function (e) { return e.status === 'active'; });
+assert(evs.length >= 2 && evs[0].evidence_id === 'E-001' && V5_EVIDENCE_CODES.indexOf(evs[0].code) !== -1,
+  'Evidence Log đánh số E-001… với mã V3.2');
+var rep = getLatestArtifact_(cid, 'report');
+assert(rep && rep.status === 'draft' && rep.content.indexOf('## 1. Executive Summary') === 0 && rep.content.indexOf('Bảng điểm sẵn sàng') !== -1,
+  'Báo cáo 8 phần + bảng điểm 8 chiều (bản nháp)');
+var repData = JSON.parse(rep.data_json);
+assert(typeof repData.weighted === 'number' && repData.weighted > 0 && repData.weighted <= 5, 'Điểm tổng có trọng số tính trong code');
+assert(sub(cid) === 'S3-REPORT-READY', 'Báo cáo xong → chờ G2 (ONE_TAP mặc định)');
+assert(env.sentEmails.length > mailsBefore && env.sentEmails[env.sentEmails.length - 1].subject.indexOf('Báo cáo chẩn đoán đã sẵn sàng') !== -1,
+  'Email báo chuyên gia khi báo cáo sẵn sàng');
+
+var snap = ccLoadSnapshot();
+assert(snap.v5.enabled && snap.v5.ai_mode === 'mock' && snap.v5.journey[cid].substate === 'S3-REPORT-READY',
+  'Snapshot có phần v5 (hành trình, chế độ AI)');
+assert(snap.v5.today.tasks.some(function (t) { return t.client_id === cid && t.action === 'review_report'; }),
+  'Màn Hôm nay có việc "Đọc & duyệt báo cáo"');
+var aiView = callAdmin('ccGetAiView', { client_id: cid });
+assert(aiView.ok && aiView.data.report && aiView.data.brief && aiView.data.evidence.length === evs.length && aiView.data.qa && aiView.data.qa.pass === true,
+  'ccGetAiView trả báo cáo, brief, evidence, kết quả QA');
+
+// ==================== 4. G2 + hoàn tác + email khách + khách chọn hướng ====================
+var g = callAdmin('ccDecideGate', { client_id: cid, gate: 'G2', decision: 'PASS', rationale: 'Đã đọc kỹ' });
+assert(g.ok && sub(cid) === 'S3-REPORT-SENT' && getLatestArtifact_(cid, 'report').status === 'sent', 'G2 PASS → gửi báo cáo cho khách');
+var s2 = callPost('getSession', tok, {});
+assert(s2.data.report && s2.data.report.content.indexOf('Executive Summary') !== -1 && s2.data.report.options.length === 4,
+  'Cổng khách thấy báo cáo + 4 lựa chọn');
+var undo = callAdmin('ccUndoGate', { gate_id: g.data.gate_id });
+assert(undo.ok && sub(cid) === 'S3-REPORT-READY' && callPost('getSession', tok, {}).data.report === null, 'Hoàn tác G2 → thu hồi báo cáo');
+assert(readJobs_().filter(function (j) { return j.type === 'send_report_email'; }).every(function (j) { return j.status === 'cancelled'; }),
+  'Hoàn tác hủy email gửi khách đang chờ');
+var undoAgain = callAdmin('ccUndoGate', { gate_id: g.data.gate_id });
+assert(!undoAgain.ok, 'Không hoàn tác lần 2');
+var g2 = callAdmin('ccDecideGate', { client_id: cid, gate: 'G2', decision: 'PASS' });
+tickAll(2);
+assert(env.sentEmails.some(function (m) { return m.to === 'ha@example.com' && m.subject.indexOf('Báo cáo chẩn đoán') !== -1; }),
+  'Email báo khách khi báo cáo được duyệt (sau thời gian chờ hoàn tác)');
+var badDec = callPost('recordDecision', tok, { decision: 'XYZ' });
+assert(!badDec.ok, 'Từ chối lựa chọn không hợp lệ');
+var dec = callPost('recordDecision', tok, { decision: 'PROCEED' });
+assert(dec.ok && sub(cid) === 'S4-RECEIVED' && getJourney_(cid).client_decision === 'PROCEED', 'Khách chọn Đi tiếp → S4-RECEIVED');
+assert(callPost('getSession', tok, {}).data.report.decision === 'PROCEED', 'Cổng khách nhớ lựa chọn');
+var hold = decideGate_({ client_id: cid, gate: 'G2', decision: 'HOLD', rationale: 'Thiếu VoC' });
+assert(sub(cid) === 'S3-HOLD', 'G2 HOLD → S3-HOLD');
+
+// ==================== 5. Copilot gắn mã ghi chú (mock) ====================
+var tag = callAdmin('ccTagLiveNotes', { client_id: cid, notes: [{ index: 1, text: 'Tôi rất tận tâm' }, { index: 2, text: 'Năm 2024 doanh thu tăng 35% nhờ quy trình mới cho 8 khách doanh nghiệp' }] });
+assert(tag.ok && tag.data.items.length === 2 && tag.data.items[0].needs_pinning === true && tag.data.items[1].code === 'F2',
+  'Gắn mã ghi chú: nhận định chung chung cần Evidence Pinning, có số liệu → F2');
+
+// ==================== 6. AI thật qua Claude API giả lập (Batch) + QA thử lại ====================
+env = resetGasMock();
+setupWorkbook();
+setAdminPin_('246810');
+setConfig('ai_mode', 'live');
+var noKeyClient = ccCreateClient({ name: 'Chưa Có Khóa', field: 'Tài chính', template: 'chuan' });
+callAdmin('ccJourneyEvent', { client_id: noKeyClient.client_id, event: 'RUN_DIAGNOSIS' });
+tickAll(2);
+assert(sub(noKeyClient.client_id) === 'S3-AI-ERROR' && getJourney_(noKeyClient.client_id).note.indexOf('khóa Claude API') !== -1,
+  'Chưa đặt khóa API → AI lỗi rõ ràng, không treo');
+assert(ccLoadSnapshot().v5.today.tasks.some(function (t) { return t.client_id === noKeyClient.client_id && t.tone === 'red'; }),
+  'Lỗi AI hiện trên màn Hôm nay');
+
+env.propsStore[PROP_KEYS.ANTHROPIC_API_KEY] = 'sk-ant-test';
+var live = ccCreateClient({ name: 'Lê Minh Quân', field: 'Kiến trúc', template: 'chuan', salutation: 'anh' });
+var lid = live.client_id;
+ccSaveResponse && ccSaveResponse({ client_id: lid, round: 'R1', stage: 1, code: getStaticBundle_().templates.chuan.codes[0], answer: 'Tôi thiết kế 20 công trình nhà phố, 5 năm kinh nghiệm.' });
+
+var api = { batches: {}, seq: 0, posts: [], qaCalls: 0 };
+var fakeCtx = { client: { salutation: 'anh' }, displayName: 'Lê Minh Quân', answered: [{ code: 'Q', answer: 'Tôi thiết kế 20 công trình' }] };
+function fakeMessage(key) {
+  var out = mockStepOutput_(key, fakeCtx, {});
+  if (key === 'qa') { api.qaCalls++; if (api.qaCalls === 1) out = { pass: false, issues: [{ severity: 'high', part_no: 2, issue: 'Số liệu không có nguồn', fix: 'Bỏ số liệu' }] }; }
+  return { type: 'message', role: 'assistant', stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(out) }],
+    usage: { input_tokens: 1000, output_tokens: 500, cache_read_input_tokens: 2000, cache_creation_input_tokens: 0 } };
+}
+__urlFetchHandler = function (url, opts) {
+  if (opts.headers['x-api-key'] !== 'sk-ant-test' || opts.headers['anthropic-version'] !== '2026-10-21') return { code: 401, body: { error: { message: 'bad headers' } } };
+  if (/\/messages\/batches$/.test(url) && opts.method === 'post') {
+    var body = JSON.parse(opts.payload);
+    api.posts.push(body);
+    var id = 'msgbatch_' + (++api.seq);
+    api.batches[id] = body.requests.map(function (r) { return r.custom_id; });
+    return { body: { id: id, processing_status: 'in_progress' } };
+  }
+  var m = url.match(/\/messages\/batches\/(msgbatch_\d+)$/);
+  if (m) return { body: { id: m[1], processing_status: 'ended', results_url: 'https://api.anthropic.com/v1/messages/batches/' + m[1] + '/results' } };
+  var r = url.match(/\/messages\/batches\/(msgbatch_\d+)\/results$/);
+  if (r) return { body: api.batches[r[1]].map(function (k) { return JSON.stringify({ custom_id: k, result: { type: 'succeeded', message: fakeMessage(k) } }); }).join('\n') };
+  return { code: 404, body: { error: { message: 'not found ' + url } } };
+};
+callAdmin('ccJourneyEvent', { client_id: lid, event: 'RUN_DIAGNOSIS' });
+tickAll(20);
+var lrun = readAiRuns_(lid).filter(function (r) { return r.pipeline === 'S3_DIAGNOSIS'; })[0];
+assert(lrun.status === 'done', 'Pipeline chạy xong qua Message Batches API');
+var first = api.posts[0];
+assert(first.requests.length === 2 && first.requests.map(function (r) { return r.custom_id; }).sort().join() === 'cases,evidence',
+  'Gom 2 bước độc lập (evidence, cases) vào cùng một batch');
+var p0 = first.requests[0].params;
+assert(p0.model === 'claude-opus-5-5' && p0.output_config.format.type === 'json_schema' && p0.output_config.effort &&
+  p0.system[0].cache_control && p0.fallbacks === undefined && p0.temperature === undefined,
+  'Request: model, effort, json_schema, cache tri thức nền; không gửi fallbacks trong batch, không temperature');
+assert(p0.messages[0].content[0].text.indexOf('Lê Minh Quân') !== -1, 'Hồ sơ khách có trong đầu vào AI');
+assert(lrun.qa_retries === 1 && api.qaCalls === 2, 'QA không đạt → viết lại báo cáo + kiểm tra lại đúng 1 lần');
+assert(getLatestArtifact_(lid, 'report').version === 2, 'Báo cáo bản 2 sau khi sửa lỗi QA');
+var reportReq = api.posts.filter(function (b) { return b.requests.some(function (r) { return r.custom_id === 'report'; }); });
+assert(reportReq.length === 2 && JSON.stringify(reportReq[1]).indexOf('Số liệu không có nguồn') !== -1, 'Lần viết lại có danh sách lỗi QA');
+assert(lrun.cost_usd > 0 && lrun.input_tokens > 0, 'Ghi token + chi phí (giá Batch giảm 50%)');
+var expectStep = computeAiCost_('claude-opus-5-5', { input_tokens: 1000, output_tokens: 500, cache_read_input_tokens: 2000 }, true);
+assert(Math.abs(expectStep - (1000 * 4 + 2000 * 0.4 + 500 * 20) / 1e6 * 0.5) < 1e-9, 'Công thức chi phí: đầu vào, cache đọc 10%, đầu ra, batch 50%');
+assert(sub(lid) === 'S3-REPORT-READY', 'Khách LEGACY chạy AI chẩn đoán → chờ G2');
+
+// Gọi trực tiếp (Copilot) bật fallback
+__urlFetchHandler = function (url, opts) {
+  var b = JSON.parse(opts.payload);
+  api.direct = { headers: opts.headers, body: b };
+  return { body: { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ items: [{ note_index: 1, code: 'O', confidence: 'Cao', needs_pinning: false, pinning_question: '' }] }) }], usage: { input_tokens: 10, output_tokens: 5 } } };
+};
+var t2 = aiTagLiveNotes_(lid, [{ index: 1, text: 'Quan sát: khách nói rất tự tin' }]);
+assert(t2.length === 1 && api.direct.body.fallbacks === 'default' && api.direct.headers['anthropic-beta'] === 'server-side-fallback-2026-07-01',
+  'Gọi trực tiếp có fallbacks:"default" + beta header');
+
+// Từ chối (refusal) → lỗi rõ ràng
+__urlFetchHandler = function () { return { body: { stop_reason: 'refusal', content: [], usage: {} } }; };
+var refusalErr = '';
+try { aiTagLiveNotes_(lid, [{ index: 1, text: 'x' }]); } catch (e) { refusalErr = e.message; }
+assert(refusalErr.indexOf('refusal') !== -1, 'stop_reason refusal → báo lỗi, không đọc nội dung');
+
+// Lỗi tạm thời (529) → động cơ thử lại có giãn cách
+__urlFetchHandler = function () { return { code: 529, body: { error: { message: 'overloaded' } } }; };
+var retryClient = ccCreateClient({ name: 'Thử Lại', field: 'Y', template: 'chuan' });
+callAdmin('ccJourneyEvent', { client_id: retryClient.client_id, event: 'RUN_DIAGNOSIS' });
+forceDue();
+runOrchestrator_(60000);
+var rj = readJobs_().filter(function (j) { return j.client_id === retryClient.client_id && j.type === 'ai_run'; })[0];
+assert(rj.status === 'queued' && rj.attempts === 1 && Date.parse(rj.run_at) > Date.now() + 30000 && rj.last_error.indexOf('529') !== -1,
+  'Lỗi 529 → xếp lại sau 1 phút, ghi lỗi');
+tickAll(5);
+rj = readJobs_().filter(function (j) { return j.job_id === rj.job_id; })[0];
+assert(rj.status === 'failed' && sub(retryClient.client_id) === 'S3-AI-ERROR', 'Quá 3 lần → failed + hành trình báo lỗi');
+var rr = callAdmin('ccRetryJob', { job_id: rj.job_id });
+assert(rr.ok && readJobs_().filter(function (j) { return j.job_id === rj.job_id; })[0].status === 'queued', 'Bấm thử lại việc lỗi');
+
+// ==================== 7. Gate AUTO + ngân sách + văn bản dài + trigger ====================
+env = resetGasMock();
+setupWorkbook();
+setAdminPin_('246810');
+setConfig('ai_mode', 'mock');
+upsertRowByHeader_(TABS.GATE_POLICY, { gate: 'G2', mode: 'AUTO' }, function (r) { return String(r.gate) === 'G2'; });
+var au = ccCreateClient({ name: 'Tự Động', field: 'Marketing', template: 'chuan' });
+callAdmin('ccJourneyEvent', { client_id: au.client_id, event: 'RUN_DIAGNOSIS' });
+tickAll(6);
+var autoGate = readGates_(au.client_id)[0];
+assert(autoGate && autoGate.decided_by === 'AI' && autoGate.mode === 'AUTO' && sub(au.client_id) === 'S3-REPORT-SENT',
+  'GatePolicy G2 = AUTO + QA đạt → AI tự duyệt gửi báo cáo (vẫn hoàn tác được)');
+assert(autoGate.undo_until && Date.parse(autoGate.undo_until) > Date.now(), 'Quyết định AUTO có hạn hoàn tác');
+
+setConfig('ai_mode', 'live');
+env.propsStore[PROP_KEYS.ANTHROPIC_API_KEY] = 'sk-ant-test';
+setConfig('ai_monthly_budget_usd', '0.0001');
+appendRowByHeader_(TABS.AI_STEPS, { run_id: 'RUN-OLD', step_key: 'x', status: 'done', cost_usd: 5, finished_at: nowIso_() });
+var bud = ccCreateClient({ name: 'Ngân Sách', field: 'HR', template: 'chuan' });
+callAdmin('ccJourneyEvent', { client_id: bud.client_id, event: 'RUN_DIAGNOSIS' });
+tickAll(2);
+assert(sub(bud.client_id) === 'S3-AI-ERROR' && getJourney_(bud.client_id).note.indexOf('ngân sách') !== -1, 'Chạm trần ngân sách tháng → dừng AI, báo rõ');
+
+var big = new Array(60001).join('x');
+var stored = storeLargeText_(big, 'big.txt');
+assert(stored.indexOf('drive:') === 0 && loadLargeText_(stored).length === 60000, 'Văn bản > 45.000 ký tự lưu sang Drive và đọc lại đủ');
+
+var inst1 = installOrchestratorTrigger();
+var inst2 = installOrchestratorTrigger();
+assert(inst1.installed && !inst2.installed && isOrchestratorInstalled_(), 'Bật động cơ mỗi phút (không tạo trùng trigger)');
+env.propsStore.THCN_TICK_RUNNING = String(Date.now());
+assert(runOrchestrator_(1000).skipped === 'running', 'Hai nhịp không chạy chồng nhau');
+
+print('');
+print('==============================');
+print('GAS v5 TESTS: ' + passed + ' passed, ' + failed + ' failed');
+if (failed > 0) throw new Error('GAS v5 test suite failed with ' + failed + ' failures');

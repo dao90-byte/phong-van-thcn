@@ -268,7 +268,8 @@
       getScriptProperties: function () {
         return {
           getProperty: function (k) { return Object.prototype.hasOwnProperty.call(propsStore, k) ? propsStore[k] : null; },
-          setProperty: function (k, v) { propsStore[k] = String(v); }
+          setProperty: function (k, v) { propsStore[k] = String(v); },
+          deleteProperty: function (k) { delete propsStore[k]; }
         };
       }
     };
@@ -347,9 +348,24 @@
           };
         }
       };
+      f.createFile = function (fname, content) {
+        fileSeq++;
+        var fid = 'DFILE_' + fileSeq;
+        var fo = {
+          _trashed: false, _content: String(content),
+          getId: function () { return fid; },
+          getName: function () { return fname; },
+          getBlob: function () { return { getDataAsString: function () { return fo._content; } }; },
+          setTrashed: function (b) { this._trashed = b; }
+        };
+        driveFiles[fid] = fo;
+        files.push(fo);
+        return fo;
+      };
       driveFolders[id] = f;
       return f;
     }
+    var driveFiles = {};
 
     global.DriveApp = {
       getFolderById: function (id) {
@@ -367,7 +383,8 @@
         };
       },
       createFolder: function (name) { return makeFolder(name); },
-      getFileById: function () {
+      getFileById: function (fid) {
+        if (driveFiles[fid]) return driveFiles[fid];
         return {
           makeCopy: function (copyName, folder) {
             fileSeq++;
@@ -386,6 +403,22 @@
       }
     };
 
+    // UrlFetchApp giả lập: test gán global.__urlFetchHandler(url, opts) → { code, body }
+    global.__urlFetchHandler = null;
+    global.__urlFetchLog = [];
+    global.UrlFetchApp = {
+      fetch: function (url, opts) {
+        global.__urlFetchLog.push({ url: url, opts: opts });
+        if (typeof global.__urlFetchHandler !== 'function') throw new Error('UrlFetchApp chưa được giả lập trong test');
+        var r = global.__urlFetchHandler(url, opts || {}) || {};
+        var body = typeof r.body === 'string' ? r.body : JSON.stringify(r.body || {});
+        return {
+          getResponseCode: function () { return r.code || 200; },
+          getContentText: function () { return body; }
+        };
+      }
+    };
+
     global.ScriptApp = {
       WeekDay: { SUNDAY: 'SUNDAY' },
       getProjectTriggers: function () { return triggers.slice(); },
@@ -394,6 +427,15 @@
         return {
           timeBased: function () {
             return {
+              everyMinutes: function (n) {
+                return {
+                  create: function () {
+                    var t = { getHandlerFunction: function () { return fn; }, _everyMinutes: n };
+                    triggers.push(t);
+                    return t;
+                  }
+                };
+              },
               onWeekDay: function () {
                 return {
                   atHour: function () {

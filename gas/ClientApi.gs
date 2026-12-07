@@ -85,6 +85,8 @@ function dispatchAdminAction_(adminAction, adminPin, payload) {
       case 'ccCompleteAndOpenNextStage':
         return { ok: true, data: ccCompleteAndOpenNextStage(payload) };
       default:
+        var v5 = dispatchAdminV5_(adminAction, payload);
+        if (v5 !== undefined) return { ok: true, data: v5 };
         return { ok: false, code: 'UNKNOWN_ADMIN_ACTION', error: 'Hành động quản trị không được hỗ trợ.' };
     }
   } catch (err) {
@@ -134,6 +136,8 @@ function dispatchClientAction_(action, token, payload) {
       return handleSaveAnswer_(client, payload);
     case 'submitStage':
       return handleSubmitStage_(client, payload);
+    case 'recordDecision':
+      return handleRecordDecision_(client, payload);
     default:
       return { ok: false, code: 'UNKNOWN_ACTION', error: 'Hành động không được hỗ trợ.' };
   }
@@ -224,7 +228,8 @@ function handleGetSession_(client, payload) {
       round: round,
       needs_branch_choice: resolved.needsBranchChoice,
       pending_branch_count: resolved.pendingBranchCount || 0,
-      stage_titles: STAGE_TITLES,
+      stage_titles: buildStageTitlesMap_(bundle, client),
+      report: buildClientReportView_(client),
       questions: safeQuestions,
       responses: responsesMap,
       submitted_stages: submittedStages,
@@ -405,10 +410,66 @@ function handleSubmitStage_(client, payload) {
     logEvent_('INFO', 'STAGE_SUBMITTED', client.client_id, stage, 'email=true');
   }
 
+  // v5: báo cho máy trạng thái hành trình (mở phiên kế, giao AI soạn Brief…). Lỗi ở đây không chặn việc nộp bài.
+  try {
+    if (round === DEFAULT_ROUND) journeyOnEvent_(client.client_id, 'PORTAL_SUBMITTED', { stage: stage });
+  } catch (jErr) {
+    logEvent_('ERROR', 'JOURNEY_ERROR', client.client_id, stage, jErr && jErr.message ? jErr.message : String(jErr));
+  }
+
   return {
     ok: true,
     data: { stage: stage, round: round, submitted_at: ts, email_notified: emailSent }
   };
+}
+
+/** Tên từng phần theo template (v32: Chuẩn bị / Buổi 1 / Buổi 2); mặc định "Giai đoạn N". */
+function buildStageTitlesMap_(bundle, client) {
+  var out = {};
+  Object.keys(STAGE_TITLES).forEach(function (k) { out[k] = STAGE_TITLES[k]; });
+  var tpl = bundle.templates[client.template];
+  if (tpl && tpl.stage_titles && tpl.stage_titles.length) {
+    tpl.stage_titles.forEach(function (t, i) { out[i + 1] = t; });
+  }
+  return out;
+}
+
+/** Báo cáo chẩn đoán đã qua G2 (status = sent) để khách đọc ngay trên link của mình. */
+function buildClientReportView_(client) {
+  try {
+    var rep = getLatestArtifact_(client.client_id, 'report');
+    if (!rep || rep.status !== 'sent') return null;
+    var j = getJourney_(client.client_id) || {};
+    return {
+      title: personalizeText_(rep.title, client),
+      content: personalizeText_(rep.content, client),
+      sent_at: rep.sent_at,
+      decision: j.client_decision || '',
+      options: Object.keys(CLIENT_DECISIONS).map(function (k) {
+        return { key: k, label: CLIENT_DECISIONS[k].label };
+      })
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function handleRecordDecision_(client, payload) {
+  var decision = String((payload && payload.decision) || '').trim().toUpperCase();
+  if (!CLIENT_DECISIONS[decision]) return { ok: false, code: 'INVALID_DECISION', error: 'Lựa chọn không hợp lệ.' };
+  var view = buildClientReportView_(client);
+  if (!view) return { ok: false, code: 'NO_REPORT', error: 'Chưa có báo cáo để chọn hướng.' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh/chị vui lòng bấm lại.' };
+  try {
+    journeyOnEvent_(client.client_id, 'CLIENT_DECISION', { decision: decision, by: 'client' });
+  } finally {
+    lock.releaseLock();
+  }
+  logEvent_('INFO', 'CLIENT_DECISION', client.client_id, '', decision);
+  notifyConsultant_(client, 'Khách đã chọn hướng sau báo cáo',
+    client.name + ' chọn: ' + CLIENT_DECISIONS[decision].label + '.');
+  return { ok: true, data: { decision: decision, label: CLIENT_DECISIONS[decision].label } };
 }
 
 /**

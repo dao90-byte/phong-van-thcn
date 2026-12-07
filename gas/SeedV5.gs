@@ -1,0 +1,467 @@
+/**
+ * SeedV5.gs — Dữ liệu mẫu v5 "COS Tự lái" (Phase 0 + 1)
+ * - Ngân hàng câu hỏi Interview & Diagnostic System V3.2 (Pre-work 1A–4B, Buổi 1 câu 5–15, Buổi 2 câu 16–25)
+ * - Template 'v32' (3 phiên trên cổng khách: Chuẩn bị · Buổi 1 · Buổi 2)
+ * - Chuỗi bước AI (tab Pipelines): S3_BRIEF, S3_DIAGNOSIS, LIVE_TAG
+ * - Chính sách tự động cho Gate (tab GatePolicy)
+ * - Khóa Config mới
+ * Mọi seed chỉ THÊM dòng còn thiếu (theo khóa), không ghi đè nội dung đã tùy biến trong Sheet.
+ */
+
+var V32_STAGE_TITLES = 'Chuẩn bị trước buổi gặp|Buổi 1 – Con người & năng lực|Buổi 2 – Khách hàng, định vị & kinh doanh';
+var V32_PORTAL_STAGE = { PREWORK: 1, SESSION1: 2, SESSION2: 3 };
+
+function v32Q_(code, stage, group, order, mode, branch, output, qLive, qSelf, hint, goal, probes, minWords, checkVague) {
+  return {
+    code: code, stage: stage, group: group, order: order, active: true,
+    mode: mode, branch: branch || '', output: output,
+    question_live: qLive, question_self: qSelf || '', self_hint: hint || '',
+    hidden_goal: goal || '', probes: (probes || []).join('|'),
+    min_words: minWords || 0, check_vague: !!checkVague
+  };
+}
+
+function getSeedQuestionsV32_() {
+  var S1 = V32_PORTAL_STAGE.PREWORK, S2 = V32_PORTAL_STAGE.SESSION1, S3 = V32_PORTAL_STAGE.SESSION2;
+  return [
+    // ===== PHIÊN 1: PRE-WORK A/B (V3.2 §13) =====
+    v32Q_('Q01A', S1, 'PW', 1, 'self', 'A', 'Hồ sơ dữ liệu nền',
+      'Đội ngũ đã tổng hợp sẵn một số link kênh cá nhân và bài viết công khai của anh/chị. Anh/chị kiểm tra giúp xem đã đủ chưa, hoặc có dấu ấn uy tín nào riêng tư muốn bổ sung thêm không?',
+      'Anh/chị dán giúp các link kênh cá nhân, website, bài viết hoặc phỏng vấn công khai tiêu biểu nhất. Có dấu ấn uy tín nào (giải thưởng, chứng nhận, dự án lớn) chưa xuất hiện công khai mà anh/chị muốn bổ sung không?',
+      'Ngoài ra, có khách hàng cũ nào sẵn sàng xác nhận chất lượng làm việc của anh/chị khi cần không?',
+      'Pre-session Audit: gom nguồn công khai + nguồn xác minh độc lập.', ['Link nào phản ánh đúng nhất năng lực hiện tại?'], 0, false),
+    v32Q_('Q01B', S1, 'PW', 1, 'self', 'B', 'Hồ sơ dữ liệu nền',
+      'Anh/chị gửi giúp link trang cá nhân chính (Facebook/LinkedIn) và chia sẻ nhanh 1–2 cột mốc công việc hoặc kỹ năng khiến anh/chị tự hào nhất đến hiện tại nhé?',
+      'Anh/chị gửi giúp link trang cá nhân chính (Facebook/LinkedIn) và chia sẻ nhanh 1–2 cột mốc công việc hoặc kỹ năng khiến anh/chị tự hào nhất đến hiện tại nhé?',
+      'Không cần thành tích quá lớn — chỉ cần là công việc hoặc dự án nội bộ mà đồng nghiệp/cấp trên luôn tin tưởng giao cho anh/chị.',
+      'Pre-session Audit cho người mới chuyển hướng.', [], 0, false),
+    v32Q_('Q02A', S1, 'PW', 2, 'self', 'A', 'Kho bằng chứng thô',
+      'Đâu là 2–3 kết quả công việc hoặc dự án cụ thể mà anh/chị tâm đắc nhất từng tạo ra cho doanh nghiệp hoặc khách hàng?',
+      'Đâu là 2–3 kết quả công việc hoặc dự án cụ thể mà anh/chị tâm đắc nhất từng tạo ra cho doanh nghiệp hoặc khách hàng?',
+      'Anh/chị ghi nhanh con số trước và sau khi có sự tham gia của mình (có thể ước lượng và bổ sung báo cáo chi tiết sau).',
+      'Bằng chứng kết quả ban đầu, có số liệu trước/sau.', ['Có tài liệu nào xác minh được con số đó?'], 25, true),
+    v32Q_('Q02B', S1, 'PW', 2, 'self', 'B', 'Kho bằng chứng thô',
+      'Đâu là 2–3 bài toán thực tế khó nhằn nhất mà anh/chị từng tự tay giải quyết thành công cho công ty hoặc hỗ trợ người khác vượt qua?',
+      'Đâu là 2–3 bài toán thực tế khó nhằn nhất mà anh/chị từng tự tay giải quyết thành công cho công ty hoặc hỗ trợ người khác vượt qua?',
+      'Lúc đó vấn đề ban đầu là gì và kết quả sau khi anh/chị xử lý thay đổi ra sao?',
+      'Bằng chứng năng lực khi chưa có khách trả tiền.', [], 25, true),
+    v32Q_('Q03A', S1, 'PW', 3, 'self', 'A', 'Mức độ sẵn sàng',
+      'Mỗi tuần, anh/chị có thể dành trực tiếp khoảng bao nhiêu thời gian cho việc chia sẻ thông tin hoặc ghi hình cùng đội ngũ?',
+      'Mỗi tuần, anh/chị có thể dành trực tiếp khoảng bao nhiêu thời gian cho việc chia sẻ thông tin hoặc ghi hình cùng đội ngũ?',
+      'Anh/chị muốn tự thực hiện nội dung hay cần đội ngũ hỗ trợ trọn gói (viết/quay dựng/đăng bài)? Ngân sách dự kiến hằng tháng khoảng bao nhiêu?',
+      'Năng lực vận hành: thời gian, ngân sách, mức tự làm.', [], 10, false),
+    v32Q_('Q03B', S1, 'PW', 3, 'self', 'B', 'Mức độ sẵn sàng',
+      'Với lịch làm việc hiện tại, mỗi tuần anh/chị có thể dành bao nhiêu giờ cho việc xây dựng nội dung và chuẩn bị sản phẩm chuyên môn đầu tiên?',
+      'Với lịch làm việc hiện tại, mỗi tuần anh/chị có thể dành bao nhiêu giờ cho việc xây dựng nội dung và chuẩn bị sản phẩm chuyên môn đầu tiên?',
+      'Anh/chị dự định tự viết/quay là chính hay có ngân sách thuê hỗ trợ từng phần? Ngân sách dự kiến hằng tháng (nếu có) khoảng bao nhiêu?',
+      'Năng lực vận hành cho người mới bắt đầu.', [], 10, false),
+    v32Q_('Q04A', S1, 'PW', 4, 'self', 'A', 'Gu nội dung',
+      'Anh/chị thường thích đọc hoặc theo dõi 2–3 nhân vật nào trên mạng xã hội mỗi tuần (trong hoặc ngoài ngành)?',
+      'Anh/chị thường thích đọc hoặc theo dõi 2–3 nhân vật nào trên mạng xã hội mỗi tuần (trong hoặc ngoài ngành)?',
+      'Điểm gì ở cách họ chia sẻ khiến anh/chị thấy cuốn hút, và có phong cách nào ở họ mà anh/chị không muốn áp dụng cho mình?',
+      'Tham chiếu giọng và phong cách, cả điều muốn tránh.', [], 0, false),
+    v32Q_('Q04B', S1, 'PW', 4, 'self', 'B', 'Gu nội dung',
+      'Anh/chị thường thích đọc hoặc theo dõi 2–3 người làm nội dung nào mỗi tuần (trong hoặc ngoài ngành)?',
+      'Anh/chị thường thích đọc hoặc theo dõi 2–3 người làm nội dung nào mỗi tuần (trong hoặc ngoài ngành)?',
+      'Điểm gì ở cách họ chia sẻ khiến anh/chị thấy cuốn hút, và có phong cách nào ở họ mà anh/chị không muốn áp dụng cho mình?',
+      'Tham chiếu giọng và phong cách, cả điều muốn tránh.', [], 0, false),
+
+    // ===== PHIÊN 2: BUỔI 1 – HUMAN DISCOVERY (câu 5–15) =====
+    v32Q_('Q05', S2, 'B1.N1', 5, 'hybrid', '', 'Hồ sơ năng lực lõi',
+      'Trong công việc hằng ngày, khi đồng nghiệp hoặc người quen gặp khó khăn, họ thường tìm đến anh/chị để nhờ gỡ rối việc gì nhất?',
+      'Trong công việc hằng ngày, khi đồng nghiệp hoặc người quen gặp khó khăn, họ thường tìm đến anh/chị để nhờ gỡ rối việc gì nhất?',
+      'Anh/chị nhớ lại cuộc gọi hoặc tin nhắn gần nhất mà ai đó nhờ mình hỗ trợ nhé — lúc đó họ đã hỏi câu gì?',
+      'Định vị tự nhiên – năng lực được người khác thừa nhận.',
+      ['Người đó là ai và quan hệ với anh/chị như thế nào?', 'Họ tìm đến anh/chị bao nhiêu lần?', 'Có việc gì họ thường không tìm đến anh/chị không?'], 20, true),
+    v32Q_('Q06', S2, 'B1.N1', 6, 'hybrid', '', 'Origin Story',
+      'Cơ duyên hoặc khoảnh khắc nào đã đưa anh/chị đến với lĩnh vực hiện tại và gắn bó cho đến hôm nay?',
+      'Cơ duyên hoặc khoảnh khắc nào đã đưa anh/chị đến với lĩnh vực hiện tại và gắn bó cho đến hôm nay?',
+      'Thời điểm đó, anh/chị đã phải vượt qua rào cản hoặc đánh đổi điều gì để theo đuổi con đường này?',
+      'Câu chuyện nghề nghiệp và bước ngoặt.',
+      ['Có sự kiện cụ thể nào đánh dấu bước ngoặt?', 'Điều gì khiến anh/chị tiếp tục, thay vì chọn con đường khác?', 'Quan điểm về nghề của anh/chị đã thay đổi ra sao?'], 25, false),
+    v32Q_('Q07', S2, 'B1.N2', 7, 'hybrid', '', 'Kho Case Study',
+      'Anh/chị chia sẻ 2–3 trường hợp khách hàng (hoặc dự án) tiêu biểu nhất mà mình từng trực tiếp xử lý: lúc đầu họ bế tắc ra sao, anh/chị đã làm gì và kết quả thay đổi thế nào?',
+      'Anh/chị chia sẻ 2–3 trường hợp khách hàng (hoặc dự án) tiêu biểu nhất mà mình từng trực tiếp xử lý: lúc đầu họ bế tắc ra sao, anh/chị đã làm gì và kết quả thay đổi thế nào?',
+      'Trước khi gặp anh/chị, họ từng thử cách nào khác mà chưa hiệu quả không? Điều gì khiến họ bất ngờ nhất khi làm việc cùng anh/chị? (Chưa có khách trả tiền thì dùng dự án nội bộ, ca hỗ trợ miễn phí hoặc vấn đề tự giải quyết cho chính mình.)',
+      'Case Study theo Bối cảnh – Hành động – Kết quả, có bằng chứng.',
+      ['Chọn một case phân tích sâu: Bối cảnh – Hành động – Kết quả', 'Đâu là phần anh/chị trực tiếp làm, đâu là phần của đội ngũ?', 'Kết quả nào đo được, kết quả nào chỉ là cảm nhận?', 'Có tài liệu nào có thể xác minh?'], 40, true),
+    v32Q_('Q08', S2, 'B1.N2', 8, 'hybrid', '', 'Unfair Advantage',
+      'Có trường hợp nào gần đây khách hàng từng làm với bên khác bị trục trặc, nhưng khi chuyển sang tay anh/chị thì giải quyết êm đẹp không? (Chưa có khách: tình huống hóc búa nhất mà người khác bó tay nhưng anh/chị gỡ được?)',
+      'Có trường hợp nào khách hàng từng làm với bên khác bị trục trặc, nhưng khi chuyển sang tay anh/chị thì giải quyết êm đẹp không? Nếu chưa có, anh/chị kể tình huống hóc búa nhất mà người khác bó tay nhưng anh/chị gỡ được.',
+      'Cụ thể bên trước đó đã làm chưa tới ở bước nào? Trong 48 giờ đầu tiếp nhận, anh/chị đã làm điều gì khác đi?',
+      'Lợi thế khác biệt có bằng chứng (hỏi trung lập, không mặc định có lợi thế).',
+      ['Có trường hợp nào anh/chị xử lý theo cách khác với cách thông thường không?', 'Phần nào trong cách làm có thể được người khác học, phần nào đòi hỏi kinh nghiệm tích lũy?'], 30, true),
+    v32Q_('Q09', S2, 'B1.N2', 9, 'hybrid', '', 'Ngôn ngữ thị trường',
+      'Nếu mở lại tin nhắn hoặc nhớ lại lời cảm ơn gần nhất của một khách hàng thân thiết (hoặc đồng nghiệp/sếp), họ đã dùng chính xác từ ngữ nào để mô tả về anh/chị khi giới thiệu cho người khác?',
+      'Nếu mở lại tin nhắn hoặc nhớ lại lời cảm ơn gần nhất của một khách hàng thân thiết (hoặc đồng nghiệp/sếp), họ đã dùng chính xác từ ngữ nào để mô tả về anh/chị? Anh/chị chép nguyên văn giúp nhé.',
+      'Trong những từ họ dùng, có từ nào khiến anh/chị bất ngờ không? Anh/chị muốn giữ lại từ khóa nào và muốn bỏ đi ấn tượng nào?',
+      'Voice of Customer nguyên văn.',
+      ['Có thể tìm lại tin nhắn hoặc lời giới thiệu nguyên văn không?', 'Nhận xét đó xuất hiện ở nhiều người hay chỉ một trường hợp?', 'Có phản hồi trái chiều nào không?'], 15, false),
+    v32Q_('Q10', S2, 'B1.N3', 10, 'hybrid', '', 'Bài học nghề nghiệp',
+      'Làm nghề lâu năm chắc hẳn ai cũng có những bài học đắt giá. Với anh/chị, đâu là trải nghiệm chưa như ý hoặc cú vấp nghề nghiệp lớn nhất từng buộc mình phải thay đổi hoàn toàn cách làm việc?',
+      'Đâu là trải nghiệm chưa như ý hoặc cú vấp nghề nghiệp lớn nhất từng buộc anh/chị phải thay đổi hoàn toàn cách làm việc?',
+      'Cái giá phải trả lúc đó là gì? Sau trải nghiệm đó, nguyên tắc làm việc của anh/chị đã thay đổi như thế nào?',
+      'Chiều sâu, bài học, nguyên tắc hình thành từ thất bại.',
+      ['Yếu tố nào anh/chị có thể kiểm soát và không thể kiểm soát?', 'Bài học này có thay đổi cách chọn khách hàng hoặc dự án không?'], 20, false),
+    v32Q_('Q11', S2, 'B1.N3', 11, 'hybrid', '', 'Giá trị & nguyên tắc',
+      'Trong quá trình làm nghề, có nguyên tắc cốt lõi nào mà nếu khách hàng hoặc đối tác đi ngược lại, anh/chị sẵn sàng từ chối hợp tác dù cơ hội đó rất lớn?',
+      'Có nguyên tắc cốt lõi nào mà nếu khách hàng hoặc đối tác đi ngược lại, anh/chị sẵn sàng từ chối hợp tác dù cơ hội đó rất lớn?',
+      'Anh/chị đã từng từ chối một hợp đồng hay khách hàng cụ thể nào vì lý do này chưa? Lúc đó anh/chị đã trao đổi với họ ra sao?',
+      'Giá trị, ranh giới bất khả thương lượng.',
+      ['Nguyên tắc đó hình thành từ trải nghiệm nào?', 'Có trường hợp nào anh/chị từng phải thỏa hiệp không?'], 15, false),
+    v32Q_('Q12', S2, 'B1.N3', 12, 'live', '', 'Positioning Gap',
+      '(Mở ảnh chụp trang cá nhân đã báo trước ở Pre-work) Nếu một khách hàng lý tưởng ghé thăm trang cá nhân của anh/chị hôm nay, theo anh/chị họ đang bỏ lỡ điều giá trị nhất nào về con người và chuyên môn của mình?',
+      '', '',
+      'Khoảng trống giữa năng lực thật và hình ảnh trực tuyến.',
+      ['Điều gì anh/chị làm rất giỏi ngoài đời nhưng trên mạng chưa ai biết tới?', 'Kiểu thể hiện nào khiến anh/chị thấy thiếu tự nhiên nhất?', 'Nội dung nào phản ánh đúng nhất năng lực hiện tại? Nội dung nào có thể gây hiểu nhầm?'], 0, false),
+    v32Q_('Q13', S2, 'B1.N3', 13, 'hybrid', '', 'Ranh giới riêng tư & phong cách',
+      'Để giữ sự bình yên cho cá nhân và gia đình, có giới hạn riêng tư nào anh/chị tuyệt đối không muốn đưa lên mạng xã hội?',
+      'Để giữ sự bình yên cho cá nhân và gia đình, có giới hạn riêng tư nào anh/chị tuyệt đối không muốn đưa lên mạng xã hội?',
+      'Nếu gặp bình luận trái chiều trên mạng, anh/chị thường ứng xử thế nào? Nếu một bài viết đạt khoảng 80% ý nhưng câu chữ hơi khác thói quen, anh/chị duyệt đăng luôn hay muốn chỉnh từng chữ?',
+      'Vùng cấm, phong cách duyệt nội dung.',
+      ['Có chủ đề nào cần xin phép trước khi khai thác?', 'Mức độ tham gia vào quy trình duyệt nội dung phù hợp?'], 10, false),
+    v32Q_('Q14', S2, 'B1.N4', 14, 'hybrid', '', 'Urgency',
+      'Trong khoảng 3 tháng gần đây, có tình huống cụ thể nào xảy ra khiến anh/chị quyết định phải bắt tay làm thương hiệu cá nhân ngay lúc này?',
+      'Trong khoảng 3 tháng gần đây, có tình huống cụ thể nào xảy ra khiến anh/chị quyết định phải bắt tay làm thương hiệu cá nhân ngay lúc này?',
+      'Nếu trì hoãn thêm 1 năm nữa, anh/chị thấy mình sẽ bỏ lỡ cơ hội hoặc doanh thu khoảng bao nhiêu?',
+      'Mức độ cấp bách thật sự.',
+      ['Điều gì khiến việc này quan trọng ở thời điểm hiện tại?', 'Đây là nhu cầu cấp bách hay mong muốn dài hạn?'], 20, true),
+    v32Q_('Q15', S2, 'B1.N4', 15, 'hybrid', '', 'Mục tiêu 6–12 tháng',
+      'Sau 6 đến 12 tháng tới, kết quả cụ thể nào sẽ khiến anh/chị thấy việc đầu tư thời gian và công sức lần này hoàn toàn xứng đáng?',
+      'Sau 6 đến 12 tháng tới, kết quả cụ thể nào sẽ khiến anh/chị thấy việc đầu tư lần này hoàn toàn xứng đáng?',
+      'Nếu chỉ được chọn MỘT ưu tiên số một: nhiều người biết tới, được giới chuyên môn nể trọng, hay có thêm khách hàng trả phí cao — anh/chị chọn điều nào? Hiện trạng chỉ số đó là bao nhiêu và mục tiêu là bao nhiêu?',
+      'Mục tiêu đo được, KPI ưu tiên duy nhất.',
+      ['Hiện trạng của chỉ số đó là bao nhiêu?', 'Mức mục tiêu cụ thể?', 'Chỉ số nào là kết quả chính, chỉ số nào là chỉ báo hỗ trợ?'], 20, true),
+
+    // ===== PHIÊN 3: BUỔI 2 – POSITIONING & BUSINESS (câu 16–25) =====
+    v32Q_('Q16A', S3, 'B2.N1', 16, 'hybrid', 'A', 'ICP Hypothesis',
+      'Trong số những người anh/chị có thể hỗ trợ, nhóm khách hàng nào đang gặp vấn đề cấp bách nhất và sẵn sàng chi trả xứng đáng nhất?',
+      'Trong số những người anh/chị có thể hỗ trợ, nhóm khách hàng nào đang gặp vấn đề cấp bách nhất và sẵn sàng chi trả xứng đáng nhất? Mô tả càng cụ thể càng tốt (vai trò, ngành, quy mô).',
+      'Ai sẵn sàng chuyển khoản ngay trong 1 tuần nếu giải quyết được bài toán? Nhóm nào tốn công chăm sóc nhất nhưng phí thấp nhất?',
+      'ICP có bằng chứng; phân biệt người có nhu cầu, người có quyền mua và người đã mua.',
+      ['Ai thực sự đã mua giải pháp tương tự?', 'Ai có quyền quyết định và ngân sách?', 'Hệ quả khi không giải quyết là gì?'], 25, true),
+    v32Q_('Q16B', S3, 'B2.N1', 16, 'hybrid', 'B', 'ICP Hypothesis',
+      'Nhìn lại các mối quan hệ xung quanh hoặc đồng nghiệp cũ, ai là nhóm người thường xuyên than phiền với anh/chị về vấn đề này nhất và đang loay hoay tìm cách giải quyết?',
+      'Nhìn lại các mối quan hệ xung quanh hoặc đồng nghiệp cũ, ai là nhóm người thường xuyên than phiền với anh/chị về vấn đề này nhất và đang loay hoay tìm cách giải quyết?',
+      'Trong số đó, ai đang chịu áp lực công việc/tài chính lớn nhất nếu không giải quyết sớm? Họ thường tự tìm hiểu qua đâu nhưng vẫn chưa làm được?',
+      'ICP giả thuyết cho người chưa có khách trả tiền.',
+      ['Vấn đề xảy ra thường xuyên hay chỉ một lần?', 'Ai là người sử dụng và ai là người trả tiền?'], 25, true),
+    v32Q_('Q17', S3, 'B2.N1', 17, 'live', '', 'Buyer Psychology',
+      'Đối chiếu với phản hồi thu thập được ở bước VoC, họ thường đang ở trong hoàn cảnh nào khi bắt đầu tìm kiếm giải pháp?',
+      '', '',
+      'Tâm lý người mua: sự kiện kích hoạt, nghi ngờ, tiêu chí thành công.',
+      ['Trước đó họ từng mất tiền oan hoặc thất vọng với cách làm nào chưa?', 'Câu hỏi nghi ngờ đầu tiên họ đặt ra trước khi tin tưởng là gì?', 'Điều gì khiến họ trì hoãn?'], 0, false),
+    v32Q_('Q18', S3, 'B2.N1', 18, 'hybrid', '', 'Channel & Influence Map',
+      'Khi gặp vấn đề đó, nhóm khách hàng này thường tìm thông tin, đọc tài liệu hoặc hỏi ý kiến ai trước khi ra quyết định?',
+      'Khi gặp vấn đề đó, nhóm khách hàng mục tiêu thường tìm thông tin, đọc tài liệu hoặc hỏi ý kiến ai trước khi ra quyết định?',
+      'Họ hay đọc báo/group nào, nghe kênh gì, hay thường tham khảo ý kiến ai trong công ty?',
+      'Bản đồ kênh: nhận biết – niềm tin – chuyển đổi.',
+      ['Họ tìm kiếm bằng từ khóa nào?', 'Ai có ảnh hưởng đến quyết định?'], 15, false),
+    v32Q_('Q19', S3, 'B2.N2', 19, 'hybrid', '', 'POV',
+      'Trong ngành của anh/chị, có quan điểm hoặc lời khuyên phổ biến nào đang khiến khách hàng hiểu sai và làm sai cách không?',
+      'Trong ngành của anh/chị, có quan điểm hoặc lời khuyên phổ biến nào đang khiến khách hàng hiểu sai và làm sai cách không?',
+      'Anh/chị có trải nghiệm hay số liệu thực tế nào chứng minh điều ngược lại không?',
+      'Góc nhìn riêng có căn cứ, không công kích.',
+      ['Quan điểm đó dựa trên dữ liệu hay trải nghiệm nào?', 'Trong trường hợp nào quan điểm đó không còn đúng?'], 20, true),
+    v32Q_('Q20', S3, 'B2.N2', 20, 'hybrid', '', 'Edge',
+      'Nhìn lại phản hồi của khách hàng cũ và những ca khó anh/chị từng xử lý, điểm cụ thể nào trong cách làm khiến khách chọn anh/chị thay vì các đơn vị lớn hơn?',
+      'Nhìn lại phản hồi của khách hàng cũ và những ca khó anh/chị từng xử lý, điểm cụ thể nào trong cách làm khiến khách chọn anh/chị thay vì các đơn vị lớn hơn?',
+      'Điểm khác biệt đó nằm ở khâu chẩn đoán vấn đề, tốc độ ra kết quả hay kinh nghiệm đặc thù nào mà bên khác khó sao chép?',
+      'Lợi thế được khách xác nhận vs nhận định nội bộ.',
+      ['Điểm khác biệt nào được khách hàng xác nhận?', 'Đối thủ có thể sao chép phần nào?'], 20, true),
+    v32Q_('Q21', S3, 'B2.N2', 21, 'hybrid', '', 'Anti-positioning',
+      'Có kiểu hình ảnh hoặc nhãn mác nào trong ngành mà anh/chị tuyệt đối không muốn bị gắn vào khi xuất hiện trước công chúng?',
+      'Có kiểu hình ảnh hoặc nhãn mác nào trong ngành mà anh/chị tuyệt đối không muốn bị gắn vào khi xuất hiện trước công chúng?',
+      'Trong lĩnh vực của mình, kiểu làm truyền thông nào khiến anh/chị thấy phản cảm nhất? Vì sao?',
+      'Định vị ngược: điều không nói, khách không muốn thu hút.',
+      ['Có nhóm khách hàng nào không muốn thu hút?', 'Có lời hứa nào không nên đưa ra?'], 10, false),
+    v32Q_('Q22', S3, 'B2.N3', 22, 'hybrid', '', 'Tuyên bố định vị',
+      'Điền khuyết: "Tôi giúp [nhóm khách hàng cụ thể] thoát khỏi cảnh [nỗi đau lớn nhất] để đạt được [kết quả mong muốn] thông qua [cách làm khác biệt]." Hoặc: "Khác với cách làm thông thường là [quan điểm cũ], tôi giúp [nhóm khách hàng] đạt được [kết quả] bằng cách [phương pháp riêng]."',
+      'Anh/chị thử điền một trong hai khung: (1) "Tôi giúp [nhóm khách hàng cụ thể] thoát khỏi cảnh [nỗi đau lớn nhất] để đạt được [kết quả mong muốn] thông qua [cách làm khác biệt]." (2) "Khác với cách làm thông thường là [quan điểm cũ], tôi giúp [nhóm khách hàng] đạt được [kết quả] bằng cách [phương pháp riêng]."',
+      'Nếu đọc câu vừa điền cho một người ngoài ngành nghe, họ có hình dung ra ngay công việc hằng ngày của anh/chị không?',
+      'Tuyên bố định vị có thể kiểm tra.',
+      ['Nhóm khách hàng có đủ cụ thể không?', 'Kết quả có đo lường được không?', 'Cách làm khác biệt có bằng chứng không?', 'Có thể bị hiểu thành lời hứa quá mức không?'], 15, false),
+    v32Q_('Q23A', S3, 'B2.N4', 23, 'hybrid', 'A', 'Mô hình kinh doanh',
+      'Sản phẩm hoặc dịch vụ nào hiện đang mang lại biên lợi nhuận tốt nhất và gắn trực tiếp với chuyên môn cốt lõi của anh/chị?',
+      'Sản phẩm hoặc dịch vụ nào hiện đang mang lại biên lợi nhuận tốt nhất và gắn trực tiếp với chuyên môn cốt lõi của anh/chị?',
+      'Dịch vụ nào dễ chốt nhất khi khách đã tin tưởng? Có dịch vụ nào đang bán nhưng anh/chị muốn thu gọn bớt không?',
+      'Sản phẩm chủ lực, biên lợi nhuận, khả năng chuẩn hóa.',
+      ['Doanh thu, chi phí trực tiếp và biên lợi nhuận?', 'Tỷ lệ khách quay lại / đến từ giới thiệu?'], 20, true),
+    v32Q_('Q24A', S3, 'B2.N4', 24, 'hybrid', 'A', 'Mô hình kinh doanh',
+      'Khi chuyển giao công việc cho đội ngũ triển khai, hiện có khâu nào anh/chị vẫn phải trực tiếp nhảy vào xử lý hoặc chỉnh sửa nhiều nhất để đảm bảo chất lượng như lời hứa với khách?',
+      'Khi chuyển giao công việc cho đội ngũ triển khai, hiện có khâu nào anh/chị vẫn phải trực tiếp nhảy vào xử lý hoặc chỉnh sửa nhiều nhất?',
+      'Nếu lượng khách tăng lên, khâu bàn giao nào cần chuẩn hóa quy trình đầu tiên để anh/chị đỡ phải trực tiếp "chữa cháy"?',
+      'Mức phụ thuộc vào Founder.',
+      ['Có SOP, checklist và tiêu chuẩn chất lượng chưa?', 'Nhân sự nào có thể đảm nhận thay Founder?'], 15, false),
+    v32Q_('Q25A', S3, 'B2.N4', 25, 'hybrid', 'A', 'Mô hình kinh doanh',
+      'Giả sử tháng tới thương hiệu cá nhân mang về thêm 20–30 khách hàng chất lượng, quy trình hiện tại có đáp ứng kịp không?',
+      'Giả sử tháng tới thương hiệu cá nhân mang về thêm 20–30 khách hàng chất lượng, quy trình hiện tại có đáp ứng kịp không?',
+      'Nếu lượng khách tăng gấp đôi, khâu nào sẽ quá tải đầu tiên: khâu tư vấn chốt đơn hay khâu triển khai dịch vụ?',
+      'Nút thắt cung ứng.',
+      ['Năng lực cung ứng tối đa hiện tại?', 'Tỷ lệ lỗi, khiếu nại hoặc hoàn tiền?', 'Nút thắt nằm ở nhân sự, quy trình, vốn hay công nghệ?'], 15, false),
+    v32Q_('Q23B', S3, 'B2.N4', 23, 'hybrid', 'B', 'Mô hình kinh doanh',
+      'Trong 6 tháng tới, anh/chị muốn chuyển hóa chuyên môn này thành hình thức tạo thu nhập nào (Tư vấn 1-1, Đào tạo, Dịch vụ trọn gói hay Sản phẩm số)?',
+      'Trong 6 tháng tới, anh/chị muốn chuyển hóa chuyên môn này thành hình thức tạo thu nhập nào (Tư vấn 1-1, Đào tạo, Dịch vụ trọn gói hay Sản phẩm số)?',
+      'Với quỹ thời gian hiện tại, hình thức nào giúp tạo dòng tiền đầu tiên nhanh nhất mà không cần đầu tư vốn lớn?',
+      'Hình thức thương mại hóa đầu tiên.',
+      ['Đâu là phiên bản nhỏ nhất có thể bán và bàn giao?', 'Phạm vi dịch vụ có thể giới hạn ra sao?'], 15, false),
+    v32Q_('Q24B', S3, 'B2.N4', 24, 'hybrid', 'B', 'Mô hình kinh doanh',
+      'Đến thời điểm này, đã có ai từng sẵn sàng trả tiền cho lời khuyên hoặc sự hỗ trợ chuyên môn của anh/chị chưa?',
+      'Đến thời điểm này, đã có ai từng sẵn sàng trả tiền cho lời khuyên hoặc sự hỗ trợ chuyên môn của anh/chị chưa?',
+      'Nếu tuần tới anh/chị mở một gói trải nghiệm thử cho 5 người đầu tiên, anh/chị sẽ nhắn tin mời chính xác những ai?',
+      'Tín hiệu trả tiền thật (không đánh đồng lời khen với giao dịch).',
+      ['Đã có giao dịch thật hay mới chỉ là lời khen?', 'Có ai đã đặt lịch, đặt cọc hoặc yêu cầu báo giá?'], 15, true),
+    v32Q_('Q25B', S3, 'B2.N4', 25, 'hybrid', 'B', 'Mô hình kinh doanh',
+      'Nếu 5 người đó đồng ý mua gói thử nghiệm ngay tuần tới, anh/chị đã sẵn sàng quy trình, thời gian và cam kết đầu ra tối thiểu để tự triển khai chưa?',
+      'Nếu 5 người đồng ý mua gói thử nghiệm ngay tuần tới, anh/chị đã sẵn sàng quy trình, thời gian và cam kết đầu ra tối thiểu để tự triển khai chưa?',
+      'Khâu nào anh/chị thấy thiếu tự tin nhất khi thu tiền lần đầu: định giá, đóng gói lời chào hàng hay bàn giao kết quả?',
+      'Mức sẵn sàng bàn giao MVP.',
+      ['Tiêu chí hoàn thành dịch vụ là gì?', 'Điều gì nằm ngoài phạm vi cam kết?'], 15, false)
+  ];
+}
+
+function getSeedTemplatesV5_() {
+  var codes = getSeedQuestionsV32_().map(function (q) { return q.code; });
+  return [{
+    template_id: 'v32',
+    default_branch: '',
+    codes: codes.join('|'),
+    description: 'COS v5 – Bộ chẩn đoán V3.2 (Pre-work A/B · Buổi 1 · Buổi 2). Khách tự chọn nhánh A/B ở đầu.',
+    stage_titles: V32_STAGE_TITLES
+  }];
+}
+
+function getSeedConfigV5_() {
+  return [
+    { key: 'default_template', value: 'v32', note: 'v5: template mặc định khi tạo khách mới' },
+    { key: 'ai_mode', value: 'live', note: 'live = gọi Claude API thật · mock = AI giả lập (chạy thử, không tốn tiền)' },
+    { key: 'ai_default_model', value: 'claude-opus-5-5', note: 'Model mặc định cho các bước AI (mỗi bước có thể đổi ở tab Pipelines)' },
+    { key: 'ai_monthly_budget_usd', value: '30', note: 'Trần chi phí AI mỗi tháng (USD). Chạm trần thì AI dừng và báo trên màn Hôm nay' },
+    { key: 'ai_anonymize', value: 'FALSE', note: 'TRUE = thay tên khách bằng mã khách trước khi gửi cho AI' },
+    { key: 'ai_brand_instructions', value: '', note: 'Dán phần Instructions của Custom GPT "Solo Brand VSE" vào đây để AI giữ đúng giọng và phương pháp' },
+    { key: 'ai_knowledge_doc_id', value: '', note: 'ID Google Doc tri thức bổ sung (tùy chọn) – nội dung được ghép vào tri thức nền của AI' },
+    { key: 'ai_auto_run_brief', value: 'TRUE', note: 'Tự chạy Pre-call Brief ngay khi khách nộp phần Chuẩn bị' },
+    { key: 'prework_reminder_hours', value: '48', note: 'Sau bao nhiêu giờ khách chưa nộp phần Chuẩn bị thì nhắc' },
+    { key: 'notify_email_on_ai_done', value: 'TRUE', note: 'Gửi email cho chuyên gia khi AI chạy xong báo cáo' },
+    { key: 'client_email_report', value: 'TRUE', note: 'Gửi email cho khách (nếu có địa chỉ) khi báo cáo chẩn đoán được duyệt' }
+  ];
+}
+
+function getSeedGatePolicyV5_() {
+  return [
+    { gate: 'G1', title: 'Thẩm định khách (Qualification)', mode: 'ONE_TAP', auto_if: 'score>=6', notify: 'TRUE', undo_hours: '24', note: 'Phase 2' },
+    { gate: 'G2', title: 'Duyệt & gửi báo cáo chẩn đoán', mode: 'ONE_TAP', auto_if: 'qa_pass', notify: 'TRUE', undo_hours: '24', note: 'AUTO = AI tự gửi báo cáo khi bước kiểm tra chất lượng đạt' },
+    { gate: 'G3', title: 'Duyệt thiết kế giải pháp', mode: 'ONE_TAP', auto_if: '', notify: 'TRUE', undo_hours: '24', note: 'Phase 3' },
+    { gate: 'G4', title: 'Báo giá & hợp đồng', mode: 'ONE_TAP', auto_if: '', notify: 'TRUE', undo_hours: '0', note: 'Phase 3 – cần khách ký + tiền về' },
+    { gate: 'G6', title: 'Onboarding đủ điều kiện', mode: 'AUTO', auto_if: 'checklist_complete', notify: 'TRUE', undo_hours: '24', note: 'Phase 4' },
+    { gate: 'G7', title: 'Nghiệm thu triển khai', mode: 'AUTO', auto_if: 'all_accepted', notify: 'TRUE', undo_hours: '24', note: 'Phase 4' },
+    { gate: 'G8', title: 'Đánh giá & đóng dự án', mode: 'AUTO', auto_if: 'review_and_paid', notify: 'TRUE', undo_hours: '24', note: 'Phase 4' },
+    { gate: 'G9', title: 'Kết thúc chăm sóc sau', mode: 'AUTO', auto_if: 'last_checkin_done', notify: 'FALSE', undo_hours: '24', note: 'Phase 4' }
+  ];
+}
+
+// ==================== TRI THỨC NỀN CHO AI (Knowledge Pack, được cache) ====================
+function getDefaultAiKnowledge_() {
+  return [
+    '# VAI TRÒ',
+    'Đây là đội phân tích của một hệ thống tư vấn thương hiệu cá nhân (Expert First: chuyên gia, coach, consultant, trainer, người làm nghề độc lập).',
+    'Nhiệm vụ: chuyển dữ liệu phỏng vấn thành chẩn đoán chiến lược có bằng chứng theo Interview & Diagnostic System V3.2 và Stage 3 SOP V1.4.',
+    'Câu hỏi gốc của hệ thống không phải "nên đăng nội dung gì" mà là: người này thực sự có năng lực gì, bằng chứng nào chứng minh, thị trường cần gì, năng lực nào thương mại hóa được, khác biệt nào bảo vệ được, mô hình kinh doanh nào phù hợp, hệ thống nội dung nào giúp khách nhận biết – tin tưởng – ra quyết định.',
+    '',
+    '# NGÔN NGỮ',
+    '- Viết tiếng Việt tự nhiên, rõ, không sáo rỗng. Gọi khách hàng là "anh/chị" hoặc theo xưng hô được cung cấp (ví dụ "chị Mai"). Tuyệt đối không dùng đại từ "b\u1ea1n".',
+    '- Không phóng đại, không hứa kết quả. Không dùng tính từ chung chung (tận tâm, uy tín, chuyên nghiệp...) khi không có bằng chứng đi kèm.',
+    '',
+    '# HỆ THỐNG MÃ DỮ LIỆU V3.2 (bắt buộc)',
+    '[F1] Fact có tài liệu xác nhận (hợp đồng, báo cáo, số liệu hệ thống).',
+    '[F2] Fact do người trong cuộc thuật lại cụ thể nhưng chưa có tài liệu độc lập.',
+    '[O] Quan sát trực tiếp của nhà tư vấn trong buổi gặp.',
+    '[V] Voice of Customer – trích dẫn nguyên văn từ khách hàng/người liên quan.',
+    '[A] Assumption – giả định chưa kiểm chứng.',
+    '[G] Goal – mục tiêu mong muốn.',
+    '[I] Inference – suy luận của nhà tư vấn/AI từ các dữ kiện.',
+    '[R] Risk – yếu tố có thể làm chiến lược thất bại.',
+    '[U] Unknown – dữ liệu còn thiếu.',
+    'Mỗi dữ kiện quan trọng có: nguồn, mức tin cậy (Cao/Trung bình/Thấp), hành động tiếp theo (Giữ nguyên/Cần xác minh/Cần thử nghiệm/Loại khỏi kết luận).',
+    'Lời kể của khách về chính mình mặc định là [F2] nếu cụ thể, [A] nếu chung chung; chỉ là [F1] khi có tài liệu/số liệu kiểm tra được.',
+    '',
+    '# EVIDENCE PINNING',
+    'Nhận định chung chung ("tôi rất tận tâm", "khách rất thích tôi") không được ghi nhận như sự thật. Cần: tình huống cụ thể, thời điểm, người liên quan, vấn đề trước đó, việc đã trực tiếp làm, kết quả thay đổi, số liệu/tài liệu/người xác nhận.',
+    '',
+    '# QUY TẮC CHỐNG DẪN DẮT',
+    'Không mặc định rằng: khách đã thất bại; chuyên gia chắc chắn có lợi thế; người mua chắc chắn trả tiền; lead magnet chắc chắn tạo nhu cầu; thị trường chắc chắn có vấn đề. Hỏi mở trước, đào sâu sau.',
+    '',
+    '# QUY TẮC AI (V3.2 §40)',
+    '1. Không tự tạo số liệu, thành tích, lời chứng thực hoặc case study.',
+    '2. Không biến suy luận thành sự thật đã xác minh.',
+    '3. Mọi nội dung có dữ kiện phải truy xuất được nguồn (evidence_ids hoặc mã câu hỏi).',
+    '4. Ghi rõ phần nào là dữ kiện (fact), suy luận (inference), giả thuyết (hypothesis), chưa biết (unknown).',
+    '5. Không kết luận tính cách, động cơ hoặc phẩm chất con người từ vài câu trả lời.',
+    '6. Kết luận không truy xuất được nguồn phải ghi là giả thuyết hoặc nhận định sơ bộ.',
+    '',
+    '# MÔ HÌNH CHẤM ĐIỂM (V3.2 §33–38)',
+    'Thang 1–5: 1 Chưa có · 2 Yếu (có dấu hiệu, thiếu bằng chứng) · 3 Đạt nền tảng · 4 Tốt (bằng chứng rõ, lặp lại được) · 5 Rất mạnh (kết quả lặp lại, bên ngoài xác nhận, mở rộng được).',
+    'Tám chiều và trọng số: capability 15% · evidence 15% · market_demand 15% · differentiation 15% · positioning 10% · business_model 15% · content_distribution 10% · operational_readiness 5%.',
+    'Chống điểm giả: không cho 4–5 chỉ dựa trên sự tự tin của khách. Mỗi chiều có mức tin cậy Cao/Trung bình/Thấp; điểm cao + tin cậy thấp = "tiềm năng", không phải "đã xác thực".',
+    'Cờ cảnh báo bắt buộc: năng lực mạnh nhưng không có bằng chứng; có người theo dõi nhưng không có khách phù hợp; có nhu cầu nhưng mô hình không có lợi nhuận; Founder là nút thắt vận hành; khác biệt nhưng không có giá trị thực tế; nội dung thu hút sai nhóm khách; có rủi ro pháp lý/đạo đức/bảo mật; dữ liệu không đủ để kết luận.',
+    '',
+    '# PRIORITY MATRIX (Stage 3 SOP)',
+    'Mỗi vấn đề/cơ hội xét: Impact, Urgency, Evidence, Feasibility, Dependency/Risk → xếp P1 (làm ngay), P2 (làm sau khi P1 có kết quả), P3 (theo dõi).',
+    '',
+    '# TUYÊN BỐ ĐỊNH VỊ CÓ THỂ KIỂM TRA',
+    '"Tôi giúp [ICP] giải quyết [vấn đề cụ thể] để đạt [kết quả], thông qua [phương pháp/quan điểm khác biệt được chứng minh]."',
+    '',
+    '# BÁO CÁO CHẨN ĐOÁN 8 PHẦN',
+    '1 Executive Summary (hiện trạng, cơ hội, vấn đề lớn nhất, ưu tiên chiến lược) · 2 Capability & Evidence · 3 Market & ICP · 4 Positioning (POV, Edge, Anti-positioning, Positioning Statement) · 5 Business Model · 6 Content Architecture · 7 Validation & Roadmap (giả thuyết, thử nghiệm, KPI, lộ trình 90 ngày) · 8 Risk & Unknowns.',
+    'Báo cáo cuối kèm 3 hướng đi cho khách: Tự triển khai · Tư vấn trọng tâm · Đồng hành (Done-With-You).',
+    '',
+    '# MODULE GIẢI PHÁP (tham chiếu cho đề xuất bước tiếp theo)',
+    'M1 Identity, Expertise & Market Positioning · M2 Offer & Business Architecture · M3 Content & Trust System · M4 Sales & Growth System · M5 AI & Operations System.'
+  ].join('\n');
+}
+
+// ==================== SCHEMA JSON CHO TỪNG BƯỚC AI ====================
+function v5Obj_(props, required) {
+  return { type: 'object', additionalProperties: false, required: required || Object.keys(props), properties: props };
+}
+function v5Str_() { return { type: 'string' }; }
+function v5Arr_(items) { return { type: 'array', items: items }; }
+function v5Enum_(vals) { return { type: 'string', enum: vals }; }
+
+var V5_EVIDENCE_CODES = ['F1', 'F2', 'O', 'V', 'A', 'G', 'I', 'R', 'U'];
+var V5_CONFIDENCE = ['Cao', 'Trung bình', 'Thấp'];
+var V5_SCORE_DIMENSIONS = [
+  { key: 'capability', label: 'Năng lực chuyên môn', weight: 0.15 },
+  { key: 'evidence', label: 'Bằng chứng & uy tín', weight: 0.15 },
+  { key: 'market_demand', label: 'Nhu cầu thị trường', weight: 0.15 },
+  { key: 'differentiation', label: 'Khác biệt', weight: 0.15 },
+  { key: 'positioning', label: 'Độ rõ định vị', weight: 0.10 },
+  { key: 'business_model', label: 'Khả năng thương mại hóa', weight: 0.15 },
+  { key: 'content_distribution', label: 'Nội dung & phân phối', weight: 0.10 },
+  { key: 'operational_readiness', label: 'Sẵn sàng vận hành', weight: 0.05 }
+];
+
+function v5SectionSchema_() {
+  return v5Obj_({
+    summary: v5Str_(),
+    points: v5Arr_(v5Obj_({
+      text: v5Str_(),
+      kind: v5Enum_(['fact', 'inference', 'hypothesis', 'unknown']),
+      evidence_ids: v5Arr_(v5Str_())
+    }))
+  });
+}
+
+function getV5StepSchemas_() {
+  var sec = v5SectionSchema_();
+  return {
+    brief: v5Obj_({
+      summary: v5Str_(),
+      opening_note: v5Str_(),
+      verify_questions: v5Arr_(v5Obj_({ question: v5Str_(), why: v5Str_() })),
+      contradictions: v5Arr_(v5Str_()),
+      deep_dive: v5Arr_(v5Obj_({ topic: v5Str_(), why: v5Str_(), probe: v5Str_() })),
+      evidence_gaps: v5Arr_(v5Str_())
+    }),
+    evidence: v5Obj_({
+      items: v5Arr_(v5Obj_({
+        claim: v5Str_(),
+        code: v5Enum_(V5_EVIDENCE_CODES),
+        source: v5Str_(),
+        source_ref: v5Str_(),
+        confidence: v5Enum_(V5_CONFIDENCE),
+        missing: v5Str_(),
+        next_action: v5Enum_(['Giữ nguyên', 'Cần xác minh', 'Cần thử nghiệm', 'Loại khỏi kết luận'])
+      }))
+    }),
+    cases: v5Obj_({
+      cases: v5Arr_(v5Obj_({
+        title: v5Str_(), context: v5Str_(), problem: v5Str_(), actions: v5Str_(),
+        result: v5Str_(), measurable: { type: 'boolean' }, evidence_note: v5Str_(), missing: v5Str_()
+      }))
+    }),
+    synthesis: v5Obj_({
+      capability_profile: sec, evidence_summary: sec, motivation_boundary: sec, icp: sec,
+      customer_problems: sec, alternatives: sec, differentiation: sec, positioning: sec,
+      business_model: sec, content_architecture: sec, validation_plan: sec, unknown_risk: sec,
+      positioning_statements: v5Arr_(v5Str_())
+    }),
+    scoring: v5Obj_({
+      dimensions: v5Arr_(v5Obj_({
+        key: v5Enum_(V5_SCORE_DIMENSIONS.map(function (d) { return d.key; })),
+        score: { type: 'integer', enum: [1, 2, 3, 4, 5] },
+        confidence: v5Enum_(V5_CONFIDENCE),
+        rationale: v5Str_(),
+        evidence_ids: v5Arr_(v5Str_())
+      })),
+      flags: v5Arr_(v5Obj_({ flag: v5Str_(), detail: v5Str_() })),
+      priorities: v5Arr_(v5Obj_({
+        item: v5Str_(), priority: v5Enum_(['P1', 'P2', 'P3']), impact: v5Str_(), urgency: v5Str_(),
+        evidence: v5Str_(), feasibility: v5Str_(), dependency_risk: v5Str_()
+      })),
+      recommended_modules: v5Arr_(v5Obj_({ module: v5Enum_(['M1', 'M2', 'M3', 'M4', 'M5']), why: v5Str_() }))
+    }),
+    report: v5Obj_({
+      title: v5Str_(),
+      parts: v5Arr_(v5Obj_({ no: { type: 'integer' }, title: v5Str_(), body_markdown: v5Str_() })),
+      options_note: v5Str_()
+    }),
+    qa: v5Obj_({
+      pass: { type: 'boolean' },
+      issues: v5Arr_(v5Obj_({
+        severity: v5Enum_(['high', 'medium', 'low']), part_no: { type: 'integer' }, issue: v5Str_(), fix: v5Str_()
+      }))
+    }),
+    tag: v5Obj_({
+      items: v5Arr_(v5Obj_({
+        note_index: { type: 'integer' }, code: v5Enum_(V5_EVIDENCE_CODES),
+        confidence: v5Enum_(V5_CONFIDENCE), needs_pinning: { type: 'boolean' }, pinning_question: v5Str_()
+      }))
+    })
+  };
+}
+
+function getSeedPipelinesV5_() {
+  var sc = getV5StepSchemas_();
+  var M = 'claude-opus-5-5';
+  function row(pid, no, key, title, deps, effort, maxTok, transport, kind, prompt) {
+    return {
+      pipeline_id: pid, step_no: no, step_key: key, title: title, depends_on: deps,
+      model: M, effort: effort, max_tokens: maxTok, transport: transport, output_kind: kind,
+      prompt: prompt, schema: JSON.stringify(sc[key]), active: true
+    };
+  }
+  return [
+    row('S3_BRIEF', 1, 'brief', 'Pre-call Brief (kiểm tra trước Buổi 1)', '', 'high', 16000, 'batch', 'artifact:brief',
+      'Đọc dữ liệu Pre-work và mọi câu trả lời hiện có của khách. Lập Pre-call Brief cho nhà tư vấn trước Buổi 1:\n' +
+      '- summary: 5–8 dòng về người này (chỉ dựa trên dữ liệu, ghi rõ chỗ là suy luận).\n' +
+      '- opening_note: 2–3 câu gợi ý cách mở đầu buổi gặp tạo cảm giác an toàn, cá nhân hóa theo dữ liệu.\n' +
+      '- verify_questions: các tuyên bố cần khách xác nhận/đưa bằng chứng (kèm lý do).\n' +
+      '- contradictions: điểm mâu thuẫn hoặc chưa khớp giữa các câu trả lời.\n' +
+      '- deep_dive: 3–6 chủ đề nên đào sâu trong Buổi 1 (câu 5–15), mỗi chủ đề có một câu hỏi mở không dẫn dắt.\n' +
+      '- evidence_gaps: bằng chứng còn thiếu nên xin khách chuẩn bị.'),
+    row('S3_DIAGNOSIS', 1, 'evidence', 'Lập Evidence Log (gắn 9 mã)', '', 'high', 16000, 'batch', 'evidence',
+      'Từ toàn bộ câu trả lời và ghi chú buổi gặp, trích ra các tuyên bố quan trọng và gắn mã V3.2.\n' +
+      'Mỗi item: claim (một câu, giữ nguyên ý khách), code, source (Client / Khách hàng của client / Tài liệu / Quan sát), source_ref (mã câu hỏi hoặc ghi chú, ví dụ "Q07" hoặc "Ghi chú Buổi 1"), confidence, missing (cần gì để nâng độ tin cậy), next_action.\n' +
+      'Bao phủ: năng lực, case/kết quả, lời khách nói (V), mục tiêu (G), giả định về thị trường (A), rủi ro (R), chỗ chưa biết (U). Tối đa 40 item, ưu tiên điều quan trọng cho chiến lược.'),
+    row('S3_DIAGNOSIS', 2, 'cases', 'Trích Case Study', '', 'medium', 12000, 'batch', 'json',
+      'Trích các case study khách đã kể theo cấu trúc Bối cảnh – Vấn đề – Hành động – Kết quả. measurable = true chỉ khi kết quả có số liệu hoặc mốc kiểm tra được. evidence_note: bằng chứng hiện có; missing: còn thiếu gì. Không tự thêm chi tiết không có trong dữ liệu.'),
+    row('S3_DIAGNOSIS', 3, 'synthesis', 'Strategic Synthesis (12 đầu ra)', 'evidence|cases', 'high', 24000, 'batch', 'json',
+      'Dựa trên Evidence Log (dùng đúng evidence_id E-xxx đã cấp) và case study, lập 12 đầu ra Strategic Diagnosis (V3.2 §31): capability_profile, evidence_summary (Evidence Map), motivation_boundary, icp (bối cảnh, vai trò, nhu cầu, vấn đề cấp bách, hệ quả, giải pháp thay thế, quyền quyết định, khả năng chi trả, kênh, bằng chứng nhu cầu), customer_problems, alternatives (tự làm, thuê nội bộ, chuyên gia khác, công cụ, không làm gì), differentiation, positioning (POV, Edge, Anti-positioning), business_model, content_architecture, validation_plan (giả thuyết – thử nghiệm – chỉ số – ngưỡng – thời hạn), unknown_risk.\n' +
+      'Mỗi point ghi kind và evidence_ids. Kết luận không có evidence_ids phải để kind = hypothesis hoặc unknown.\n' +
+      'positioning_statements: 2–3 phiên bản tuyên bố định vị có thể kiểm tra.'),
+    row('S3_DIAGNOSIS', 4, 'scoring', 'Chấm 8 chiều + Priority Matrix', 'evidence|synthesis', 'high', 12000, 'batch', 'json',
+      'Chấm đủ 8 chiều (mỗi chiều đúng một lần) theo thang 1–5, kèm confidence, rationale ngắn và evidence_ids. Tuân thủ nguyên tắc chống điểm giả. Liệt kê mọi cờ cảnh báo bắt buộc đang xuất hiện (flags). Lập Priority Matrix 4–8 mục (P1/P2/P3). recommended_modules: module M1–M5 phù hợp nhất cho bước tiếp theo, kèm lý do (đây là đề xuất, người duyệt quyết định).'),
+    row('S3_DIAGNOSIS', 5, 'report', 'Viết Báo cáo chẩn đoán 8 phần', 'synthesis|scoring', 'high', 32000, 'batch', 'artifact:report',
+      'Viết Báo cáo chẩn đoán gửi khách, đúng 8 phần (no 1..8) theo cấu trúc chuẩn. Giọng: chuyên gia tư vấn nói chuyện trực tiếp với khách, ấm áp nhưng thẳng thắn, gọi khách theo xưng hô được cung cấp.\n' +
+      '- body_markdown dùng Markdown đơn giản (## tiêu đề phụ, gạch đầu dòng, **in đậm**, bảng nếu cần). Không chèn mã nội bộ của câu hỏi.\n' +
+      '- Khi nêu dữ kiện quan trọng, ghi mã bằng chứng trong ngoặc vuông, ví dụ [E-003]. Phân biệt rõ điều đã có bằng chứng và điều là giả thuyết cần kiểm chứng.\n' +
+      '- Phần 7 có lộ trình 90 ngày theo P1/P2/P3. Phần 8 liệt kê rủi ro, dữ liệu thiếu, quyết định chưa thể đưa ra.\n' +
+      '- options_note: đoạn ngắn giới thiệu 3 hướng đi (Tự triển khai · Tư vấn trọng tâm · Đồng hành) phù hợp với khách này.\n' +
+      'Nếu có danh sách lỗi QA từ lần trước, sửa hết các lỗi đó.'),
+    row('S3_DIAGNOSIS', 6, 'qa', 'Kiểm tra chất lượng báo cáo', 'report|evidence', 'medium', 8000, 'batch', 'qa',
+      'Kiểm tra Báo cáo chẩn đoán so với Evidence Log và dữ liệu gốc. Tìm: số liệu/thành tích/lời chứng thực không có trong dữ liệu (bịa), suy luận trình bày như sự thật, mã bằng chứng sai, thiếu phần trong 8 phần, lời hứa quá mức, xưng hô sai, nội dung vượt vùng cấm riêng tư của khách. severity high = phải sửa trước khi gửi khách. pass = true khi không còn lỗi high.'),
+    row('LIVE_TAG', 1, 'tag', 'Gắn mã ghi chú buổi gặp', '', 'low', 4000, 'direct', 'tag',
+      'Gắn mã V3.2 cho từng ghi chú được đánh số (note_index). needs_pinning = true khi ghi chú là nhận định chung chung cần Evidence Pinning; khi đó pinning_question là câu hỏi tiếp theo nên hỏi ngay (mở, không dẫn dắt).')
+  ];
+}

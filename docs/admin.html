@@ -556,6 +556,75 @@
       border-top-color: var(--accent); border-radius: 50%;
       animation: spin 0.7s linear infinite; margin-bottom: 10px;
     }
+  
+    /* ==================== v5: COS TỰ LÁI ==================== */
+    .today-btn { display:flex; align-items:center; justify-content:space-between; width:100%; margin:8px 0 2px; padding:8px 10px;
+      border:1px solid var(--border); border-radius:8px; background:var(--surface); font:inherit; font-weight:600; color:var(--ink); cursor:pointer; }
+    .today-btn:hover { background:var(--hover); }
+    .today-btn.active { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+    .today-wrap { height:100%; overflow-y:auto; padding:22px 26px 40px; }
+    .today-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .today-title { font-size:20px; font-weight:700; margin:0; }
+    .today-sub { color:var(--muted); font-size:12.5px; margin-top:2px; }
+    .engine-chips { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .v5chip { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px; font-size:11.5px; font-weight:600;
+      border:1px solid var(--border); background:var(--surface); color:var(--ink2); white-space:nowrap; }
+    .v5chip.ok { background:var(--green-bg); border-color:var(--green-border); color:var(--green); }
+    .v5chip.warn { background:var(--amber-bg); border-color:var(--amber-border); color:var(--amber); }
+    .v5chip.bad { background:#fef2f2; border-color:#fecaca; color:var(--red); }
+    .task-list { display:flex; flex-direction:column; gap:8px; margin-bottom:18px; }
+    .task { display:flex; align-items:center; gap:12px; padding:12px 14px; background:var(--surface); border:1px solid var(--border);
+      border-left:4px solid var(--accent); border-radius:10px; }
+    .task.tone-red { border-left-color:var(--red); }
+    .task.tone-amber { border-left-color:var(--amber); }
+    .task.tone-green { border-left-color:var(--green); }
+    .task-main { flex:1; min-width:0; }
+    .task-who { font-size:11.5px; color:var(--muted); font-weight:600; }
+    .task-title { font-weight:700; font-size:13.5px; }
+    .task-sub { color:var(--ink2); font-size:12.5px; overflow:hidden; text-overflow:ellipsis; }
+    .today-empty { padding:22px; text-align:center; color:var(--muted); background:var(--surface); border:1px dashed var(--border-strong); border-radius:10px; margin-bottom:18px; }
+    .running-row { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink2); padding:4px 0; }
+    .board { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:10px; }
+    .board-col { background:var(--subtle); border:1px solid var(--border); border-radius:10px; padding:10px; min-height:70px; }
+    .board-col h4 { margin:0 0 8px; font-size:12px; color:var(--ink2); display:flex; justify-content:space-between; }
+    .board-card { display:block; width:100%; text-align:left; margin-bottom:6px; padding:7px 9px; border:1px solid var(--border); border-radius:8px;
+      background:var(--surface); font:inherit; cursor:pointer; }
+    .board-card:hover { border-color:var(--accent); }
+    .board-card .bc-name { font-weight:600; font-size:12.5px; }
+    .board-card .bc-sub { font-size:11px; color:var(--muted); }
+    .section-h { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:18px 0 8px; }
+    .ci-journey { font-size:11px; color:var(--accent); font-weight:600; margin-top:2px; }
+    .journey-strip { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .journey-stage { font-weight:700; font-size:14px; }
+    .journey-label { color:var(--ink2); font-size:12.5px; }
+    .btn-row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .steps { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+    .step-chip { font-size:11px; padding:2px 8px; border-radius:6px; border:1px solid var(--border); background:var(--subtle); color:var(--ink2); }
+    .step-chip.done { background:var(--green-bg); border-color:var(--green-border); color:var(--green); }
+    .step-chip.submitted { background:var(--amber-bg); border-color:var(--amber-border); color:var(--amber); }
+    .step-chip.failed { background:#fef2f2; border-color:#fecaca; color:var(--red); }
+    .md { font-size:13.5px; line-height:1.65; color:var(--ink); }
+    .md h2 { font-size:16px; margin:18px 0 6px; } .md h3 { font-size:14.5px; margin:14px 0 4px; } .md h4, .md h5 { font-size:13.5px; margin:12px 0 4px; }
+    .md p { margin:0 0 8px; } .md ul, .md ol { margin:0 0 10px; padding-left:20px; } .md hr { border:0; border-top:1px solid var(--border); margin:14px 0; }
+    .md table { border-collapse:collapse; width:100%; font-size:12.5px; margin-bottom:10px; } .md th, .md td { border:1px solid var(--border); padding:5px 7px; text-align:left; vertical-align:top; }
+    .md th { background:var(--subtle); } .md code { background:var(--subtle); padding:0 4px; border-radius:4px; }
+    .report-box { max-height:560px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:12px 16px; background:#fffefc; }
+    .score-big { font-size:22px; font-weight:800; color:var(--accent); }
+    .kv { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:var(--ink2); margin:6px 0 10px; }
+    .ev-table { width:100%; border-collapse:collapse; font-size:12.5px; }
+    .ev-table th, .ev-table td { border-bottom:1px solid var(--border); padding:6px 6px; text-align:left; vertical-align:top; }
+    .ev-table th { color:var(--muted); font-weight:600; font-size:11.5px; }
+    .ev-table td:first-child { white-space:nowrap; }
+    .code-badge { display:inline-block; min-width:26px; text-align:center; padding:1px 5px; border-radius:5px; font-weight:700; font-size:11px; background:var(--accent-soft); color:var(--accent); }
+    .code-badge.c-A, .code-badge.c-I { background:var(--amber-bg); color:var(--amber); }
+    .code-badge.c-R, .code-badge.c-U { background:#fef2f2; color:var(--red); }
+    .code-badge.c-F1, .code-badge.c-V, .code-badge.c-O { background:var(--green-bg); color:var(--green); }
+    .ai-tag-row { margin-top:6px; font-size:12px; color:var(--ink2); }
+    .ai-tag-row .pin-q { display:block; margin-top:3px; color:var(--amber); }
+    .issue { font-size:12.5px; padding:6px 8px; border-radius:6px; background:var(--amber-bg); border:1px solid var(--amber-border); margin-bottom:6px; }
+    .issue.sev-high { background:#fef2f2; border-color:#fecaca; }
+    .switch { display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--ink2); cursor:pointer; }
+
   </style>
 </head>
 <body>
@@ -600,6 +669,7 @@
           </div>
         </div>
         <div class="sb-sync"><span id="syncTimeTxt">Đang sẵn sàng</span></div>
+        <button id="todayBtn" class="today-btn hidden" type="button"><span>☀️ Hôm nay</span><span id="todayCount" class="count-badge hidden">0</span></button>
         <div class="search-wrap">
           <svg class="ic ic-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input id="searchInput" class="sb-search" placeholder="Tìm tên, mã KH, lĩnh vực...">
@@ -632,6 +702,8 @@
         <p id="errorStateMsg" style="max-width:420px;margin:6px 0 14px;"></p>
         <button class="btn btn-sec" onclick="refreshFromServer()" type="button">Thử tải lại</button>
       </div>
+
+      <div id="todayWrap" class="today-wrap hidden"></div>
 
       <div id="workspaceWrap" class="hidden" style="display:flex;flex-direction:column;height:100%;">
         <!-- Sticky Compact Header -->
@@ -726,6 +798,8 @@
             <button class="ws-tab active" data-tab="answers" type="button">Câu trả lời <span id="tabAnsCount" class="tab-pill">0/0</span></button>
             <button class="ws-tab" data-tab="notes" type="button">Ghi chú <span id="tabNoteCount" class="tab-pill">0</span></button>
             <button class="ws-tab" data-tab="review" type="button">Chốt giai đoạn</button>
+            <button class="ws-tab" data-tab="ai" type="button">AI &amp; Báo cáo</button>
+            <button class="ws-tab" data-tab="evidence" type="button">Bằng chứng</button>
             <button class="ws-tab" data-tab="settings" type="button">Hồ sơ</button>
           </div>
         </div>
@@ -812,10 +886,17 @@
               </div>
             </div>
             <div class="panel">
-              <div class="panel-title">Đã lưu (<span id="notesCountTitle">0</span>)</div>
+              <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span>Đã lưu (<span id="notesCountTitle">0</span>)</span>
+                <button id="aiTagNotesBtn" class="btn btn-sec btn-sm" type="button" title="AI gắn mã V3.2 cho từng ghi chú và gợi ý câu hỏi đào sâu khi ghi chú còn chung chung">🤖 AI gắn mã &amp; gợi ý hỏi tiếp</button>
+              </div>
               <div id="notesHistoryList"></div>
             </div>
           </div>
+
+          <!-- v5: AI & BÁO CÁO + BẰNG CHỨNG -->
+          <div id="paneAi" class="hidden"><div id="paneAiBody"></div></div>
+          <div id="paneEvidence" class="hidden"><div id="paneEvidenceBody"></div></div>
 
           <!-- TAB 3: CHỐT GIAI ĐOẠN -->
           <div id="paneReview" class="hidden">
@@ -868,6 +949,10 @@
                 <div>
                   <label class="fld">Hạn hoàn thành</label>
                   <input id="setDeadline" class="inp" placeholder="VD: 28/11/2026">
+                </div>
+                <div>
+                  <label class="fld">Email khách</label>
+                  <input id="setEmail" class="inp" type="email" placeholder="Để hệ thống tự nhắc &amp; báo khi có báo cáo">
                 </div>
                 <div>
                   <label class="fld">Nhánh kinh doanh</label>
@@ -956,6 +1041,10 @@
             <label class="fld" for="newDeadline">Hạn hoàn thành (tuỳ chọn)</label>
             <input id="newDeadline" class="inp" placeholder="VD: 30/11/2026">
           </div>
+        </div>
+        <div>
+          <label class="fld" for="newEmail">Email khách (tùy chọn – để hệ thống tự nhắc và báo khi có báo cáo)</label>
+          <input id="newEmail" class="inp" type="email" placeholder="VD: khach@gmail.com" autocomplete="off">
         </div>
         <div>
           <label class="fld" for="newTemplate">Bộ câu hỏi</label>
@@ -1837,9 +1926,10 @@
       var tpls = snap.templates || {};
       document.getElementById('newTemplate').innerHTML = Object.keys(tpls).map(function (id) {
         var t = tpls[id];
-        return '<option value="' + esc(t.template_id) + '">' + esc(t.template_id) + ' – ' + esc(t.description) + '</option>';
+        return '<option value="' + esc(t.template_id) + '"' + (id === 'v32' ? ' selected' : '') + '>' + esc(t.template_id) + ' – ' + esc(t.description) + '</option>';
       }).join('');
 
+      renderTodayButton();
       if (!S.summaries.length) {
         S.selectedClientId = '';
         renderClientList();
@@ -1857,10 +1947,22 @@
         S.selectedStage = S.summaries[0].active_stage;
         S.selectedRound = 'R1';
       }
+      var hadDeepLink = /(^|[#&])c=/.test(String(window.location.hash || ''));
       applyDeepLink(false); // chỉ tác động khi URL có #c=… và khách đã có trong dữ liệu
 
+      // v5: mở app là vào màn "Hôm nay" (trừ khi mở từ link hồ sơ cụ thể)
+      if (!keepSelection && v5().enabled && !hadDeepLink) S.view = 'today';
+      if (hadDeepLink) S.view = 'workspace';
       renderClientList();
       renderWorkspace();
+      renderTodayButton();
+      if (S.view === 'today') {
+        document.getElementById('workspaceWrap').classList.add('hidden');
+        document.getElementById('todayWrap').classList.remove('hidden');
+        renderTodayView();
+      } else {
+        document.getElementById('todayWrap').classList.add('hidden');
+      }
     }
 
     /**
@@ -1921,7 +2023,7 @@
       var statusText = { submitted: 'Đã nộp', in_progress: 'Đang điền', not_started: 'Chưa làm', closed: 'Đã đóng', archived: 'Lưu trữ' };
       listEl.innerHTML = filtered.map(function (c) {
         var pct = c.total > 0 ? Math.round((c.answered / c.total) * 100) : 0;
-        var activeCls = c.client_id === S.selectedClientId ? ' active' : '';
+        var activeCls = (S.view !== 'today' && c.client_id === S.selectedClientId) ? ' active' : '';
         return '<button class="client-item' + activeCls + '" data-cid="' + esc(c.client_id) + '" data-stage="' + c.active_stage + '" type="button">' +
           '<div class="ci-r1">' +
             '<span class="ci-name-wrap"><span class="dot ' + (c.badge === 'archived' ? 'closed' : c.badge) + '"></span><span class="ci-name">' + esc(c.name) + '</span></span>' +
@@ -1929,6 +2031,7 @@
           '</div>' +
           '<div class="ci-r2"><span class="ci-field">' + esc(c.field || 'Chưa rõ lĩnh vực') + '</span><span class="ci-prog">GĐ' + c.active_stage + ' · ' + c.answered + '/' + c.total + '</span></div>' +
           '<div class="ci-bar-wrap"><div class="ci-bar" style="width:' + pct + '%"></div></div>' +
+          (journeyOf(c.client_id) ? '<div class="ci-journey">' + esc(journeyOf(c.client_id).label) + '</div>' : '') +
           '<div class="ci-meta"><span>' + (statusText[c.badge] || '') + '</span>' +
             (c.overdue ? '<span class="ci-overdue">Quá hạn</span>' : (c.flags > 0 ? '<span class="ci-flag">' + c.flags + ' lưu ý</span>' : '')) +
           '</div>' +
@@ -1940,7 +2043,9 @@
           var cid = btn.getAttribute('data-cid');
           var st = parseInt(btn.getAttribute('data-stage'), 10) || 1;
           closeMobileSidebar();
-          if (cid === S.selectedClientId && st === S.selectedStage) return;
+          if (S.view !== 'today' && cid === S.selectedClientId && st === S.selectedStage) return;
+          showWorkspaceView();
+          renderTodayButton();
           stopVoiceRecording(true);
           S.editingCode = '';
           S.selectedClientId = cid;
@@ -1995,7 +2100,10 @@
         var isOpen = (client.stages_open || []).indexOf(st) !== -1;
         btn.classList.toggle('active', st === ctx.stageNum);
         btn.classList.toggle('unopened', !isOpen && !isLocked);
-        btn.innerHTML = (isLocked ? '<svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' : '') + 'GĐ ' + st;
+        var tplT = (S.snap.templates && S.snap.templates[client.template] && S.snap.templates[client.template].stage_titles) || [];
+        var stLabel = tplT[st - 1] ? String(tplT[st - 1]).split(' – ')[0].replace(' trước buổi gặp', '') : ('GĐ ' + st);
+        btn.classList.toggle('hidden', tplT.length > 0 && !tplT[st - 1]);
+        btn.innerHTML = (isLocked ? '<svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' : '') + esc(stLabel);
       });
 
       document.getElementById('roundWrap').classList.toggle('hidden', ctx.stageNum !== 4);
@@ -2010,6 +2118,8 @@
       renderNotesPane(ctx);
       renderReviewPane(ctx);
       renderSettingsPane(client);
+      if (S.activeTab === 'ai') renderAiPane(client);
+      if (S.activeTab === 'evidence') renderEvidencePane(client);
     }
 
     /**
@@ -2017,6 +2127,8 @@
      */
     function computeNextStep(client, ctx) {
       if (!client || client.status === 'closed' || client.status === 'archived') return null;
+      var jStep = journeyNextStep(client);
+      if (jStep) return jStep;
       var st = ctx.stageNum;
       var locked = (client.stages_locked || []).indexOf(st) !== -1;
       var open = (client.stages_open || []).indexOf(st) !== -1;
@@ -2728,7 +2840,7 @@
         var codeLbl = n.code === 'RAW' ? 'Chung' : n.code;
         return '<div class="note-row">' +
           '<div class="note-head"><span><span class="' + tCls + '">[' + esc(tCode) + ']</span><span class="q-code">' + esc(codeLbl) + '</span></span><span class="note-time">' + esc(timeStr) + '</span></div>' +
-          '<div>' + linkifyEsc(n.note) + '</div>' +
+          '<div>' + linkifyEsc(n.note) + '</div>' + noteTagHtml(n) +
         '</div>';
       }).join('');
     }
@@ -2762,6 +2874,7 @@
       document.getElementById('setField').value = c.field || '';
       document.getElementById('setSalutation').value = salOf(c);
       document.getElementById('setDeadline').value = c.deadline || '';
+      document.getElementById('setEmail').value = c.email || '';
       document.getElementById('setBranch').value = c.branch || '';
       document.getElementById('setStatus').value = c.status || 'active';
       document.getElementById('setIntro').value = c.intro || '';
@@ -2919,6 +3032,7 @@
         salutation: document.getElementById('setSalutation').value,
         field: document.getElementById('setField').value,
         deadline: document.getElementById('setDeadline').value,
+        email: document.getElementById('setEmail').value,
         branch: document.getElementById('setBranch').value,
         status: document.getElementById('setStatus').value,
         intro: document.getElementById('setIntro').value,
@@ -2965,6 +3079,7 @@
         field: document.getElementById('newField').value,
         template: document.getElementById('newTemplate').value,
         deadline: document.getElementById('newDeadline').value,
+        email: document.getElementById('newEmail').value,
         intro: document.getElementById('newIntro').value
       }], function (res) {
         btn.disabled = false; btn.textContent = 'Tạo khách & Lấy link';
@@ -2989,6 +3104,9 @@
           res.zaloInvite
         );
         showToast('Đã tạo khách hàng ' + res.client_id);
+        showWorkspaceView();
+        renderTodayButton();
+        if (v5().enabled) afterV5Change('');
       }, function (e) {
         btn.disabled = false; btn.textContent = 'Tạo khách & Lấy link';
         err.textContent = e && e.message ? e.message : String(e);
@@ -2996,6 +3114,495 @@
     }
 
     // ==================== UI CONTROLS & HELPERS ====================
+
+    // ==================== v5: COS TỰ LÁI (Hôm nay · Hành trình · AI & Báo cáo · Bằng chứng) ====================
+    S.view = 'workspace';
+    S.ai = {};
+    S.aiLoading = {};
+    S.noteTags = {};
+    S.pollTimer = null;
+
+    var V5_BOARD = [
+      { title: 'Chuẩn bị', subs: ['S3-PREWORK'] },
+      { title: 'Buổi gặp', subs: ['S3-SESSION1', 'S3-SESSION2'] },
+      { title: 'AI đang làm', subs: ['S3-BRIEF', 'S3-ANALYSIS'] },
+      { title: 'Chờ anh/chị', subs: ['S3-REPORT-READY', 'S3-HOLD', 'S3-AI-ERROR'] },
+      { title: 'Đã gửi khách', subs: ['S3-REPORT-SENT', 'S3-DEFER'] },
+      { title: 'Đi tiếp / Đóng', subs: ['S4-RECEIVED', 'S3-SELF', 'S3-DECLINED'] },
+      { title: 'Hồ sơ v4', subs: ['LEGACY'] }
+    ];
+    var STEP_LABELS = { brief: 'Brief', evidence: 'Bằng chứng', cases: 'Case study', synthesis: 'Tổng hợp 12 đầu ra', scoring: 'Chấm điểm', report: 'Viết báo cáo', qa: 'Kiểm tra chất lượng' };
+    var STEP_STATUS = { pending: 'chờ', submitted: 'đang chạy', done: 'xong', failed: 'lỗi', skipped: 'bỏ qua' };
+    var DECISION_LABELS = { PROCEED: 'Đi tiếp cùng chuyên gia', SELF: 'Tự triển khai', DEFER: 'Để sau', DECLINE: 'Không tiếp tục' };
+    var AI_RUNNING = ['S3-BRIEF', 'S3-ANALYSIS'];
+
+    function v5() { return (S.snap && S.snap.v5) || { enabled: false }; }
+    function journeyOf(cid) { var v = v5(); return (v.enabled && v.journey && v.journey[cid]) || null; }
+
+    function v5Call(fnName, payload, onOk, btn, busyText) {
+      var oldTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; if (busyText) btn.textContent = busyText; }
+      callServer(fnName, payload === null ? [] : [payload], function (res) {
+        if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
+        if (onOk) onOk(res);
+      }, function (e) {
+        if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
+        showToast('Lỗi: ' + (e && e.message ? e.message : String(e)));
+      });
+    }
+
+    /** Sau thao tác giao việc cho AI: đẩy động cơ chạy ngay 1 nhịp rồi tải lại dữ liệu. */
+    function kickEngineThenRefresh(cid) {
+      callServer('ccRunTickNow', [], function () { afterV5Change(cid); }, function () { afterV5Change(cid); });
+    }
+
+    function afterV5Change(cid) {
+      if (cid) delete S.ai[cid];
+      callServer('ccLoadSnapshot', [], function (snap) {
+        hydrateSnapshot(snap, true);
+        if (S.view === 'today') renderTodayView();
+      }, function () {});
+    }
+
+    // ---------- Màn Hôm nay ----------
+    function showTodayView() {
+      S.view = 'today';
+      document.getElementById('workspaceWrap').classList.add('hidden');
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('todayWrap').classList.remove('hidden');
+      renderClientList();
+      renderTodayView();
+      closeMobileSidebar();
+    }
+
+    function showWorkspaceView() {
+      S.view = 'workspace';
+      document.getElementById('todayWrap').classList.add('hidden');
+      if (S.summaries.length) document.getElementById('workspaceWrap').classList.remove('hidden');
+      renderTodayButton();
+    }
+
+    function openClientTab(cid, tab) {
+      var sum = S.summaries.filter(function (x) { return x.client_id === cid; })[0];
+      if (!sum) return;
+      stopVoiceRecording(true);
+      S.selectedClientId = cid;
+      S.selectedStage = sum.active_stage;
+      S.selectedRound = 'R1';
+      showWorkspaceView();
+      renderClientList();
+      renderWorkspace();
+      if (tab) setActiveTab(tab);
+    }
+
+    function renderTodayButton() {
+      var v = v5();
+      var btn = document.getElementById('todayBtn');
+      if (!btn) return;
+      btn.classList.toggle('hidden', !v.enabled);
+      btn.classList.toggle('active', S.view === 'today');
+      var n = v.enabled && v.today ? v.today.tasks.length : 0;
+      var cnt = document.getElementById('todayCount');
+      cnt.textContent = n;
+      cnt.classList.toggle('hidden', !n);
+    }
+
+    function renderTodayView() {
+      var v = v5();
+      var wrap = document.getElementById('todayWrap');
+      if (!v.enabled) {
+        wrap.innerHTML = '<div class="today-empty">Chưa nâng cấp v5. Mở Google Sheet → menu ⚙️ Tư vấn THCN → Quản trị hệ thống → 🚀 Nâng cấp lên v5.</div>';
+        return;
+      }
+      var chips = [];
+      if (v.ai_mode === 'mock') chips.push('<span class="v5chip warn">AI giả lập (mock)</span>');
+      else chips.push(v.has_key ? '<span class="v5chip ok">Claude API đã kết nối</span>' : '<span class="v5chip bad">Chưa đặt khóa Claude API</span>');
+      chips.push(v.engine_on ? '<span class="v5chip ok">Động cơ tự lái: bật</span>' : '<span class="v5chip warn">Động cơ tự lái: chưa bật</span>');
+      var pct = v.budget ? Math.round((v.month_cost / v.budget) * 100) : 0;
+      chips.push('<span class="v5chip ' + (pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : '') + '">Chi phí AI tháng: $' + (v.month_cost || 0).toFixed(2) + (v.budget ? (' / $' + v.budget) : '') + '</span>');
+      chips.push('<span class="v5chip">G2: ' + (v.g2_mode === 'AUTO' ? 'AI tự gửi khi đạt QA' : 'duyệt 1 chạm') + '</span>');
+
+      var tasks = (v.today && v.today.tasks) || [];
+      var running = (v.today && v.today.running) || [];
+      var actionLabel = { review_report: 'Đọc & duyệt', open_ai: 'Mở', open_session: 'Mở hồ sơ', nudge: 'Copy tin nhắc', retry_job: 'Thử lại' };
+      var html = '<div class="today-head"><div><h1 class="today-title">Hôm nay</h1>' +
+        '<div class="today-sub">' + (tasks.length ? ('Có ' + tasks.length + ' việc cần anh/chị. Phần còn lại hệ thống tự chạy.') : 'Không có việc nào cần anh/chị lúc này.') + '</div></div>' +
+        '<div class="engine-chips">' + chips.join('') +
+        '<button id="tickNowBtn" class="btn btn-sec btn-sm" type="button" title="Chạy ngay các việc tự động đang chờ (bình thường động cơ tự chạy mỗi phút)">Chạy việc tự động ngay</button></div></div>';
+
+      if (tasks.length) {
+        html += '<div class="task-list">' + tasks.map(function (t, i) {
+          return '<div class="task tone-' + esc(t.tone || 'accent') + '"><div class="task-main">' +
+            '<div class="task-who">' + esc(t.who || t.name || '') + ' · ' + esc(t.client_id) + '</div>' +
+            '<div class="task-title">' + esc(t.title) + '</div>' +
+            (t.sub ? '<div class="task-sub">' + esc(t.sub) + '</div>' : '') +
+            '</div><button class="btn ' + (i === 0 ? 'btn-primary' : 'btn-sec') + ' btn-sm" data-task="' + i + '" type="button">' + esc(actionLabel[t.action] || 'Mở') + '</button></div>';
+        }).join('') + '</div>';
+      } else {
+        html += '<div class="today-empty">Mọi việc đang chạy đúng hướng. Khi khách nộp bài hoặc AI viết xong báo cáo, việc sẽ hiện ở đây.</div>';
+      }
+
+      if (running.length) {
+        html += '<div class="section-h">AI đang làm</div>' + running.map(function (r) {
+          return '<div class="running-row"><span class="mini-spin" style="width:12px;height:12px;"></span><b>' + esc(r.who) + '</b> · ' + esc(r.title) + '</div>';
+        }).join('');
+      }
+
+      var byCol = V5_BOARD.map(function () { return []; });
+      S.summaries.forEach(function (c) {
+        if (c.badge === 'archived') return;
+        var j = journeyOf(c.client_id);
+        if (!j) return;
+        V5_BOARD.forEach(function (col, idx) { if (col.subs.indexOf(j.substate) !== -1) byCol[idx].push({ c: c, j: j }); });
+      });
+      html += '<div class="section-h">Hành trình khách</div><div class="board">' + V5_BOARD.map(function (col, idx) {
+        if (col.title === 'Hồ sơ v4' && !byCol[idx].length) return '';
+        return '<div class="board-col"><h4><span>' + esc(col.title) + '</span><span>' + byCol[idx].length + '</span></h4>' +
+          byCol[idx].map(function (x) {
+            return '<button class="board-card" data-open="' + esc(x.c.client_id) + '" type="button"><div class="bc-name">' + esc(x.c.name) + '</div>' +
+              '<div class="bc-sub">' + esc(x.j.label) + '</div></button>';
+          }).join('') + '</div>';
+      }).join('') + '</div>';
+
+      wrap.innerHTML = html;
+      document.getElementById('tickNowBtn').addEventListener('click', function () {
+        var b = this;
+        v5Call('ccRunTickNow', null, function (st) {
+          showToast(st && st.skipped ? 'Động cơ đang chạy nhịp khác, thử lại sau ít giây' : ('Đã chạy ' + ((st && st.processed) || 0) + ' việc tự động'));
+          afterV5Change('');
+        }, b, 'Đang chạy...');
+      });
+      Array.prototype.forEach.call(wrap.querySelectorAll('[data-open]'), function (b) {
+        b.addEventListener('click', function () { openClientTab(b.getAttribute('data-open'), 'ai'); });
+      });
+      Array.prototype.forEach.call(wrap.querySelectorAll('[data-task]'), function (b) {
+        b.addEventListener('click', function () { runTodayTask(tasks[parseInt(b.getAttribute('data-task'), 10)], b); });
+      });
+    }
+
+    function runTodayTask(t, btn) {
+      if (!t) return;
+      if (t.action === 'retry_job') {
+        v5Call('ccRetryJob', { job_id: t.job_id }, function () { showToast('Đã xếp lại việc'); kickEngineThenRefresh(t.client_id); }, btn, 'Đang xếp...');
+        return;
+      }
+      if (t.action === 'nudge') {
+        var client = getClientById(t.client_id);
+        if (client) {
+          var ctx = computeClientStageContext(client, 1, 'R1');
+          copyInstant(buildNudgeZaloText(client, ctx), 'Đã copy tin nhắc — dán gửi khách qua Zalo', btn);
+        }
+        return;
+      }
+      openClientTab(t.client_id, t.action === 'open_session' ? 'answers' : 'ai');
+    }
+
+    // ---------- Bước tiếp theo theo hành trình ----------
+    function journeyNextStep(client) {
+      var j = journeyOf(client.client_id);
+      if (!j) return null;
+      var cid = client.client_id;
+      function ev(event, msg) {
+        return function (b) {
+          v5Call('ccJourneyEvent', { client_id: cid, event: event }, function () { showToast(msg); kickEngineThenRefresh(cid); }, b, 'Đang xử lý...');
+        };
+      }
+      switch (j.substate) {
+        case 'S3-BRIEF':
+        case 'S3-ANALYSIS':
+          return { tone: 'accent', title: j.label, sub: 'Hệ thống tự chạy, xong sẽ báo trên màn Hôm nay (và email).', primary: { label: 'Xem tiến độ', run: function () { setActiveTab('ai'); } } };
+        case 'S3-SESSION1':
+          return { tone: 'green', title: 'Buổi 1 – Con người & năng lực', sub: 'Đọc Brief, dẫn buổi gặp ở tab Câu trả lời (Live). Xong buổi bấm nút bên phải.',
+            primary: { label: 'Xong Buổi 1', run: function (b) { if (confirm('Xác nhận đã xong Buổi 1? Hệ thống sẽ mở phần Buổi 2 trên link của khách.')) ev('SESSION1_DONE', 'Đã mở Buổi 2 cho khách')(b); } },
+            secondary: { label: 'Mở Brief', run: function () { setActiveTab('ai'); } } };
+        case 'S3-SESSION2':
+          return { tone: 'green', title: 'Buổi 2 – Khách hàng, định vị & kinh doanh', sub: 'Xong buổi bấm nút: AI tự chạy chẩn đoán nhiều bước và viết báo cáo 8 phần.',
+            primary: { label: 'Xong Buổi 2 → AI chẩn đoán', run: function (b) { if (confirm('Xác nhận đã xong Buổi 2? AI sẽ bắt đầu chẩn đoán.')) ev('SESSION2_DONE', 'AI đã nhận việc chẩn đoán')(b); } } };
+        case 'S3-REPORT-READY':
+          return { tone: 'accent', title: 'Báo cáo chẩn đoán chờ anh/chị duyệt (G2)', sub: 'Đọc nhanh, bấm Duyệt là khách nhận báo cáo trên link của họ.',
+            primary: { label: 'Đọc & duyệt', run: function () { setActiveTab('ai'); } } };
+        case 'S3-HOLD':
+        case 'S3-AI-ERROR':
+          return { tone: 'amber', title: j.label, sub: j.note || 'Bổ sung dữ liệu rồi chạy lại AI.', primary: { label: 'Mở AI & Báo cáo', run: function () { setActiveTab('ai'); } } };
+        case 'S3-REPORT-SENT':
+          return { tone: 'green', title: 'Khách đã nhận báo cáo', sub: 'Khách tự chọn hướng trên link; hoặc anh/chị ghi thay ở tab AI & Báo cáo.', primary: { label: 'Mở AI & Báo cáo', run: function () { setActiveTab('ai'); } } };
+        case 'S4-RECEIVED':
+          return { tone: 'green', title: 'Khách chọn đi tiếp', sub: 'Stage 4 (Thiết kế giải pháp) sẽ có ở Phase 3.', primary: { label: 'Mở AI & Báo cáo', run: function () { setActiveTab('ai'); } } };
+        default:
+          return null;
+      }
+    }
+
+    // ---------- Tab AI & Báo cáo ----------
+    function loadAiView(cid, force) {
+      if (!force && (S.ai[cid] || S.aiLoading[cid])) return;
+      S.aiLoading[cid] = true;
+      callServer('ccGetAiView', [{ client_id: cid }], function (view) {
+        S.aiLoading[cid] = false;
+        S.ai[cid] = view;
+        if (S.selectedClientId === cid) { var c = getClientById(cid); if (c) { renderAiPane(c); renderEvidencePane(c); } }
+      }, function (e) {
+        S.aiLoading[cid] = false;
+        var p = document.getElementById('paneAiBody');
+        if (p && S.selectedClientId === cid) p.innerHTML = '<div class="issue sev-high">Không tải được dữ liệu AI: ' + esc(e && e.message ? e.message : String(e)) + '</div>';
+      });
+    }
+
+    function schedulePoll(cid) {
+      if (S.pollTimer) { clearTimeout(S.pollTimer); S.pollTimer = null; }
+      var j = journeyOf(cid);
+      if (!j || AI_RUNNING.indexOf(j.substate) === -1) return;
+      S.pollTimer = setTimeout(function () {
+        S.pollTimer = null;
+        if (S.selectedClientId !== cid) return;
+        if (isStandaloneWebMode()) kickEngineThenRefresh(cid); else afterV5Change(cid);
+      }, 25000);
+    }
+
+    function renderAiPane(client) {
+      var body = document.getElementById('paneAiBody');
+      if (!body) return;
+      var v = v5();
+      if (!v.enabled) {
+        body.innerHTML = '<div class="panel">Chưa nâng cấp v5. Mở Google Sheet → menu ⚙️ Tư vấn THCN → Quản trị hệ thống → 🚀 Nâng cấp lên v5.</div>';
+        return;
+      }
+      var cid = client.client_id;
+      var j = journeyOf(cid) || { substate: '', label: 'Chưa có hành trình', cos_stage: 3, stage_name: 'Chẩn đoán', autopilot: false };
+      var view = S.ai[cid];
+      if (!view) { body.innerHTML = '<div class="panel"><span class="mini-spin" style="width:14px;height:14px;display:inline-block;vertical-align:middle;"></span> Đang tải dữ liệu AI...</div>'; loadAiView(cid); return; }
+
+      var html = '';
+      // Hành trình + nút chính
+      var actions = [];
+      if (j.substate === 'S3-SESSION1') actions.push('<button class="btn btn-primary btn-sm" data-ev="SESSION1_DONE" type="button">Xong Buổi 1</button>');
+      if (j.substate === 'S3-SESSION2') actions.push('<button class="btn btn-primary btn-sm" data-ev="SESSION2_DONE" type="button">Xong Buổi 2 → AI chẩn đoán</button>');
+      if (['LEGACY', 'S3-HOLD', 'S3-AI-ERROR', 'S3-REPORT-READY', 'S3-REPORT-SENT', 'S3-SESSION2', 'S3-DEFER', ''].indexOf(j.substate) !== -1) {
+        var hasReport = Boolean(view.report);
+        actions.push('<button class="btn btn-sec btn-sm" data-ev="RUN_DIAGNOSIS" type="button">' + (hasReport ? 'Chạy lại AI chẩn đoán' : 'Chạy AI chẩn đoán ngay') + '</button>');
+      }
+      html += '<div class="panel"><div class="journey-strip"><div><div class="journey-stage">Stage ' + j.cos_stage + ' · ' + esc(j.stage_name || '') + '</div>' +
+        '<div class="journey-label">' + esc(j.label) + (j.note && (j.substate === 'S3-AI-ERROR' || j.substate === 'S3-HOLD') ? (' — ' + esc(j.note)) : '') + '</div></div>' +
+        '<div class="btn-row">' + actions.join('') +
+        '<label class="switch" title="Tự lái hoàn toàn: AI tự quyết các Gate cho khách này khi đủ điều kiện (vẫn hoàn tác được)"><input type="checkbox" id="autopilotToggle"' + (j.autopilot ? ' checked' : '') + '> Tự lái hoàn toàn</label>' +
+        '</div></div>';
+
+      // Lượt chạy AI gần nhất
+      var latest = view.latest || {};
+      ['S3_BRIEF', 'S3_DIAGNOSIS'].forEach(function (p) {
+        var r = latest[p];
+        if (!r) return;
+        var steps = (view.steps && view.steps[r.run_id]) || [];
+        var stTxt = { queued: 'đang chờ', running: 'đang chạy', done: 'xong', failed: 'lỗi' }[r.status] || r.status;
+        html += '<div style="margin-top:10px;font-size:12.5px;"><b>' + (p === 'S3_BRIEF' ? 'Pre-call Brief' : 'Chẩn đoán nhiều bước') + '</b> · ' + esc(stTxt) +
+          (r.cost_usd ? (' · $' + Number(r.cost_usd).toFixed(3)) : '') + (r.finished_at ? (' · ' + esc(fmtLocal(r.finished_at))) : '') +
+          (r.error ? ('<div class="issue sev-high" style="margin-top:6px;">' + esc(r.error) + '</div>') : '') +
+          '<div class="steps">' + steps.map(function (s) {
+            return '<span class="step-chip ' + esc(s.status) + '" title="' + esc(s.error || '') + '">' + esc(STEP_LABELS[s.step_key] || s.step_key) + ' · ' + esc(STEP_STATUS[s.status] || s.status) + '</span>';
+          }).join('') + '</div></div>';
+      });
+      html += '</div>';
+
+      // Báo cáo + G2
+      var rep = view.report;
+      if (rep) {
+        var activeGate = (view.gates || []).filter(function (g) { return g.gate === 'G2' && g.status === 'active'; })[0];
+        var canUndo = activeGate && activeGate.undo_until && Date.parse(activeGate.undo_until) > Date.now() && activeGate.decision !== 'HOLD' && rep.status === 'sent';
+        html += '<div class="panel"><div class="journey-strip"><div class="panel-title" style="margin:0;">' + esc(rep.title) + ' <span class="tab-pill">bản ' + rep.version + '</span></div>' +
+          (rep.weighted !== null && rep.weighted !== undefined ? '<div><span class="score-big">' + Number(rep.weighted).toFixed(2) + '</span><span style="color:var(--muted);"> / 5</span></div>' : '') + '</div>';
+        html += '<div class="kv"><span>Trạng thái: <b>' + (rep.status === 'sent' ? ('Đã gửi khách ' + esc(fmtLocal(rep.sent_at))) : 'Bản nháp – chưa gửi') + '</b></span>' +
+          (view.qa ? ('<span>Kiểm tra chất lượng: <b>' + (view.qa.pass ? 'Đạt' : 'Còn lỗi') + '</b></span>') : '') +
+          ((rep.modules || []).length ? ('<span>Gợi ý module: <b>' + rep.modules.map(function (m) { return esc(m.module); }).join(', ') + '</b></span>') : '') + '</div>';
+        if (view.qa && view.qa.issues && view.qa.issues.length) {
+          html += view.qa.issues.map(function (i) { return '<div class="issue sev-' + esc(i.severity) + '"><b>Phần ' + esc(i.part_no) + ':</b> ' + esc(i.issue) + (i.fix ? (' → ' + esc(i.fix)) : '') + '</div>'; }).join('');
+        }
+        if ((rep.flags || []).length) {
+          html += '<div style="margin-bottom:8px;">' + rep.flags.map(function (f) { return '<span class="v5chip warn" style="margin:0 4px 4px 0;" title="' + esc(f.detail) + '">⚑ ' + esc(f.flag) + '</span>'; }).join('') + '</div>';
+        }
+        if (rep.status !== 'sent' && j.substate === 'S3-REPORT-READY') {
+          html += '<div class="btn-row" style="margin-bottom:10px;">' +
+            '<button class="btn btn-primary" data-gate="PASS" type="button">Duyệt & gửi khách</button>' +
+            '<button class="btn btn-sec" data-gate="CONDITIONAL" type="button">Gửi kèm lưu ý</button>' +
+            '<button class="btn btn-sec" data-gate="HOLD" type="button">Tạm dừng</button></div>';
+        }
+        if (canUndo) {
+          html += '<div class="btn-row" style="margin-bottom:10px;"><span style="font-size:12px;color:var(--muted);">' + (activeGate.decided_by === 'AI' ? 'AI đã tự gửi theo chính sách G2. ' : '') +
+            'Có thể thu hồi trước ' + esc(fmtLocal(activeGate.undo_until)) + '</span><button class="btn btn-sec btn-sm" data-undo="' + esc(activeGate.gate_id) + '" type="button">Thu hồi báo cáo</button></div>';
+        }
+        if (rep.status === 'sent' || j.client_decision) {
+          html += '<div class="btn-row" style="margin-bottom:10px;"><span style="font-size:12.5px;">Lựa chọn của khách: <b>' + esc(DECISION_LABELS[j.client_decision] || 'chưa chọn') + '</b></span>' +
+            '<select id="decisionSelect" class="inp" style="width:auto;"><option value="">Ghi thay khách...</option>' +
+            Object.keys(DECISION_LABELS).map(function (k) { return '<option value="' + k + '">' + esc(DECISION_LABELS[k]) + '</option>'; }).join('') + '</select></div>';
+        }
+        html += '<div class="report-box md">' + mdToHtml(rep.content) + '</div>';
+        html += '<div class="btn-row" style="margin-top:8px;"><button class="btn btn-sec btn-sm" id="copyReportBtn" type="button">Copy báo cáo (Markdown)</button></div>';
+        html += '</div>';
+      } else if (j.substate !== 'S3-ANALYSIS') {
+        html += '<div class="panel" style="color:var(--muted);">Chưa có báo cáo chẩn đoán. Báo cáo được AI viết sau khi bấm "Xong Buổi 2" (hoặc "Chạy AI chẩn đoán").</div>';
+      }
+
+      if (view.brief) {
+        html += '<div class="panel"><details' + (j.substate === 'S3-SESSION1' ? ' open' : '') + '><summary class="panel-title" style="cursor:pointer;">Pre-call Brief (AI soạn trước Buổi 1)</summary>' +
+          '<div class="md" style="margin-top:8px;">' + mdToHtml(view.brief.content) + '</div></details></div>';
+      }
+      body.innerHTML = html;
+      bindAiPane(client, view);
+      schedulePoll(cid);
+    }
+
+    function bindAiPane(client, view) {
+      var cid = client.client_id;
+      var body = document.getElementById('paneAiBody');
+      Array.prototype.forEach.call(body.querySelectorAll('[data-ev]'), function (b) {
+        b.addEventListener('click', function () {
+          var ev = b.getAttribute('data-ev');
+          var msg = { SESSION1_DONE: 'Xác nhận đã xong Buổi 1? Hệ thống sẽ mở phần Buổi 2 trên link của khách.',
+            SESSION2_DONE: 'Xác nhận đã xong Buổi 2? AI sẽ bắt đầu chẩn đoán.',
+            RUN_DIAGNOSIS: 'AI sẽ chạy chẩn đoán nhiều bước từ toàn bộ câu trả lời + ghi chú hiện có. Tiếp tục?' }[ev];
+          if (!confirm(msg)) return;
+          v5Call('ccJourneyEvent', { client_id: cid, event: ev }, function () { showToast('Đã giao việc cho AI'); kickEngineThenRefresh(cid); }, b, 'Đang xử lý...');
+        });
+      });
+      var ap = document.getElementById('autopilotToggle');
+      if (ap) ap.addEventListener('change', function () {
+        var on = ap.checked;
+        if (on && !confirm('Bật Tự lái hoàn toàn cho khách này? AI sẽ tự duyệt các Gate khi đủ điều kiện (vẫn có thời gian thu hồi).')) { ap.checked = false; return; }
+        v5Call('ccSetAutopilot', { client_id: cid, autopilot: on }, function () { showToast(on ? 'Đã bật Tự lái hoàn toàn' : 'Đã tắt Tự lái hoàn toàn'); afterV5Change(cid); });
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('[data-gate]'), function (b) {
+        b.addEventListener('click', function () {
+          var d = b.getAttribute('data-gate');
+          var rationale = '';
+          if (d === 'PASS' && !confirm('Gửi báo cáo này cho khách?')) return;
+          if (d !== 'PASS') {
+            rationale = prompt(d === 'HOLD' ? 'Lý do tạm dừng (dữ liệu nào cần bổ sung?)' : 'Lưu ý gửi kèm (ghi lại để theo dõi):', '');
+            if (rationale === null) return;
+          }
+          v5Call('ccDecideGate', { client_id: cid, gate: 'G2', decision: d, rationale: rationale }, function () {
+            showToast(d === 'HOLD' ? 'Đã tạm dừng báo cáo' : 'Đã gửi báo cáo cho khách');
+            afterV5Change(cid);
+          }, b, 'Đang gửi...');
+        });
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('[data-undo]'), function (b) {
+        b.addEventListener('click', function () {
+          if (!confirm('Thu hồi báo cáo? Khách sẽ không còn thấy báo cáo trên link.')) return;
+          v5Call('ccUndoGate', { gate_id: b.getAttribute('data-undo') }, function () { showToast('Đã thu hồi báo cáo'); afterV5Change(cid); }, b, 'Đang thu hồi...');
+        });
+      });
+      var ds = document.getElementById('decisionSelect');
+      if (ds) ds.addEventListener('change', function () {
+        var d = ds.value;
+        if (!d) return;
+        if (!confirm('Ghi lựa chọn "' + DECISION_LABELS[d] + '" cho khách?')) { ds.value = ''; return; }
+        v5Call('ccRecordClientDecision', { client_id: cid, decision: d }, function () { showToast('Đã ghi lựa chọn của khách'); afterV5Change(cid); });
+      });
+      var cr = document.getElementById('copyReportBtn');
+      if (cr) cr.addEventListener('click', function () { copyInstant(view.report.content, 'Đã copy báo cáo', cr); });
+    }
+
+    // ---------- Tab Bằng chứng ----------
+    function renderEvidencePane(client) {
+      var body = document.getElementById('paneEvidenceBody');
+      if (!body) return;
+      if (!v5().enabled) { body.innerHTML = '<div class="panel">Chưa nâng cấp v5.</div>'; return; }
+      var cid = client.client_id;
+      var view = S.ai[cid];
+      if (!view) { body.innerHTML = '<div class="panel">Đang tải Evidence Log...</div>'; loadAiView(cid); return; }
+      var list = view.evidence || [];
+      var codes = ['F1', 'F2', 'O', 'V', 'A', 'G', 'I', 'R', 'U'];
+      var codeNames = { F1: 'Fact có tài liệu', F2: 'Fact do khách kể', O: 'Quan sát', V: 'Lời khách hàng', A: 'Giả định', G: 'Mục tiêu', I: 'Suy luận', R: 'Rủi ro', U: 'Chưa biết' };
+      var counts = {};
+      list.forEach(function (e) { counts[e.code] = (counts[e.code] || 0) + 1; });
+      var html = '<div class="panel"><div class="panel-title">Evidence Log (' + list.length + ')</div>' +
+        '<div style="margin-bottom:10px;">' + codes.map(function (c) { return '<span class="v5chip" style="margin:0 4px 4px 0;" title="' + esc(codeNames[c]) + '"><span class="code-badge c-' + c + '">' + c + '</span> ' + (counts[c] || 0) + '</span>'; }).join('') + '</div>';
+      if (list.length) {
+        html += '<table class="ev-table"><thead><tr><th>Mã</th><th>Loại</th><th>Dữ kiện</th><th>Nguồn</th><th>Tin cậy</th><th>Việc tiếp</th></tr></thead><tbody>' +
+          list.map(function (e) {
+            return '<tr><td><b>' + esc(e.evidence_id) + '</b></td><td><span class="code-badge c-' + esc(e.code) + '" title="' + esc(codeNames[e.code] || '') + '">' + esc(e.code) + '</span></td>' +
+              '<td>' + esc(e.claim) + (e.missing ? ('<div style="color:var(--muted);font-size:11.5px;">Thiếu: ' + esc(e.missing) + '</div>') : '') + '</td>' +
+              '<td>' + esc(e.source_ref || e.source) + (e.origin === 'human' ? ' <span class="tab-pill">tay</span>' : '') + '</td><td>' + esc(e.confidence) + '</td><td>' + esc(e.next_action) + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      } else {
+        html += '<div style="color:var(--muted);">Chưa có dữ kiện. AI lập Evidence Log ở bước đầu của chẩn đoán; anh/chị cũng có thể thêm tay bên dưới.</div>';
+      }
+      html += '</div><div class="panel"><div class="panel-title">Thêm dữ kiện</div>' +
+        '<textarea id="evClaim" class="inp" style="min-height:56px;" placeholder="Dữ kiện (một câu, giữ nguyên ý khách)..."></textarea>' +
+        '<div class="btn-row" style="margin-top:8px;"><select id="evCode" class="inp" style="width:auto;">' + codes.map(function (c) { return '<option value="' + c + '">' + c + ' – ' + esc(codeNames[c]) + '</option>'; }).join('') + '</select>' +
+        '<input id="evRef" class="inp" style="width:160px;" placeholder="Nguồn (VD: Q07, Buổi 1)">' +
+        '<select id="evConf" class="inp" style="width:auto;"><option>Trung bình</option><option>Cao</option><option>Thấp</option></select>' +
+        '<button id="evSaveBtn" class="btn btn-primary btn-sm" type="button">Thêm</button></div></div>';
+      body.innerHTML = html;
+      document.getElementById('evSaveBtn').addEventListener('click', function () {
+        var b = this;
+        var claim = document.getElementById('evClaim').value.trim();
+        if (!claim) { showToast('Nhập nội dung dữ kiện'); return; }
+        v5Call('ccSaveEvidence', { client_id: cid, claim: claim, code: document.getElementById('evCode').value,
+          source: 'Nhà tư vấn', source_ref: document.getElementById('evRef').value.trim(), confidence: document.getElementById('evConf').value,
+          next_action: 'Giữ nguyên' }, function () { showToast('Đã thêm dữ kiện'); delete S.ai[cid]; loadAiView(cid, true); }, b, 'Đang lưu...');
+      });
+    }
+
+    // ---------- Copilot: AI gắn mã ghi chú ----------
+    function tagNotesWithAi(btn) {
+      var client = getClientById(S.selectedClientId);
+      if (!client) return;
+      var ctx = computeClientStageContext(client, S.selectedStage, S.selectedRound);
+      var notes = ctx.stageNotes.filter(function (n) {
+        return String(n.code || '').toUpperCase() !== 'PREP' && String(n.tag || '').toUpperCase() !== 'PREP';
+      }).slice().reverse().slice(0, 30);
+      if (!notes.length) { showToast('Chưa có ghi chú để gắn mã'); return; }
+      var payload = notes.map(function (n, i) { return { index: i + 1, text: n.note }; });
+      v5Call('ccTagLiveNotes', { client_id: client.client_id, notes: payload }, function (res) {
+        var map = {};
+        ((res && res.items) || []).forEach(function (it) {
+          var n = notes[(parseInt(it.note_index, 10) || 0) - 1];
+          if (n) map[n.created_at + '|' + n.note.slice(0, 40)] = it;
+        });
+        S.noteTags[client.client_id] = map;
+        renderNotesPane(ctx);
+        var pins = ((res && res.items) || []).filter(function (x) { return x.needs_pinning; }).length;
+        showToast('AI đã gắn mã ' + ((res && res.items) || []).length + ' ghi chú' + (pins ? (' · ' + pins + ' cần hỏi thêm bằng chứng') : ''));
+      }, btn, 'AI đang đọc...');
+    }
+
+    function noteTagHtml(n) {
+      var map = S.noteTags[S.selectedClientId];
+      if (!map) return '';
+      var it = map[n.created_at + '|' + String(n.note || '').slice(0, 40)];
+      if (!it) return '';
+      return '<div class="ai-tag-row">AI: <span class="code-badge c-' + esc(it.code) + '">' + esc(it.code) + '</span> · tin cậy ' + esc(it.confidence) +
+        (it.needs_pinning ? ('<span class="pin-q">↳ Hỏi tiếp: ' + esc(it.pinning_question) + '</span>') : '') + '</div>';
+    }
+
+    // ---------- Markdown an toàn (giống cổng khách) ----------
+    function mdToHtml(md) {
+      function e(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      function inl(t) { return e(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>').replace(/`([^`]+)`/g, '<code>$1</code>'); }
+      function cells(l) { return l.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(function (c) { return c.trim(); }); }
+      var lines = String(md || '').replace(/\r\n?/g, '\n').split('\n'), out = [], para = [], list = null;
+      function fp() { if (para.length) { out.push('<p>' + para.map(inl).join('<br>') + '</p>'); para = []; } }
+      function fl() { if (list) { out.push('<' + list.t + '>' + list.i.map(function (x) { return '<li>' + inl(x) + '</li>'; }).join('') + '</' + list.t + '>'); list = null; } }
+      for (var i = 0; i < lines.length; i++) {
+        var l = lines[i], h = l.match(/^(#{1,4})\s+(.*)$/), ul = l.match(/^\s*[-*•]\s+(.*)$/), ol = l.match(/^\s*\d+[.)]\s+(.*)$/);
+        if (/^\s*\|.*\|\s*$/.test(l)) {
+          fp(); fl();
+          var rows = [];
+          while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { rows.push(lines[i]); i++; }
+          i--;
+          var body = rows.slice(1).filter(function (r) { return !/^\s*\|[\s:|-]+\|\s*$/.test(r); });
+          out.push('<table><thead><tr>' + cells(rows[0]).map(function (c) { return '<th>' + inl(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            body.map(function (r) { return '<tr>' + cells(r).map(function (c) { return '<td>' + inl(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>');
+        } else if (h) { fp(); fl(); var lv = Math.min(h[1].length + 1, 5); out.push('<h' + lv + '>' + inl(h[2]) + '</h' + lv + '>'); }
+        else if (ul || ol) { fp(); var t = ul ? 'ul' : 'ol'; if (!list || list.t !== t) { fl(); list = { t: t, i: [] }; } list.i.push((ul || ol)[1]); }
+        else if (!l.trim()) { fp(); fl(); }
+        else if (/^\s*(---|\*\*\*)\s*$/.test(l)) { fp(); fl(); out.push('<hr>'); }
+        else { fl(); para.push(l.trim()); }
+      }
+      fp(); fl();
+      return out.join('\n');
+    }
+
     function setActiveTab(tab) {
       S.activeTab = tab;
       Array.prototype.forEach.call(document.querySelectorAll('.ws-tab'), function (b) {
@@ -3006,6 +3613,11 @@
       document.getElementById('paneNotes').classList.toggle('hidden', tab !== 'notes');
       document.getElementById('paneReview').classList.toggle('hidden', tab !== 'review');
       document.getElementById('paneSettings').classList.toggle('hidden', tab !== 'settings');
+      document.getElementById('paneAi').classList.toggle('hidden', tab !== 'ai');
+      document.getElementById('paneEvidence').classList.toggle('hidden', tab !== 'evidence');
+      var cur = getClientById(S.selectedClientId);
+      if (cur && tab === 'ai') renderAiPane(cur);
+      if (cur && tab === 'evidence') renderEvidencePane(cur);
     }
 
     function closeMobileSidebar() {
@@ -3320,6 +3932,8 @@
       document.getElementById('saveReviewBtn').addEventListener('click', saveReviewOnly);
       document.getElementById('completeNextBtn').addEventListener('click', completeAndOpenNext);
       document.getElementById('saveSettingsBtn').addEventListener('click', saveClientSettings);
+      document.getElementById('todayBtn').addEventListener('click', showTodayView);
+      document.getElementById('aiTagNotesBtn').addEventListener('click', function () { tagNotesWithAi(this); });
 
       document.getElementById('nsPrimaryBtn').addEventListener('click', function () {
         if (S.nextStep && S.nextStep.primary) S.nextStep.primary.run(this);

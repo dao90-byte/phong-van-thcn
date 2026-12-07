@@ -34,6 +34,9 @@
     if (!raw) {
       window.setupWorkbook();
       window.setAdminPin_('1234');
+      // v5: sandbox luôn dùng AI giả lập (không gọi Claude API thật, không tốn tiền)
+      window.upsertRowByHeader_(window.TABS.CONFIG, { key: 'ai_mode', value: 'mock' }, function (r) { return String(r.key || '').trim() === 'ai_mode'; });
+      window.clearStaticCache_();
       env.propsStore[window.PROP_KEYS.WEB_APP_URL] = location.origin + '/index.html';
       snapshotDb();
       return;

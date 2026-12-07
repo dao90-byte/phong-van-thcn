@@ -110,6 +110,7 @@
       'viewBranch', 'branchABtn', 'branchBBtn',
       'viewReview', 'reviewEyebrow', 'reviewTitle', 'reviewSub', 'reviewList', 'backFromReviewBtn', 'submitStageBtn', 'finishMissingBtn',
       'viewDone', 'doneMessage', 'doneTimestamp', 'reopenReviewBtn',
+      'viewReport', 'reportTitle', 'reportMeta', 'reportBody', 'reportDecisionBtns', 'reportDecisionDone', 'reportToAnswersBtn',
       'drawerBackdrop', 'questionDrawer', 'drawerSummary', 'closeDrawerBtn', 'drawerBody', 'drawerToReviewBtn'
     ].forEach(function (id) { el[id] = $(id); });
   }
@@ -159,6 +160,8 @@
       openQuestionByIndex(idx);
     });
     el.reopenReviewBtn.addEventListener('click', openReviewView);
+    el.reportToAnswersBtn.addEventListener('click', openReviewView);
+    el.reportDecisionBtns.addEventListener('click', onDecisionClick);
 
     el.drawerTrigger.addEventListener('click', openDrawer);
     el.closeDrawerBtn.addEventListener('click', closeDrawer);
@@ -261,7 +264,10 @@
     el.appHeader.classList.remove('hidden');
     updateHeaderProgress();
 
-    if (!sessionData.client.has_consented) {
+    if (sessionData.report && sessionData.client.has_consented) {
+      // Chuyên gia đã duyệt gửi báo cáo chẩn đoán -> mở thẳng báo cáo
+      renderReportView();
+    } else if (!sessionData.client.has_consented) {
       renderWelcomeScreen({ returning: false });
     } else if (isFreshlyOpenedStage()) {
       // Giai đoạn mới vừa mở trên đúng link cũ -> chào lại + tóm tắt đã chốt, 1 chạm để tiếp tục
@@ -419,7 +425,7 @@
     }
     var html = prev.map(function (item) {
       return '<div class="prev-sum-item">' +
-        '<div class="prev-sum-title">Giai đoạn ' + item.stage + '</div>' +
+        '<div class="prev-sum-title">' + escapeHtml(stageName(item.stage)) + '</div>' +
         '<div class="prev-sum-text">' + escapeHtml(item.summary).replace(/\n/g, '<br>') + '</div>' +
       '</div>';
     }).join('');
@@ -946,7 +952,7 @@
     el.drawerBody.innerHTML = stages.map(function (s) {
       var locked = state.session.client.stages_locked.indexOf(s) !== -1;
       var header = stages.length > 1
-        ? '<div class="drawer-stage-title">Phần ' + s + (locked ? ' · 🔒 Chỉ xem' : '') + '</div>'
+        ? '<div class="drawer-stage-title">' + escapeHtml(stageName(s)) + (locked ? ' · 🔒 Chỉ xem' : '') + '</div>'
         : '';
       var items = grouped[s].map(function (entry) {
         var r = state.responses[entry.q.code];
@@ -1180,8 +1186,53 @@
     el.syncBadge.textContent = text;
   }
 
+  function stageName(stage) {
+    return txt(Logic.stageTitle(state.session && state.session.stage_titles, stage));
+  }
+
+  // ==================== BÁO CÁO CHẨN ĐOÁN & LỰA CHỌN CỦA KHÁCH ====================
+
+  function renderReportView() {
+    var rep = state.session.report;
+    el.reportTitle.textContent = txt(rep.title || 'Báo cáo chẩn đoán');
+    el.reportMeta.textContent = rep.sent_at ? ('Gửi lúc ' + formatTimeVi(rep.sent_at)) : '';
+    el.reportBody.innerHTML = Logic.renderMarkdown(rep.content || '');
+    renderDecisionButtons();
+    showOnly('viewReport');
+    window.scrollTo({ top: 0 });
+  }
+
+  function renderDecisionButtons() {
+    var rep = state.session.report;
+    var chosen = rep.decision || '';
+    el.reportDecisionBtns.innerHTML = (rep.options || []).map(function (o) {
+      return '<button type="button" class="btn ' + (o.key === chosen ? 'btn-primary' : 'btn-secondary') +
+        ' decision-btn" data-decision="' + escapeHtml(o.key) + '">' + escapeHtml(txt(o.label)) + '</button>';
+    }).join('');
+    var label = '';
+    (rep.options || []).forEach(function (o) { if (o.key === chosen) label = o.label; });
+    el.reportDecisionDone.classList.toggle('hidden', !chosen);
+    el.reportDecisionDone.textContent = chosen ? ('Đã ghi nhận: ' + txt(label) + '. Có thể đổi lựa chọn bất cứ lúc nào.') : '';
+  }
+
+  function onDecisionClick(e) {
+    var btn = e.target.closest ? e.target.closest('[data-decision]') : null;
+    if (!btn) return;
+    var key = btn.getAttribute('data-decision');
+    Array.prototype.forEach.call(el.reportDecisionBtns.querySelectorAll('button'), function (b) { b.disabled = true; });
+    callApi('recordDecision', { decision: key })
+      .then(function () {
+        state.session.report.decision = key;
+        renderDecisionButtons();
+      })
+      .catch(function (err) {
+        renderDecisionButtons();
+        alert(err.message || 'Chưa ghi nhận được lựa chọn, anh/chị vui lòng bấm lại.');
+      });
+  }
+
   function showOnly(viewId) {
-    ['viewLoading', 'viewError', 'viewWelcome', 'viewQuestion', 'viewBranch', 'viewReview', 'viewDone'].forEach(function (id) {
+    ['viewLoading', 'viewError', 'viewWelcome', 'viewQuestion', 'viewBranch', 'viewReview', 'viewDone', 'viewReport'].forEach(function (id) {
       el[id].classList.toggle('hidden', id !== viewId);
     });
   }

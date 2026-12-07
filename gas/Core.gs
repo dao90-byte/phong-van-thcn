@@ -14,7 +14,17 @@ var TABS = {
   RESPONSES: 'Responses',
   LIVE_NOTES: 'LiveNotes',
   STAGE_REVIEWS: 'StageReviews',
-  EVENT_LOG: 'EventLog'
+  EVENT_LOG: 'EventLog',
+  // v5 – COS Tự lái
+  PIPELINES: 'Pipelines',
+  GATE_POLICY: 'GatePolicy',
+  JOURNEY: 'Journey',
+  GATES: 'Gates',
+  JOBS: 'Jobs',
+  EVIDENCE: 'Evidence',
+  ARTIFACTS: 'Artifacts',
+  AI_RUNS: 'AiRuns',
+  AI_STEPS: 'AiSteps'
 };
 
 // Thứ tự & màu sắc 3 vùng tab khoa học trong Google Sheets
@@ -27,6 +37,15 @@ var TAB_ORDER = [
   TABS.RESPONSES,
   TABS.LIVE_NOTES,
   TABS.STAGE_REVIEWS,
+  TABS.PIPELINES,
+  TABS.GATE_POLICY,
+  TABS.JOURNEY,
+  TABS.GATES,
+  TABS.JOBS,
+  TABS.EVIDENCE,
+  TABS.ARTIFACTS,
+  TABS.AI_RUNS,
+  TABS.AI_STEPS,
   TABS.EVENT_LOG
 ];
 
@@ -39,6 +58,15 @@ var TAB_COLORS = {
   Responses: '#78716C',
   LiveNotes: '#78716C',
   StageReviews: '#78716C',
+  Pipelines: '#B45309',
+  GatePolicy: '#B45309',
+  Journey: '#78716C',
+  Gates: '#78716C',
+  Jobs: '#78716C',
+  Evidence: '#78716C',
+  Artifacts: '#78716C',
+  AiRuns: '#78716C',
+  AiSteps: '#78716C',
   EventLog: '#78716C'
 };
 
@@ -49,13 +77,13 @@ var SCHEMAS = {
     'min_words', 'check_vague'
   ],
   Templates: [
-    'template_id', 'default_branch', 'codes', 'description'
+    'template_id', 'default_branch', 'codes', 'description', 'stage_titles'
   ],
   Clients: [
     'client_id', 'token', 'name', 'field', 'template', 'include', 'exclude',
     'branch', 'stages_open', 'stages_locked', 'show_probes', 'intro',
     'deadline', 'status', 'consent_at', 'consent_version', 'created_at',
-    'salutation'
+    'salutation', 'email', 'phone', 'lead_id', 'project_id'
   ],
   Responses: [
     'client_id', 'round', 'stage', 'code', 'answer', 'answer_extra',
@@ -74,6 +102,42 @@ var SCHEMAS = {
   ],
   EventLog: [
     'timestamp', 'level', 'event', 'client_id', 'stage', 'detail'
+  ],
+  // ===== v5 – COS Tự lái =====
+  Pipelines: [
+    'pipeline_id', 'step_no', 'step_key', 'title', 'depends_on', 'model', 'effort',
+    'max_tokens', 'transport', 'output_kind', 'prompt', 'schema', 'active'
+  ],
+  GatePolicy: [
+    'gate', 'title', 'mode', 'auto_if', 'notify', 'undo_hours', 'note'
+  ],
+  Journey: [
+    'client_id', 'cos_stage', 'substate', 'autopilot', 'client_decision', 'due_at', 'updated_at', 'note'
+  ],
+  Gates: [
+    'gate_id', 'client_id', 'gate', 'decision', 'mode', 'decided_by', 'rationale',
+    'evidence_ids', 'artifact_id', 'decided_at', 'undo_until', 'status'
+  ],
+  Jobs: [
+    'job_id', 'client_id', 'type', 'payload', 'status', 'run_at', 'attempts',
+    'last_error', 'created_at', 'updated_at'
+  ],
+  Evidence: [
+    'evidence_id', 'client_id', 'claim', 'code', 'source', 'source_ref', 'confidence',
+    'missing', 'next_action', 'origin', 'run_id', 'status', 'captured_at'
+  ],
+  Artifacts: [
+    'artifact_id', 'client_id', 'type', 'title', 'version', 'status', 'content',
+    'data_json', 'run_id', 'created_at', 'updated_at', 'sent_at'
+  ],
+  AiRuns: [
+    'run_id', 'client_id', 'pipeline', 'status', 'requested_by', 'started_at',
+    'finished_at', 'input_tokens', 'output_tokens', 'cost_usd', 'error', 'qa_retries'
+  ],
+  AiSteps: [
+    'run_id', 'step_key', 'step_no', 'status', 'model', 'effort', 'transport', 'batch_id',
+    'output', 'error', 'attempts', 'input_tokens', 'output_tokens', 'cache_read_tokens',
+    'cost_usd', 'started_at', 'finished_at'
   ]
 };
 
@@ -81,12 +145,21 @@ var SCHEMAS = {
 var PLAIN_TEXT_COLUMNS = {
   Questions: ['code', 'group', 'branch', 'probes'],
   Templates: ['template_id', 'default_branch', 'codes'],
-  Clients: ['client_id', 'token', 'template', 'include', 'exclude', 'branch', 'stages_open', 'stages_locked', 'deadline', 'consent_at', 'consent_version', 'created_at', 'salutation'],
+  Clients: ['client_id', 'token', 'template', 'include', 'exclude', 'branch', 'stages_open', 'stages_locked', 'deadline', 'consent_at', 'consent_version', 'created_at', 'salutation', 'phone', 'lead_id', 'project_id'],
   Responses: ['client_id', 'round', 'code', 'flags', 'matched_vague', 'updated_at'],
   LiveNotes: ['client_id', 'round', 'code', 'tag', 'created_at'],
   StageReviews: ['client_id', 'round', 'submitted_at'],
   Config: ['key', 'value'],
-  EventLog: ['timestamp', 'level', 'event', 'client_id']
+  EventLog: ['timestamp', 'level', 'event', 'client_id'],
+  Pipelines: ['pipeline_id', 'step_key', 'depends_on', 'model', 'effort', 'transport', 'output_kind'],
+  GatePolicy: ['gate', 'mode', 'auto_if'],
+  Journey: ['client_id', 'substate', 'due_at', 'updated_at'],
+  Gates: ['gate_id', 'client_id', 'gate', 'evidence_ids', 'artifact_id', 'decided_at', 'undo_until'],
+  Jobs: ['job_id', 'client_id', 'type', 'payload', 'run_at', 'created_at', 'updated_at'],
+  Evidence: ['evidence_id', 'client_id', 'code', 'run_id', 'captured_at'],
+  Artifacts: ['artifact_id', 'client_id', 'type', 'run_id', 'created_at', 'updated_at', 'sent_at'],
+  AiRuns: ['run_id', 'client_id', 'started_at', 'finished_at'],
+  AiSteps: ['run_id', 'step_key', 'batch_id', 'started_at', 'finished_at']
 };
 
 var DEFAULT_ROUND = 'R1';
@@ -98,7 +171,8 @@ var CACHE_KEYS = {
 var PROP_KEYS = {
   WEB_APP_URL: 'THCN_CLIENT_APP_URL',
   BACKUP_FOLDER_ID: 'THCN_BACKUP_FOLDER_ID',
-  ADMIN_PIN_HASH: 'THCN_ADMIN_PIN_HASH'
+  ADMIN_PIN_HASH: 'THCN_ADMIN_PIN_HASH',
+  ANTHROPIC_API_KEY: 'THCN_ANTHROPIC_API_KEY'
 };
 
 var STAGE_TITLES = {
@@ -339,7 +413,8 @@ function getStaticBundle_() {
       template_id: id,
       default_branch: String(t.default_branch || '').trim().toUpperCase(),
       codes: parsePipeList_(t.codes),
-      description: String(t.description || '').trim()
+      description: String(t.description || '').trim(),
+      stage_titles: parsePipeList_(t.stage_titles)
     };
   });
 
@@ -590,7 +665,11 @@ function normalizeClient_(raw) {
     consent_at: String(raw.consent_at || '').trim(),
     consent_version: String(raw.consent_version || '').trim(),
     created_at: String(raw.created_at || '').trim(),
-    salutation: normalizeSalutation_(raw.salutation)
+    salutation: normalizeSalutation_(raw.salutation),
+    email: String(raw.email || '').trim(),
+    phone: String(raw.phone || '').trim(),
+    lead_id: String(raw.lead_id || '').trim(),
+    project_id: String(raw.project_id || '').trim()
   };
 }
 

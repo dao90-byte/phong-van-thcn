@@ -15,7 +15,11 @@ function onOpen() {
     .addItem('Kiểm tra / Nâng cấp cấu trúc Sheet', 'menuRunSetup')
     .addItem('Cài đặt URL trang khách (GitHub Pages)', 'menuSetClientAppUrl')
     .addItem('Làm mới bộ nhớ đệm (Clear Cache)', 'menuClearCache')
-    .addItem('Bật sao lưu tự động hàng ngày (02:00)', 'menuInstallBackup');
+    .addItem('Bật sao lưu tự động hàng ngày (02:00)', 'menuInstallBackup')
+    .addSeparator()
+    .addItem('🚀 Nâng cấp lên v5 (COS tự lái)', 'menuUpgradeV5')
+    .addItem('🤖 Bật động cơ tự lái (chạy mỗi phút)', 'menuInstallOrchestrator')
+    .addItem('🔑 Đặt khóa Claude API', 'menuSetAnthropicKey');
 
   ui.createMenu('⚙️ Tư vấn THCN')
     .addItem('🎛️ Mở Trung tâm Điều khiển', 'menuOpenCommandCenter')
@@ -184,4 +188,40 @@ function installDailyBackupTrigger() {
 
 function installWeeklyBackupTrigger() {
   return installDailyBackupTrigger();
+}
+
+// ==================== v5: COS tự lái ====================
+function menuUpgradeV5() {
+  var res = upgradeToV5_();
+  SpreadsheetApp.getUi().alert(
+    'Đã nâng cấp lên v5',
+    'Đã tạo các tab mới (Journey, Jobs, AiRuns, AiSteps, Evidence, Artifacts, Gates, Pipelines, GatePolicy) và giữ nguyên dữ liệu khách.\n' +
+    '- Câu hỏi V3.2 thêm mới: ' + res.setup.questionsAdded + '\n' +
+    '- Bước AI thêm mới: ' + (res.setup.pipelinesAdded || 0) + '\n' +
+    '- Hồ sơ khách được gắn hành trình: ' + res.journeyCreated + '\n\n' +
+    'Bước tiếp: bấm "Bật động cơ tự lái" và "Đặt khóa Claude API".',
+    SpreadsheetApp.getUi().ButtonSet.OK
+  );
+}
+
+function menuInstallOrchestrator() {
+  var res = installOrchestratorTrigger();
+  SpreadsheetApp.getActiveSpreadsheet().toast(res.message, 'Tư vấn THCN', 5);
+}
+
+function menuSetAnthropicKey() {
+  var ui = SpreadsheetApp.getUi();
+  var resp = ui.prompt(
+    'Đặt khóa Claude API',
+    'Dán khóa API (bắt đầu bằng sk-ant-) lấy từ console.anthropic.com → API Keys.\nKhóa chỉ lưu trong Script Properties của file này, không hiện trên Sheet.',
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (resp.getSelectedButton() !== ui.Button.OK) return;
+  var key = String(resp.getResponseText() || '').trim();
+  if (!/^sk-ant-/.test(key)) {
+    ui.alert('Khóa không đúng định dạng (phải bắt đầu bằng sk-ant-). Chưa lưu.');
+    return;
+  }
+  PropertiesService.getScriptProperties().setProperty(PROP_KEYS.ANTHROPIC_API_KEY, key);
+  ui.alert('Đã lưu khóa Claude API. AI sẽ dùng khóa này từ lượt chạy tiếp theo.');
 }

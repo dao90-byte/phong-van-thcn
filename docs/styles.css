@@ -1202,3 +1202,52 @@ button.review-item {
     display: none;
   }
 }
+
+/* ==================== v5: Báo cáo chẩn đoán trên cổng khách ==================== */
+.report-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.report-body {
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--ink);
+  margin: 12px 0 20px;
+}
+.report-body h2 { font-size: 20px; margin: 26px 0 8px; }
+.report-body h3 { font-size: 17px; margin: 20px 0 6px; }
+.report-body h4, .report-body h5 { font-size: 15.5px; margin: 16px 0 4px; }
+.report-body p { margin: 0 0 10px; }
+.report-body ul, .report-body ol { margin: 0 0 12px; padding-left: 22px; }
+.report-body li + li { margin-top: 4px; }
+.report-body hr { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+.report-body code { background: var(--surface-subtle); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+.md-table { overflow-x: auto; margin: 0 0 14px; }
+.md-table table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.md-table th, .md-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.md-table th { background: var(--surface-subtle); font-weight: 600; }
+.report-decision {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  margin-top: 8px;
+}
+.report-decision h3 { margin: 0 0 4px; font-size: 17px; }
+.decision-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.decision-btn { width: 100%; }
+.decision-done {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  background: var(--success-bg);
+  color: var(--success);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}

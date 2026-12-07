@@ -19,7 +19,16 @@ function setupWorkbook() {
     TABS.RESPONSES,
     TABS.LIVE_NOTES,
     TABS.STAGE_REVIEWS,
-    TABS.EVENT_LOG
+    TABS.EVENT_LOG,
+    TABS.PIPELINES,
+    TABS.GATE_POLICY,
+    TABS.JOURNEY,
+    TABS.GATES,
+    TABS.JOBS,
+    TABS.EVIDENCE,
+    TABS.ARTIFACTS,
+    TABS.AI_RUNS,
+    TABS.AI_STEPS
   ];
 
   dataTabs.forEach(function (tabName) {
@@ -31,6 +40,14 @@ function setupWorkbook() {
   var qAdded = seedMissingRows_(TABS.QUESTIONS, getSeedQuestions_(), 'code');
   var tAdded = seedMissingRows_(TABS.TEMPLATES, getSeedTemplates_(), 'template_id');
   var cAdded = seedMissingRows_(TABS.CONFIG, getSeedConfig_(), 'key');
+  // v5: bộ câu V3.2, template v32, cấu hình AI, pipeline AI, chính sách Gate
+  qAdded += seedMissingRows_(TABS.QUESTIONS, getSeedQuestionsV32_(), 'code');
+  tAdded += seedMissingRows_(TABS.TEMPLATES, getSeedTemplatesV5_(), 'template_id');
+  cAdded += seedMissingRows_(TABS.CONFIG, getSeedConfigV5_(), 'key');
+  var pAdded = seedMissingRowsBy_(TABS.PIPELINES, getSeedPipelinesV5_(), function (r) {
+    return String(r.pipeline_id || '').trim() + '/' + String(r.step_key || '').trim();
+  });
+  var gAdded = seedMissingRows_(TABS.GATE_POLICY, getSeedGatePolicyV5_(), 'gate');
 
   // Áp dụng Plain Text ('@') cho toàn bộ cột khóa ở các tab
   dataTabs.forEach(function (tabName) {
@@ -45,7 +62,8 @@ function setupWorkbook() {
   });
 
   // Cảnh báo sửa tay (warning-only) cho các tab dữ liệu thô
-  [TABS.RESPONSES, TABS.LIVE_NOTES, TABS.STAGE_REVIEWS, TABS.EVENT_LOG].forEach(function (tName) {
+  [TABS.RESPONSES, TABS.LIVE_NOTES, TABS.STAGE_REVIEWS, TABS.EVENT_LOG,
+   TABS.JOURNEY, TABS.GATES, TABS.JOBS, TABS.AI_RUNS, TABS.AI_STEPS].forEach(function (tName) {
     protectWarningOnly_(ss.getSheetByName(tName), 'THCN_GUARD_' + tName.toUpperCase());
   });
 
@@ -67,8 +85,28 @@ function setupWorkbook() {
     tabs: summary,
     questionsAdded: qAdded,
     templatesAdded: tAdded,
-    configAdded: cAdded
+    configAdded: cAdded,
+    pipelinesAdded: pAdded,
+    gatePolicyAdded: gAdded
   };
+}
+
+/** Như seedMissingRows_ nhưng khóa ghép (vd: pipeline_id + step_key). */
+function seedMissingRowsBy_(tabName, items, keyFn) {
+  var existingKeys = {};
+  readTabAsObjects_(tabName).forEach(function (row) {
+    var k = keyFn(row);
+    if (k) existingKeys[k] = true;
+  });
+  var added = 0;
+  items.forEach(function (item) {
+    var k = keyFn(item);
+    if (!k || existingKeys[k]) return;
+    appendRowByHeader_(tabName, item);
+    existingKeys[k] = true;
+    added++;
+  });
+  return added;
 }
 
 function ensureTabWithSchema_(ss, tabName, expectedHeaders) {

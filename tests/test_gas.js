@@ -11,6 +11,11 @@ load('gas/ClientApi.gs');
 load('gas/ExportEngine.gs');
 load('gas/CommandCenterApi.gs');
 load('gas/MenuAndBackup.gs');
+load('gas/SeedV5.gs');
+load('gas/Journey.gs');
+load('gas/Orchestrator.gs');
+load('gas/AiEngine.gs');
+load('gas/CommandCenterV5.gs');
 
 var passed = 0;
 var failed = 0;
@@ -37,9 +42,10 @@ function callPost(action, token, payload) {
 // ==================== TEST 1: Setup v3 (3 vùng màu tab, idempotent, 14 Config) ====================
 var env = resetGasMock();
 var setupRes1 = setupWorkbook();
-assert(setupRes1.questionsAdded === 39, 'setupWorkbook nạp đủ 39 câu MECE (26 GĐ1-2 + 13 GĐ3-4)');
-assert(setupRes1.templatesAdded === 3, 'setupWorkbook nạp đủ 3 templates');
-assert(setupRes1.configAdded === 14, 'setupWorkbook nạp đủ 14 mục Config (gồm notify_email_on_submit & 2 mẫu Zalo), nhận: ' + setupRes1.configAdded);
+var V32N = getSeedQuestionsV32_().length;
+assert(setupRes1.questionsAdded === 39 + V32N, 'setupWorkbook nạp đủ 39 câu MECE + ' + V32N + ' câu V3.2');
+assert(setupRes1.templatesAdded === 4, 'setupWorkbook nạp đủ 3 templates cũ + template v32');
+assert(setupRes1.configAdded === 14 + getSeedConfigV5_().length, 'setupWorkbook nạp đủ 14 mục Config cũ + Config v5, nhận: ' + setupRes1.configAdded);
 
 var setupRes2 = setupWorkbook();
 assert(setupRes2.questionsAdded === 0 && setupRes2.templatesAdded === 0 && setupRes2.configAdded === 0,
@@ -246,9 +252,9 @@ getStaticBundle_(); // làm nóng cache trước khi đo
 env.resetReadCounts();
 var snap = ccLoadSnapshot();
 var readsForSnapshot = env.getTotalReads();
-assert(readsForSnapshot <= 4,
-  'ccLoadSnapshot đọc tối đa 4 tab (1 lượt duy nhất/tab khi cache nóng), thực tế: ' + readsForSnapshot);
-assert(snap.clients.length === 3 && snap.questions.length === 39 &&
+assert(readsForSnapshot <= 9,
+  'ccLoadSnapshot đọc tối đa 4 tab lõi + 5 tab v5 (1 lượt/tab khi cache nóng), thực tế: ' + readsForSnapshot);
+assert(snap.clients.length === 3 && snap.questions.length === 39 + V32N &&
   snap.responsesByClient.C001.length === 2 && snap.notesByClient.C001.length === 3,
   'ccLoadSnapshot trả đủ clients, questions, responsesByClient, notesByClient');
 
@@ -338,7 +344,7 @@ assert(!wrongPinRes.ok && wrongPinRes.code === 'INVALID_PIN',
   'admin:* từ chối sai mã PIN (INVALID_PIN)');
 
 var okSnapRes = callAdminPost('ccLoadSnapshot', '246810');
-assert(okSnapRes.ok && okSnapRes.data && okSnapRes.data.clients.length === 3 && okSnapRes.data.questions.length === 39,
+assert(okSnapRes.ok && okSnapRes.data && okSnapRes.data.clients.length === 3 && okSnapRes.data.questions.length === 39 + V32N,
   'admin:ccLoadSnapshot trả đầy đủ snapshot khi đúng mã PIN');
 
 var okCreateWeb = callAdminPost('ccCreateClient', '246810', {

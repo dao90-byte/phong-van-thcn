@@ -245,6 +245,23 @@
         <button id="reopenReviewBtn" class="btn btn-secondary" type="button">Xem lại câu trả lời của anh/chị</button>
       </div>
     </section>
+
+    <!-- Màn hình 5: Báo cáo chẩn đoán (hiện khi chuyên gia đã duyệt gửi) -->
+    <section id="viewReport" class="card hidden">
+      <div class="report-kicker">Báo cáo chẩn đoán thương hiệu cá nhân</div>
+      <h1 id="reportTitle" class="h2"></h1>
+      <p id="reportMeta" class="muted small"></p>
+      <article id="reportBody" class="report-body"></article>
+      <div class="report-decision">
+        <h3>Anh/chị muốn đi tiếp thế nào?</h3>
+        <p class="muted small">Chọn một hướng, chuyên gia sẽ liên hệ theo đúng lựa chọn của anh/chị.</p>
+        <div id="reportDecisionBtns" class="decision-grid"></div>
+        <p id="reportDecisionDone" class="decision-done hidden"></p>
+      </div>
+      <div class="done-actions">
+        <button id="reportToAnswersBtn" class="btn btn-secondary" type="button">Xem lại câu trả lời của anh/chị</button>
+      </div>
+    </section>
   </main>
 
   <!-- Drawer mục lục câu hỏi (nhảy cóc bất kỳ câu nào) -->
