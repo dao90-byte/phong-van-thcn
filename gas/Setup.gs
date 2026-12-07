@@ -28,7 +28,8 @@ function setupWorkbook() {
     TABS.EVIDENCE,
     TABS.ARTIFACTS,
     TABS.AI_RUNS,
-    TABS.AI_STEPS
+    TABS.AI_STEPS,
+    TABS.LEADS
   ];
 
   dataTabs.forEach(function (tabName) {
@@ -64,7 +65,7 @@ function setupWorkbook() {
 
   // Cảnh báo sửa tay (warning-only) cho các tab dữ liệu thô
   [TABS.RESPONSES, TABS.LIVE_NOTES, TABS.STAGE_REVIEWS, TABS.EVENT_LOG,
-   TABS.JOURNEY, TABS.GATES, TABS.JOBS, TABS.AI_RUNS, TABS.AI_STEPS].forEach(function (tName) {
+   TABS.JOURNEY, TABS.GATES, TABS.JOBS, TABS.AI_RUNS, TABS.AI_STEPS, TABS.LEADS].forEach(function (tName) {
     protectWarningOnly_(ss.getSheetByName(tName), 'THCN_GUARD_' + tName.toUpperCase());
   });
 

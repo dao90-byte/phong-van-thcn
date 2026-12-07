@@ -349,7 +349,7 @@ Google Sheets tối đa 10 triệu ô. Một khách trọn hành trình ước k
 |---|---|---|
 | **0. Nền** | Bảng ánh xạ 39 câu cũ ↔ 37 câu V3.2; tab mới; `People`/`Journey`/`Jobs`/`Gates`; Orchestrator chạy mỗi phút; lệnh nâng cấp; test máy trạng thái | Sandbox: tạo khách → đi hết Stage 3 bằng tay → EventLog đúng |
 | **1. Stage 3 tự lái** *(giá trị lớn nhất)* | Ngân hàng câu V3.2 trên cổng; Live Copilot; 9 mã + Evidence Log; kỹ năng AI 3–11; Báo cáo 8 phần (Docs/PDF); màn **Hôm nay** + Hồ sơ mới; G2 | Một khách thật: từ Pre-work tới báo cáo gửi khách, anh/chị chỉ bấm ≤5 lần; đo chi phí AI thực tế |
-| **2. Cửa vào (Stage 1–2)** | `/dang-ky`, mã nguồn, gộp trùng, chấm Qualification, đặt lịch, VietQR + SePay, G1, tạo Client_ID | Lead từ Facebook tới đã trả phí, đặt lịch, không thao tác tay |
+| **2. Cửa vào (Stage 1–2)** ✅ *(đã xây)* | `/dang-ky`, mã nguồn, gộp trùng, chấm Qualification, đặt lịch, VietQR + SePay, G1, tạo Client_ID | Lead từ Facebook tới đã trả phí, đặt lịch, không thao tác tay |
 | **3. Bán (Stage 4–5)** | Kỹ năng 12–15, Blueprint, công cụ tính giá, Báo giá/SOW/Hợp đồng, ký trên cổng, mốc thanh toán, G3/G4, Project_ID | Từ báo cáo chẩn đoán tới hợp đồng đã ký trong 1 ngày |
 | **4. Làm & giữ (Stage 6–9)** | Onboarding, work item, nghiệm thu trên cổng, CR, Review, check-in 30/60/90, testimonial | Một dự án chạy trọn vòng trên sandbox |
 | **5. Đóng gói** | Trình cài đặt 5 bước, Sheet mẫu, hướng dẫn video, chế độ "Tự lái hoàn toàn", Zalo OA (tùy chọn) | Một chuyên gia khác tự cài và chạy khách đầu tiên trong 1 buổi |
@@ -357,6 +357,16 @@ Google Sheets tối đa 10 triệu ô. Một khách trọn hành trình ước k
 Mỗi phase phát hành qua `release.sh` (test → kiểm danh xưng → nhánh `gas` → cập nhật **bản triển khai hiện tại**).
 
 ---
+
+### 13.1. Ghi chú Phase 2 (đã xây)
+- **Tab `Leads`** (không tách `People`): một dòng mỗi lead, mã `L-YYMM-NNNN`, `token` riêng cho trang trạng thái `dang-ky.html#l=<token>`; lead thành khách thì `Clients.lead_id` trỏ ngược lại.
+- **API công khai** `lead:config|submit|status|answerMore|claimPaid|markBooked` (không cần token khách); bẫy bot bằng ô ẩn, giới hạn 12 lượt gửi/phút.
+- **Gộp trùng** theo SĐT (chuẩn hoá `+84→0`) hoặc email: không tạo lead mới, gộp câu trả lời vào lead cũ, mở lại thẩm định nếu lead đang Nuôi dưỡng/Không phù hợp. Chỉ trả lại link hồ sơ cũ khi khớp **cả** SĐT và email.
+- **AI thẩm định** gọi trực tiếp (pipeline `LEAD_QUALIFY`, Sonnet 5.5, schema `qualify`), điểm kẹp 0–2 × 4 tiêu chí; không có khóa/chạm trần ngân sách thì chuyển chuyên gia, không chặn lead.
+- **G1** ghi vào tab `Gates` (`client_id` = mã lead). AI tự quyết có hạn hoàn tác `lead_auto_delay_min`; khách chỉ thấy kết quả sau hạn đó.
+- **Thanh toán**: VietQR ảnh tĩnh `img.vietqr.io` (không cần API key); nội dung `THCN<mã lead>`. SePay webhook `?sepay=<bí mật>` chống ghi trùng theo mã giao dịch; thiếu tiền thì chỉ báo chuyên gia.
+- **Tạo khách**: `ccCreateClient` (template mặc định `v32`) → hành trình `S3-PREWORK`, email link phần Chuẩn bị gửi ngay.
+- **Đặt lịch**: dùng link ngoài (`booking_url`); khách bấm "Chọn lịch" được ghi `booked_at`. Đồng bộ lịch hai chiều để Phase 5.
 
 ## 14. Giới hạn và rủi ro
 | Rủi ro | Ảnh hưởng | Cách xử lý |

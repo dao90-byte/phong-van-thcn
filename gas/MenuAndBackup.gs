@@ -19,7 +19,8 @@ function onOpen() {
     .addSeparator()
     .addItem('🚀 Nâng cấp lên v5 (COS tự lái)', 'menuUpgradeV5')
     .addItem('🤖 Bật động cơ tự lái (chạy mỗi phút)', 'menuInstallOrchestrator')
-    .addItem('🔑 Đặt khóa Claude API', 'menuSetAnthropicKey');
+    .addItem('🔑 Đặt khóa Claude API', 'menuSetAnthropicKey')
+    .addItem('💳 Bật webhook SePay (tự xác nhận tiền)', 'menuSetupSepay');
 
   ui.createMenu('⚙️ Tư vấn THCN')
     .addItem('🎛️ Mở Trung tâm Điều khiển', 'menuOpenCommandCenter')
@@ -195,11 +196,12 @@ function menuUpgradeV5() {
   var res = upgradeToV5_();
   SpreadsheetApp.getUi().alert(
     'Đã nâng cấp lên v5',
-    'Đã tạo các tab mới (Journey, Jobs, AiRuns, AiSteps, Evidence, Artifacts, Gates, Pipelines, GatePolicy) và giữ nguyên dữ liệu khách.\n' +
+    'Đã tạo các tab mới (Journey, Jobs, AiRuns, AiSteps, Evidence, Artifacts, Gates, Pipelines, GatePolicy, Leads) và giữ nguyên dữ liệu khách.\n' +
     '- Câu hỏi V3.2 thêm mới: ' + res.setup.questionsAdded + '\n' +
     '- Bước AI thêm mới: ' + (res.setup.pipelinesAdded || 0) + '\n' +
     '- Hồ sơ khách được gắn hành trình: ' + res.journeyCreated + '\n\n' +
-    'Bước tiếp: bấm "Bật động cơ tự lái" và "Đặt khóa Claude API".',
+    'Bước tiếp: bấm "Bật động cơ tự lái" và "Đặt khóa Claude API".\n' +
+    'Cửa vào (form đăng ký): điền bank_bin, bank_account, bank_account_name, booking_url ở tab Config để khách thấy mã QR và link đặt lịch.',
     SpreadsheetApp.getUi().ButtonSet.OK
   );
 }
@@ -224,4 +226,18 @@ function menuSetAnthropicKey() {
   }
   PropertiesService.getScriptProperties().setProperty(PROP_KEYS.ANTHROPIC_API_KEY, key);
   ui.alert('Đã lưu khóa Claude API. AI sẽ dùng khóa này từ lượt chạy tiếp theo.');
+}
+
+function menuSetupSepay() {
+  var ui = SpreadsheetApp.getUi();
+  var has = Boolean(PropertiesService.getScriptProperties().getProperty('THCN_SEPAY_SECRET'));
+  if (has) {
+    var r = ui.alert('Webhook SePay', 'Đã có bí mật webhook. Tạo bí mật mới? (URL cũ trên SePay sẽ ngừng hoạt động)', ui.ButtonSet.YES_NO);
+    if (r !== ui.Button.YES) return;
+  }
+  var res = setupSepaySecret_();
+  ui.alert('Webhook SePay',
+    'Dán URL sau vào SePay → Tích hợp Webhooks → Thêm webhook (sự kiện: Có tiền vào, kiểu chứng thực: Không):\n\n' + res.webhook_url +
+    '\n\nKhi khách chuyển khoản đúng nội dung THCN<mã lead> và đủ số tiền, hệ thống tự tạo hồ sơ khách và gửi link phần Chuẩn bị.',
+    ui.ButtonSet.OK);
 }

@@ -338,13 +338,26 @@ function getSeedConfigV5_() {
     { key: 'notify_email_on_ai_done', value: 'TRUE', note: 'Gửi email cho chuyên gia khi AI chạy xong báo cáo' },
     { key: 'client_email_report', value: 'TRUE', note: 'Gửi email cho khách (nếu có địa chỉ) khi báo cáo chẩn đoán được duyệt' },
     { key: 'auto_export_doc', value: 'TRUE', note: 'TRUE = khi duyệt G2 tự xuất báo cáo ra Google Docs + PDF (thư mục THCN_AI_Data, chỉ chuyên gia thấy)' },
-    { key: 'client_email_attach_pdf', value: 'TRUE', note: 'TRUE = email báo cáo gửi khách có đính kèm bản PDF' }
+    { key: 'client_email_attach_pdf', value: 'TRUE', note: 'TRUE = email báo cáo gửi khách có đính kèm bản PDF' },
+    // Phase 2 – Cửa vào (form đăng ký, thẩm định, thu phí chẩn đoán)
+    { key: 'brand_name', value: 'Đào Thuận', note: 'Tên thương hiệu hiện trên form đăng ký và email gửi khách' },
+    { key: 'lead_form_open', value: 'TRUE', note: 'FALSE = tạm đóng form đăng ký (dang-ky.html)' },
+    { key: 'price_diagnosis', value: '2900000', note: 'Phí Expert Diagnostic (VNĐ, đã gồm VAT) – hiện trên form và mã QR' },
+    { key: 'price_architecture', value: '29800000', note: 'Phí Expert System Architecture (VNĐ, đã gồm VAT) – chỉ hiển thị' },
+    { key: 'bank_bin', value: '', note: 'Mã ngân hàng VietQR (VD: 970436 = Vietcombank, 970422 = MB, 970407 = Techcombank). Để trống = không hiện QR' },
+    { key: 'bank_account', value: '', note: 'Số tài khoản nhận phí chẩn đoán' },
+    { key: 'bank_account_name', value: '', note: 'Tên chủ tài khoản (không dấu, viết hoa)' },
+    { key: 'booking_url', value: '', note: 'Link đặt lịch (Google Calendar Appointment Schedule) gửi khách sau khi được duyệt' },
+    { key: 'lead_email_enabled', value: 'TRUE', note: 'Gửi email tự động cho người đăng ký (cảm ơn, kết quả thẩm định, hướng dẫn thanh toán)' },
+    { key: 'lead_auto_delay_min', value: '10', note: 'Khi AI tự quyết G1: chờ bao nhiêu phút trước khi gửi email cho khách (để kịp hoàn tác)' },
+    { key: 'lead_pending_days', value: '7', note: 'Chờ khách bổ sung thông tin tối đa bao nhiêu ngày, quá hạn → Nurture' },
+    { key: 'lead_nurture_days', value: '30', note: 'Nurture: hẹn đánh giá lại sau bao nhiêu ngày' }
   ];
 }
 
 function getSeedGatePolicyV5_() {
   return [
-    { gate: 'G1', title: 'Thẩm định khách (Qualification)', mode: 'ONE_TAP', auto_if: 'score>=6', notify: 'TRUE', undo_hours: '24', note: 'Phase 2' },
+    { gate: 'G1', title: 'Thẩm định khách (Qualification)', mode: 'AUTO', auto_if: 'score>=6|score<=3 & confidence=HIGH', notify: 'TRUE', undo_hours: '24', note: 'AUTO: AI tự quyết khi điểm ≥6 (Qualified) hoặc ≤3 và tự tin cao; 4–5 điểm hoặc AI chưa chắc → anh/chị bấm 1 chạm. ONE_TAP = luôn chờ anh/chị' },
     { gate: 'G2', title: 'Duyệt & gửi báo cáo chẩn đoán', mode: 'ONE_TAP', auto_if: 'qa_pass', notify: 'TRUE', undo_hours: '24', note: 'AUTO = AI tự gửi báo cáo khi bước kiểm tra chất lượng đạt' },
     { gate: 'G3', title: 'Duyệt thiết kế giải pháp', mode: 'ONE_TAP', auto_if: '', notify: 'TRUE', undo_hours: '24', note: 'Phase 3' },
     { gate: 'G4', title: 'Báo giá & hợp đồng', mode: 'ONE_TAP', auto_if: '', notify: 'TRUE', undo_hours: '0', note: 'Phase 3 – cần khách ký + tiền về' },
@@ -458,6 +471,20 @@ function getV5StepSchemas_() {
       deep_dive: v5Arr_(v5Obj_({ topic: v5Str_(), why: v5Str_(), probe: v5Str_() })),
       evidence_gaps: v5Arr_(v5Str_())
     }),
+    qualify: v5Obj_({
+      summary: v5Str_(),
+      main_need: v5Str_(),
+      scores: v5Obj_({
+        problem_fit: v5Obj_({ score: { type: 'integer' }, reason: v5Str_() }),
+        significance: v5Obj_({ score: { type: 'integer' }, reason: v5Str_() }),
+        readiness: v5Obj_({ score: { type: 'integer' }, reason: v5Str_() }),
+        feasibility: v5Obj_({ score: { type: 'integer' }, reason: v5Str_() })
+      }),
+      suggested_outcome: v5Enum_(['QUALIFIED', 'NURTURE', 'DISQUALIFIED', 'PENDING_INFO']),
+      confidence: v5Enum_(['HIGH', 'MEDIUM', 'LOW']),
+      missing_questions: v5Arr_(v5Str_()),
+      contradictions: v5Arr_(v5Str_())
+    }),
     evidence: v5Obj_({
       items: v5Arr_(v5Obj_({
         claim: v5Str_(),
@@ -556,6 +583,21 @@ function getSeedPipelinesV5_() {
       'Nếu có danh sách lỗi QA từ lần trước, sửa hết các lỗi đó.'),
     row('S3_DIAGNOSIS', 6, 'qa', 'Kiểm tra chất lượng báo cáo', 'report|evidence', 'medium', 8000, 'batch', 'qa',
       'Kiểm tra Báo cáo chẩn đoán so với Evidence Log và dữ liệu gốc. Tìm: số liệu/thành tích/lời chứng thực không có trong dữ liệu (bịa), suy luận trình bày như sự thật, mã bằng chứng sai, thiếu phần trong 8 phần, lời hứa quá mức, xưng hô sai, nội dung vượt vùng cấm riêng tư của khách. severity high = phải sửa trước khi gửi khách. pass = true khi không còn lỗi high.'),
+    (function () {
+      var r = row('LEAD_QUALIFY', 1, 'qualify', 'Thẩm định lead (4 tiêu chí × 0–2)', '', 'medium', 6000, 'direct', 'lead',
+        'Đọc form đăng ký của một người quan tâm dịch vụ (Stage 1–2 COS). Chấm 4 tiêu chí, mỗi tiêu chí 0–2 kèm căn cứ trích từ câu trả lời:\n' +
+        '- problem_fit: vấn đề có nằm trong phạm vi xây dựng thương hiệu cá nhân / hệ thống kinh doanh chuyên gia? (0 ngoài phạm vi · 1 liên quan nhưng chưa rõ · 2 rõ và phù hợp)\n' +
+        '- significance: vấn đề có ảnh hưởng đáng kể và người này nhận thức hệ quả? (0 nhỏ · 1 có nhưng chưa rõ mức độ · 2 đáng kể)\n' +
+        '- readiness: có mục tiêu rõ và sẵn sàng bắt đầu? (0 chưa có ý định · 1 quan tâm nhưng thời điểm chưa rõ · 2 rõ và sẵn sàng)\n' +
+        '- feasibility: có quyền quyết định, nguồn lực, điều kiện hợp tác? (0 thiếu điều kiện thiết yếu · 1 có một phần · 2 phù hợp)\n' +
+        'Nguyên tắc Expert First: không hạ điểm chỉ vì người này không phải chuyên gia/coach/consultant. Không suy đoán điều không có trong dữ liệu; thiếu dữ liệu thì chấm thấp và ghi rõ.\n' +
+        'summary: đúng 3 dòng trung tính về người này và nhu cầu. main_need: một câu.\n' +
+        'suggested_outcome: QUALIFIED (tổng 6–8, không có khoảng trống nghiêm trọng) · NURTURE (có tiềm năng nhưng chưa đúng thời điểm) · DISQUALIFIED (nhu cầu ngoài phạm vi) · PENDING_INFO (thiếu dữ liệu trọng yếu nên chưa thể kết luận).\n' +
+        'confidence: HIGH chỉ khi dữ liệu đủ rõ để người khác chấm ra cùng kết quả.\n' +
+        'missing_questions: 1–3 câu hỏi mở, lịch sự (xưng anh/chị) để hỏi thêm nếu cần; để trống nếu đủ dữ liệu. contradictions: chỗ mâu thuẫn nếu có.');
+      r.model = 'claude-sonnet-5-5';
+      return r;
+    })(),
     row('LIVE_TAG', 1, 'tag', 'Gắn mã ghi chú buổi gặp', '', 'low', 4000, 'direct', 'tag',
       'Gắn mã V3.2 cho từng ghi chú được đánh số (note_index). needs_pinning = true khi ghi chú là nhận định chung chung cần Evidence Pinning; khi đó pinning_question là câu hỏi tiếp theo nên hỏi ngay (mở, không dẫn dắt).')
   ];

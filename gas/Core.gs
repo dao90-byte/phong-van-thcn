@@ -24,7 +24,9 @@ var TABS = {
   EVIDENCE: 'Evidence',
   ARTIFACTS: 'Artifacts',
   AI_RUNS: 'AiRuns',
-  AI_STEPS: 'AiSteps'
+  AI_STEPS: 'AiSteps',
+  // v5 Phase 2 – Cửa vào (Stage 1–2)
+  LEADS: 'Leads'
 };
 
 // Thứ tự & màu sắc 3 vùng tab khoa học trong Google Sheets
@@ -37,6 +39,7 @@ var TAB_ORDER = [
   TABS.RESPONSES,
   TABS.LIVE_NOTES,
   TABS.STAGE_REVIEWS,
+  TABS.LEADS,
   TABS.PIPELINES,
   TABS.GATE_POLICY,
   TABS.JOURNEY,
@@ -67,6 +70,7 @@ var TAB_COLORS = {
   Artifacts: '#78716C',
   AiRuns: '#78716C',
   AiSteps: '#78716C',
+  Leads: '#0F5257',
   EventLog: '#78716C'
 };
 
@@ -134,6 +138,13 @@ var SCHEMAS = {
     'run_id', 'client_id', 'pipeline', 'status', 'requested_by', 'started_at',
     'finished_at', 'input_tokens', 'output_tokens', 'cost_usd', 'error', 'qa_retries'
   ],
+  Leads: [
+    'lead_id', 'token', 'created_at', 'updated_at', 'name', 'salutation', 'phone', 'email', 'field',
+    'source', 'source_note', 'service', 'answers_json', 'status', 'score_json', 'score_total',
+    'ai_outcome', 'ai_confidence', 'ai_summary', 'missing_json', 'extra_answers', 'decided_outcome',
+    'decided_by', 'decided_at', 'undo_until', 'review_at', 'booked_at', 'pay_claimed_at', 'paid_at',
+    'paid_amount', 'payment_ref', 'client_id', 'dup_of', 'history'
+  ],
   AiSteps: [
     'run_id', 'step_key', 'step_no', 'status', 'model', 'effort', 'transport', 'batch_id',
     'output', 'error', 'attempts', 'input_tokens', 'output_tokens', 'cache_read_tokens',
@@ -159,7 +170,9 @@ var PLAIN_TEXT_COLUMNS = {
   Evidence: ['evidence_id', 'client_id', 'code', 'run_id', 'captured_at'],
   Artifacts: ['artifact_id', 'client_id', 'type', 'run_id', 'created_at', 'updated_at', 'sent_at'],
   AiRuns: ['run_id', 'client_id', 'started_at', 'finished_at'],
-  AiSteps: ['run_id', 'step_key', 'batch_id', 'started_at', 'finished_at']
+  AiSteps: ['run_id', 'step_key', 'batch_id', 'started_at', 'finished_at'],
+  Leads: ['lead_id', 'token', 'created_at', 'updated_at', 'phone', 'source', 'status', 'decided_at', 'undo_until',
+    'review_at', 'booked_at', 'pay_claimed_at', 'paid_at', 'payment_ref', 'client_id', 'dup_of']
 };
 
 var DEFAULT_ROUND = 'R1';

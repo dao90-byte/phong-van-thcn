@@ -4,7 +4,7 @@ set -euo pipefail
 # 1 lệnh phát hành duy nhất cho dự án v3:
 # 1) Chạy toàn bộ unit test (Backend GAS + Logic trình duyệt) & kiểm tra cú pháp JS
 # 2) Kiểm tra không sót danh xưng 'bạn' trong docs/ và gas/
-# 3) Đồng bộ đúng 14 file phẳng từ gas/ sang nhánh 'gas' cho Google Apps Script GitHub Assistant
+# 3) Đồng bộ đúng 15 file phẳng từ gas/ sang nhánh 'gas' cho Google Apps Script GitHub Assistant
 # 4) Nếu truyền cờ --push thì đẩy cả 'main' và 'gas' lên GitHub
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -32,8 +32,9 @@ PY
 echo "=== 1. Chạy kiểm thử tự động (GAS v3 + Client Logic) ==="
 "$JSC" tests/test_gas.js
 "$JSC" tests/test_v5.js
+"$JSC" tests/test_intake.js
 "$JSC" tests/test_client_logic.js
-"$JSC" -e "checkSyntax('docs/config.js'); checkSyntax('docs/logic.js'); checkSyntax('docs/app.js'); print('✅ Syntax client JS OK');"
+"$JSC" -e "checkSyntax('docs/config.js'); checkSyntax('docs/logic.js'); checkSyntax('docs/app.js'); checkSyntax('docs/dang-ky.js'); print('✅ Syntax client JS OK');"
 
 echo "=== 2. Kiểm tra danh xưng anh/chị ==="
 if grep -rn -i "bạn" docs/ gas/ >/dev/null 2>&1; then
@@ -49,7 +50,7 @@ if [[ "$CURRENT_BRANCH" != "main" ]]; then
   exit 1
 fi
 
-echo "=== 3. Đồng bộ đúng 14 file phẳng sang nhánh 'gas' ==="
+echo "=== 3. Đồng bộ đúng 15 file phẳng sang nhánh 'gas' ==="
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 cp gas/appsscript.json gas/*.gs gas/*.html "$TMP_DIR/"
@@ -64,13 +65,13 @@ fi
 
 cp "$TMP_DIR"/* .
 git add appsscript.json Core.gs SeedData.gs Setup.gs ClientApi.gs ExportEngine.gs CommandCenterApi.gs MenuAndBackup.gs CommandCenter.html \
-  SeedV5.gs Journey.gs Orchestrator.gs AiEngine.gs CommandCenterV5.gs
+  SeedV5.gs Journey.gs Orchestrator.gs AiEngine.gs CommandCenterV5.gs Intake.gs
 
 if git diff --cached --quiet; then
   echo "ℹ️ Nhánh 'gas' đã mới nhất."
 else
-  git commit -m "Sync v5 flat Apps Script bundle (14 files)"
-  echo "✅ Đã đồng bộ nhánh 'gas' (14 file phẳng ở thư mục gốc)."
+  git commit -m "Sync v5 flat Apps Script bundle (15 files)"
+  echo "✅ Đã đồng bộ nhánh 'gas' (15 file phẳng ở thư mục gốc)."
 fi
 
 git checkout main >/dev/null

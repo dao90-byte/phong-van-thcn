@@ -88,6 +88,21 @@
     },
     admin: function (fn, payload) {
       return JSON.parse(handle(JSON.stringify({ action: 'admin:' + fn, admin_pin: '1234', payload: payload || {} })));
+    },
+    /** Chạy một hàm GAS bất kỳ trên DB giả rồi lưu lại, VD: run(function(){ upsertRowByHeader_(...); }) */
+    run: function (fn) {
+      restoreDb();
+      var out = fn(env);
+      window.clearStaticCache_();
+      snapshotDb();
+      return out;
+    },
+    /** Giả lập webhook có query string (VD SePay): webhook({ sepay: '...' }, { id: 1, transferAmount: 2900000, content: '...' }) */
+    webhook: function (params, body) {
+      restoreDb();
+      var out = window.doPost({ parameter: params || {}, postData: { contents: JSON.stringify(body || {}) } });
+      snapshotDb();
+      return JSON.parse(out.getContent());
     }
   };
 })();

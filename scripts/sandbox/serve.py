@@ -19,7 +19,7 @@ PORT = int(os.environ.get("PORT", sys.argv[1] if len(sys.argv) > 1 else 8765))
 
 GAS_FILES = ["Core.gs", "SeedData.gs", "Setup.gs", "ClientApi.gs",
              "ExportEngine.gs", "CommandCenterApi.gs", "MenuAndBackup.gs",
-             "SeedV5.gs", "Journey.gs", "Orchestrator.gs", "AiEngine.gs", "CommandCenterV5.gs"]
+             "SeedV5.gs", "Journey.gs", "Orchestrator.gs", "AiEngine.gs", "CommandCenterV5.gs", "Intake.gs"]
 
 SANDBOX_CONFIG = """
 window.APP_CONFIG = {

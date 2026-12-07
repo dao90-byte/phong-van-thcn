@@ -589,6 +589,32 @@
     .board-card .bc-name { font-weight:600; font-size:12.5px; }
     .board-card .bc-sub { font-size:11px; color:var(--muted); }
     .section-h { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:18px 0 8px; }
+    /* v5 Phase 2: Khách tiềm năng (Cửa vào) */
+    .lead-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+    .lead-tools select, .lead-form input, .lead-form select, .lead-form textarea { font:inherit; font-size:12.5px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--ink); }
+    .lead-filter { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+    .lead-filter button { font:inherit; font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--ink2); cursor:pointer; }
+    .lead-filter button.on { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); font-weight:600; }
+    .lead-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; margin-bottom:8px; }
+    .lead-card.open { border-color:var(--accent); }
+    .lead-head { display:flex; align-items:center; gap:10px; width:100%; padding:10px 12px; background:none; border:0; font:inherit; text-align:left; cursor:pointer; color:var(--ink); }
+    .lead-head .ln { flex:1; min-width:0; }
+    .lead-head .ln b { font-size:13.5px; }
+    .lead-head .ls { font-size:11.5px; color:var(--muted); }
+    .lead-score { font-weight:700; font-size:12px; padding:2px 8px; border-radius:6px; background:var(--subtle); color:var(--ink2); white-space:nowrap; }
+    .lead-score.hi { background:var(--green-bg); color:var(--green); }
+    .lead-score.lo { background:#fef2f2; color:var(--red); }
+    .lead-body { padding:0 12px 12px; border-top:1px solid var(--border); font-size:12.5px; }
+    .lead-body h5 { margin:12px 0 4px; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+    .lead-qa { margin:0 0 6px; }
+    .lead-qa .q { color:var(--muted); }
+    .lead-qa .a { white-space:pre-wrap; }
+    .lead-scores { width:100%; border-collapse:collapse; }
+    .lead-scores td { padding:4px 6px; border-bottom:1px solid var(--border); vertical-align:top; }
+    .lead-scores td:nth-child(2) { font-weight:700; white-space:nowrap; }
+    .lead-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+    .lead-form { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:8px; padding:12px; background:var(--subtle); border:1px solid var(--border); border-radius:10px; margin-bottom:10px; }
+    .lead-form textarea { grid-column:1 / -1; min-height:60px; }
     .ci-journey { font-size:11px; color:var(--accent); font-weight:600; margin-top:2px; }
     .journey-strip { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
     .journey-stage { font-weight:700; font-size:14px; }
@@ -1974,11 +2000,20 @@
         return '<option value="' + esc(t.template_id) + '"' + (id === 'v32' ? ' selected' : '') + '>' + esc(t.template_id) + ' – ' + esc(t.description) + '</option>';
       }).join('');
 
+      var leadLink = captureLeadDeepLink();
       renderTodayButton();
       if (!S.summaries.length) {
         S.selectedClientId = '';
         renderClientList();
         document.getElementById('workspaceWrap').classList.add('hidden');
+        // v5: chưa có khách nhưng đã có Cửa vào → vẫn mở màn Hôm nay (lead đổ về đây)
+        if (v5().enabled && v5().leads && v5().leads.enabled) {
+          S.view = 'today';
+          document.getElementById('emptyState').classList.add('hidden');
+          document.getElementById('todayWrap').classList.remove('hidden');
+          renderTodayView();
+          return;
+        }
         document.getElementById('emptyState').classList.remove('hidden');
         return;
       }
@@ -1996,7 +2031,7 @@
       applyDeepLink(false); // chỉ tác động khi URL có #c=… và khách đã có trong dữ liệu
 
       // v5: mở app là vào màn "Hôm nay" (trừ khi mở từ link hồ sơ cụ thể)
-      if (!keepSelection && v5().enabled && !hadDeepLink) S.view = 'today';
+      if ((!keepSelection || leadLink) && v5().enabled && !hadDeepLink) S.view = 'today';
       if (hadDeepLink) S.view = 'workspace';
       renderClientList();
       renderWorkspace();
@@ -3269,10 +3304,11 @@
       var pct = v.budget ? Math.round((v.month_cost / v.budget) * 100) : 0;
       chips.push('<span class="v5chip ' + (pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : '') + '">Chi phí AI tháng: $' + (v.month_cost || 0).toFixed(2) + (v.budget ? (' / $' + v.budget) : '') + '</span>');
       chips.push('<span class="v5chip">G2: ' + (v.g2_mode === 'AUTO' ? 'AI tự gửi khi đạt QA' : 'duyệt 1 chạm') + '</span>');
+      if (v.leads && v.leads.enabled) chips.push('<span class="v5chip">G1: ' + (v.g1_mode === 'AUTO' ? 'AI tự thẩm định lead rõ ràng' : 'thẩm định 1 chạm') + '</span>');
 
       var tasks = (v.today && v.today.tasks) || [];
       var running = (v.today && v.today.running) || [];
-      var actionLabel = { review_report: 'Đọc & duyệt', open_ai: 'Mở', open_session: 'Mở hồ sơ', nudge: 'Copy tin nhắc', retry_job: 'Thử lại' };
+      var actionLabel = { review_report: 'Đọc & duyệt', open_ai: 'Mở', open_session: 'Mở hồ sơ', nudge: 'Copy tin nhắc', retry_job: 'Thử lại', open_lead: 'Xem lead' };
       var html = '<div class="today-head"><div><h1 class="today-title">Hôm nay</h1>' +
         '<div class="today-sub">' + (tasks.length ? ('Có ' + tasks.length + ' việc cần anh/chị. Phần còn lại hệ thống tự chạy.') : 'Không có việc nào cần anh/chị lúc này.') + '</div></div>' +
         '<div class="engine-chips">' + chips.join('') +
@@ -3296,6 +3332,8 @@
         }).join('');
       }
 
+      html += renderLeadsSection(v);
+
       var byCol = V5_BOARD.map(function () { return []; });
       S.summaries.forEach(function (c) {
         if (c.badge === 'archived') return;
@@ -3313,6 +3351,7 @@
       }).join('') + '</div>';
 
       wrap.innerHTML = html;
+      bindLeadsSection(wrap, v);
       document.getElementById('tickNowBtn').addEventListener('click', function () {
         var b = this;
         v5Call('ccRunTickNow', null, function (st) {
@@ -3328,8 +3367,231 @@
       });
     }
 
+
+    // ---------- v5 Phase 2: Khách tiềm năng (Cửa vào, Stage 1–2) ----------
+    var LEAD_SCORE_LABELS = { problem_fit: 'Đúng vấn đề (Problem Fit)', significance: 'Mức quan trọng (Significance)', readiness: 'Sẵn sàng (Readiness)', feasibility: 'Khả thi (Feasibility)' };
+    var LEAD_QUESTION_LABELS = { q1: 'Lĩnh vực', q2: 'Muốn cải thiện', q3: 'Trở ngại lớn nhất', q4: 'Đã thử / kết quả', q5: 'Khi nào bắt đầu' };
+
+    function leadGroup(l) {
+      var now = Date.now();
+      if (l.status === 'WAIT_DECISION' || l.status === 'PAY_CLAIMED') return 'need';
+      if (l.status === 'NURTURE' && l.review_at && Date.parse(l.review_at) <= now) return 'need';
+      if (l.decided_by === 'AI' && l.undo_until && Date.parse(l.undo_until) > now) return 'need';
+      if (l.status === 'CONVERTED' || l.status === 'DISQUALIFIED') return 'done';
+      return 'wait';
+    }
+
+    function leadFormLink(L, src) {
+      if (!L.form_url) return '';
+      return L.form_url + (src ? ('?src=' + encodeURIComponent(src)) : '');
+    }
+
+    function renderLeadsSection(v) {
+      var L = v.leads;
+      if (!L || !L.enabled) return '';
+      var items = L.items || [];
+      var counts = { need: 0, wait: 0, done: 0, all: items.length };
+      items.forEach(function (l) { counts[leadGroup(l)]++; });
+      S.leadFilter = S.leadFilterUser || (counts.need ? 'need' : 'all');
+      var shown = items.filter(function (l) { return S.leadFilter === 'all' || leadGroup(l) === S.leadFilter; });
+      var warn = [];
+      if (!L.bank_ready) warn.push('<span class="v5chip warn" title="Điền bank_bin, bank_account, bank_account_name ở tab Config">Chưa có tài khoản nhận tiền (VietQR)</span>');
+      if (!L.booking_ready) warn.push('<span class="v5chip warn" title="Điền booking_url ở tab Config (Google Calendar / Calendly)">Chưa có link đặt lịch</span>');
+      warn.push(L.sepay_on ? '<span class="v5chip ok">SePay: tự xác nhận tiền</span>' : '<span class="v5chip" title="Menu ⚙️ → Quản trị hệ thống → Bật webhook SePay">Xác nhận tiền: thủ công</span>');
+
+      var html = '<div class="section-h">Khách tiềm năng (Cửa vào)</div>';
+      html += '<div class="lead-tools">' +
+        '<select id="leadSrcSel" title="Nguồn để gắn vào link form">' + (L.sources || []).map(function (s) {
+          return '<option value="' + esc(s.key) + '">' + esc(s.label) + '</option>';
+        }).join('') + '</select>' +
+        '<button class="btn btn-sec btn-sm" id="leadCopyFormBtn" type="button"' + (L.form_url ? '' : ' disabled title="Chưa có địa chỉ cổng khách (Script Properties WEB_APP_URL)"') + '>Copy link form</button>' +
+        '<button class="btn btn-sec btn-sm" id="leadAddBtn" type="button">+ Nhập lead tay</button>' +
+        warn.join('') + '</div>';
+      html += '<div id="leadFormWrap" class="hidden"><div class="lead-form">' +
+        '<input id="lfName" placeholder="Họ tên *">' +
+        '<select id="lfSal"><option value="">Xưng hô</option><option value="anh">Anh</option><option value="chị">Chị</option></select>' +
+        '<input id="lfPhone" placeholder="SĐT / Zalo">' +
+        '<input id="lfEmail" placeholder="Email">' +
+        '<select id="lfSrc">' + (L.sources || []).map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === 'ZALO' ? ' selected' : '') + '>' + esc(s.label) + '</option>'; }).join('') + '</select>' +
+        '<select id="lfSvc"><option value="DIAGNOSTIC">Expert Diagnostic</option><option value="ARCHITECTURE">Expert System Architecture</option><option value="UNSURE" selected>Chưa rõ</option></select>' +
+        '<textarea id="lfNeed" placeholder="Khách muốn cải thiện gì / trở ngại (dán tin nhắn của khách) *"></textarea>' +
+        '<div class="btn-row"><button class="btn btn-primary btn-sm" id="lfSave" type="button">Lưu & cho AI thẩm định</button><button class="btn btn-sec btn-sm" id="lfCancel" type="button">Huỷ</button></div>' +
+        '</div></div>';
+      html += '<div class="lead-filter">' + [['need', 'Cần anh/chị'], ['wait', 'Đang chờ khách'], ['done', 'Đã xong'], ['all', 'Tất cả']].map(function (f) {
+        return '<button type="button" data-lead-filter="' + f[0] + '" class="' + (S.leadFilter === f[0] ? 'on' : '') + '">' + f[1] + ' (' + counts[f[0]] + ')</button>';
+      }).join('') + '</div>';
+      if (!items.length) {
+        return html + '<div class="today-empty">Chưa có khách tiềm năng. Copy link form ở trên, gắn vào bio Facebook/Zalo/Website – mỗi đăng ký sẽ được AI thẩm định và hiện ở đây.</div>';
+      }
+      if (!shown.length) return html + '<div class="today-empty">Không có lead nào trong nhóm này.</div>';
+      html += shown.map(renderLeadCard).join('');
+      return html;
+    }
+
+    function renderLeadCard(l) {
+      var open = S.openLead === l.lead_id;
+      var sc = l.score_total;
+      var scoreCls = sc === null || sc === undefined || sc === '' ? '' : (sc >= 6 ? 'hi' : sc <= 3 ? 'lo' : '');
+      var head = '<button class="lead-head" type="button" data-lead-toggle="' + esc(l.lead_id) + '">' +
+        '<div class="ln"><b>' + esc(l.name) + '</b> <span class="ls">· ' + esc(l.lead_id) + ' · ' + esc(l.source_label) + ' · ' + esc(fmtLocal(l.created_at)) + '</span>' +
+        '<div class="ls">' + esc(l.status_label) + (l.decided_by === 'AI' ? ' · AI tự quyết' : '') + (l.dup_of ? ' · trùng khách ' + esc(l.dup_of) : '') + '</div></div>' +
+        (sc === null || sc === undefined || sc === '' ? '' : '<span class="lead-score ' + scoreCls + '">' + esc(sc) + '/8</span>') + '</button>';
+      if (!open) return '<div class="lead-card" data-lead-card="' + esc(l.lead_id) + '">' + head + '</div>';
+
+      var b = '<div class="lead-body">';
+      b += '<h5>Liên hệ</h5><div>' + esc(l.salutation ? (l.salutation + ' ') : '') + esc(l.name) +
+        (l.phone ? ' · <a href="https://zalo.me/' + esc(l.phone) + '" target="_blank" rel="noopener">' + esc(l.phone) + '</a>' : '') +
+        (l.email ? ' · ' + esc(l.email) : '') + '</div>' +
+        '<div class="ls">Dịch vụ quan tâm: ' + esc(l.service_label || '—') + (l.source_note ? ' · Ghi chú nguồn: ' + esc(l.source_note) : '') + '</div>';
+      if (l.ai_summary) b += '<h5>AI tóm tắt' + (l.ai_outcome ? ' · gợi ý ' + esc(l.ai_outcome) + ' (' + esc(l.ai_confidence || '?') + ')' : '') + '</h5><div style="white-space:pre-wrap">' + esc(l.ai_summary) + '</div>';
+      if (l.scores) {
+        b += '<h5>Chấm điểm (6–8 đủ điều kiện · 4–5 anh/chị xem · 0–3 nuôi dưỡng)</h5><table class="lead-scores">' + Object.keys(LEAD_SCORE_LABELS).map(function (k) {
+          var x = l.scores[k] || {};
+          return '<tr><td>' + esc(LEAD_SCORE_LABELS[k]) + '</td><td>' + esc(x.score === undefined ? '—' : x.score) + '/2</td><td>' + esc(x.reason || '') + '</td></tr>';
+        }).join('') + '</table>';
+      }
+      if ((l.missing || []).length && (l.status === 'PENDING_INFO' || l.status === 'WAIT_DECISION')) {
+        b += '<h5>Câu hỏi bổ sung</h5><ul style="margin:0;padding-left:18px">' + l.missing.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>';
+      }
+      b += '<h5>Câu trả lời trên form</h5>' + Object.keys(LEAD_QUESTION_LABELS).map(function (k) {
+        var a = (l.answers || {})[k];
+        return a ? '<div class="lead-qa"><span class="q">' + esc(LEAD_QUESTION_LABELS[k]) + ':</span> <span class="a">' + esc(a) + '</span></div>' : '';
+      }).join('');
+      (l.extra_answers || []).forEach(function (x) {
+        b += '<div class="lead-qa"><span class="q">Bổ sung – ' + esc(x.q) + ':</span> <span class="a">' + esc(x.a) + '</span></div>';
+      });
+      if ((l.history || []).length) {
+        b += '<h5>Lịch sử</h5>' + l.history.map(function (h) { return '<div class="ls">' + esc(fmtLocal(h.at)) + ' – ' + esc(h.note) + '</div>'; }).join('');
+      }
+
+      var acts = [];
+      var canUndo = l.undo_until && Date.parse(l.undo_until) > Date.now() && ['QUALIFIED', 'NURTURE', 'DISQUALIFIED', 'PENDING_INFO'].indexOf(l.status) !== -1;
+      if (canUndo) acts.push('<button class="btn btn-sec btn-sm" data-lead-act="undo" type="button">Hoàn tác quyết định</button>');
+      if (['WAIT_DECISION', 'NURTURE', 'PENDING_INFO', 'DISQUALIFIED'].indexOf(l.status) !== -1) {
+        acts.push('<button class="btn btn-primary btn-sm" data-lead-act="QUALIFIED" type="button">Đủ điều kiện → gửi QR & lịch</button>');
+        if (l.status !== 'NURTURE') acts.push('<button class="btn btn-sec btn-sm" data-lead-act="NURTURE" type="button">Nuôi dưỡng</button>');
+        if (l.status !== 'PENDING_INFO') acts.push('<button class="btn btn-sec btn-sm" data-lead-act="PENDING_INFO" type="button">Hỏi bổ sung</button>');
+        if (l.status !== 'DISQUALIFIED') acts.push('<button class="btn btn-sec btn-sm" data-lead-act="DISQUALIFIED" type="button">Không phù hợp</button>');
+      }
+      if (l.status === 'QUALIFIED' || l.status === 'PAY_CLAIMED') {
+        acts.push('<button class="btn btn-primary btn-sm" data-lead-act="paid" type="button">Đã nhận tiền → tạo hồ sơ khách</button>');
+        acts.push('<button class="btn btn-sec btn-sm" data-lead-act="copypay" type="button">Copy tin nhắn thanh toán</button>');
+      }
+      if (l.status !== 'CONVERTED' && l.status !== 'AI_REVIEW') acts.push('<button class="btn btn-sec btn-sm" data-lead-act="requalify" type="button">AI chấm lại</button>');
+      if (l.status === 'CONVERTED' && l.client_id) acts.push('<button class="btn btn-primary btn-sm" data-lead-act="openclient" type="button">Mở hồ sơ khách ' + esc(l.client_id) + '</button>');
+      if (l.link) acts.push('<button class="btn btn-sec btn-sm" data-lead-act="copylink" type="button">Copy link trang của khách</button>');
+      b += '<div class="lead-actions" data-lead-id="' + esc(l.lead_id) + '">' + acts.join('') + '</div></div>';
+      return '<div class="lead-card open" data-lead-card="' + esc(l.lead_id) + '">' + head + b + '</div>';
+    }
+
+    function bindLeadsSection(wrap, v) {
+      var L = v.leads;
+      if (!L || !L.enabled) return;
+      var items = L.items || [];
+      function find(id) { return items.filter(function (x) { return x.lead_id === id; })[0]; }
+      var copyBtn = document.getElementById('leadCopyFormBtn');
+      if (copyBtn) copyBtn.addEventListener('click', function () {
+        var src = document.getElementById('leadSrcSel').value;
+        copyInstant(leadFormLink(L, src), 'Đã copy link form (nguồn ' + src + ')', copyBtn);
+      });
+      var addBtn = document.getElementById('leadAddBtn');
+      var fw = document.getElementById('leadFormWrap');
+      if (addBtn) addBtn.addEventListener('click', function () { fw.classList.toggle('hidden'); var n = document.getElementById('lfName'); if (n) n.focus(); });
+      var cancel = document.getElementById('lfCancel');
+      if (cancel) cancel.addEventListener('click', function () { fw.classList.add('hidden'); });
+      var save = document.getElementById('lfSave');
+      if (save) save.addEventListener('click', function () {
+        var payload = {
+          name: document.getElementById('lfName').value.trim(), salutation: document.getElementById('lfSal').value,
+          phone: document.getElementById('lfPhone').value.trim(), email: document.getElementById('lfEmail').value.trim(),
+          source: document.getElementById('lfSrc').value, service: document.getElementById('lfSvc').value,
+          need: document.getElementById('lfNeed').value.trim()
+        };
+        if (!payload.name || (!payload.phone && !payload.email) || !payload.need) { showToast('Cần họ tên, SĐT hoặc email, và nhu cầu của khách'); return; }
+        v5Call('ccCreateLead', payload, function (r) {
+          showToast(r && r.duplicate ? 'Trùng lead cũ – đã gộp thông tin' : 'Đã lưu lead, AI đang thẩm định');
+          S.openLead = r && r.lead_id; S.leadFilterUser = 'all';
+          kickEngineThenRefresh('');
+        }, save, 'Đang lưu...');
+      });
+      Array.prototype.forEach.call(wrap.querySelectorAll('[data-lead-filter]'), function (b) {
+        b.addEventListener('click', function () { S.leadFilterUser = b.getAttribute('data-lead-filter'); renderTodayView(); });
+      });
+      Array.prototype.forEach.call(wrap.querySelectorAll('[data-lead-toggle]'), function (b) {
+        b.addEventListener('click', function () {
+          var id = b.getAttribute('data-lead-toggle');
+          S.openLead = S.openLead === id ? '' : id;
+          renderTodayView();
+          var el = document.querySelector('[data-lead-card="' + id + '"]');
+          if (el && S.openLead) el.scrollIntoView({ block: 'nearest' });
+        });
+      });
+      Array.prototype.forEach.call(wrap.querySelectorAll('[data-lead-act]'), function (b) {
+        b.addEventListener('click', function () {
+          var id = b.parentNode.getAttribute('data-lead-id');
+          var l = find(id);
+          if (!l) return;
+          var act = b.getAttribute('data-lead-act');
+          var who = (l.salutation || 'anh/chị');
+          if (act === 'copylink') { copyInstant(l.link, 'Đã copy link trang của khách', b); return; }
+          if (act === 'openclient') { openClientTab(l.client_id, 'ai'); return; }
+          if (act === 'copypay') {
+            var txt = 'Chào ' + who + ' ' + l.name + ', nhu cầu ' + who + ' chia sẻ phù hợp với buổi chẩn đoán 1:1 (90 phút). ' +
+              'Mã QR thanh toán và lịch hẹn ở đây: ' + l.link + '\nNội dung chuyển khoản: ' + l.pay_code;
+            copyInstant(txt, 'Đã copy tin nhắn – dán gửi khách qua Zalo', b);
+            return;
+          }
+          if (act === 'undo') {
+            v5Call('ccLeadUndo', { lead_id: id }, function () { showToast('Đã hoàn tác – lead chờ anh/chị quyết định'); afterV5Change(''); }, b, 'Đang hoàn tác...');
+            return;
+          }
+          if (act === 'paid') {
+            if (!confirm('Xác nhận đã nhận phí chẩn đoán từ ' + l.name + ' (nội dung ' + l.pay_code + ')?\nHệ thống sẽ tạo hồ sơ khách và gửi link phần Chuẩn bị.')) return;
+            v5Call('ccLeadMarkPaid', { lead_id: id }, function (r) {
+              showToast('Đã tạo hồ sơ khách ' + (r && r.client_id ? r.client_id : '') + ' và gửi link phần Chuẩn bị');
+              kickEngineThenRefresh('');
+            }, b, 'Đang tạo...');
+            return;
+          }
+          if (act === 'requalify') {
+            v5Call('ccLeadRequalify', { lead_id: id }, function () { showToast('AI đang chấm lại'); kickEngineThenRefresh(''); }, b, 'Đang gửi...');
+            return;
+          }
+          var payload = { lead_id: id, outcome: act };
+          if (act === 'PENDING_INFO') {
+            var q = prompt('Câu hỏi gửi khách (mỗi câu một dòng, bỏ trống = dùng câu AI gợi ý):', (l.missing || []).join('\n'));
+            if (q === null) return;
+            payload.questions = q.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+          }
+          if (act === 'DISQUALIFIED' && !confirm('Báo ' + l.name + ' là chưa phù hợp? Khách sẽ nhận email lịch sự.')) return;
+          v5Call('ccLeadDecide', payload, function () {
+            showToast({ QUALIFIED: 'Đã gửi khách QR thanh toán & link đặt lịch', NURTURE: 'Đã chuyển Nuôi dưỡng (hẹn xem lại sau 30 ngày)', PENDING_INFO: 'Đã gửi câu hỏi bổ sung', DISQUALIFIED: 'Đã báo khách' }[act] || 'Đã lưu');
+            kickEngineThenRefresh('');
+          }, b, 'Đang lưu...');
+        });
+      });
+    }
+
+    function captureLeadDeepLink() {
+      var m = String(window.location.hash || '').match(/(^|[#&])lead=([^&]+)/);
+      if (!m) return false;
+      S.openLead = decodeURIComponent(m[2]);
+      S.leadFilterUser = 'all';
+      S.view = 'today';
+      try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+      return true;
+    }
+
     function runTodayTask(t, btn) {
       if (!t) return;
+      if (t.action === 'open_lead') {
+        S.openLead = t.lead_id;
+        S.leadFilterUser = 'all';
+        renderTodayView();
+        var el = document.querySelector('[data-lead-card="' + t.lead_id + '"]');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       if (t.action === 'retry_job') {
         v5Call('ccRetryJob', { job_id: t.job_id }, function () { showToast('Đã xếp lại việc'); kickEngineThenRefresh(t.client_id); }, btn, 'Đang xếp...');
         return;

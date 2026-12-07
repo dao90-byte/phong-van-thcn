@@ -148,12 +148,24 @@ function runJobHandler_(job) {
     case 'export_doc':
       exportArtifactToDoc_(job.payload.artifact_id);
       return { done: true };
+    case 'lead_qualify':
+      return runLeadQualify_(job.payload.lead_id || job.client_id);
+    case 'lead_notify':
+      return jobLeadNotify_(job);
+    case 'lead_pending_timeout':
+      return jobLeadPendingTimeout_(job);
+    case 'lead_nurture_review':
+      return jobLeadNurtureReview_(job);
     default:
       throw new Error('Loại việc không hỗ trợ: ' + job.type);
   }
 }
 
 function onJobFailed_(job, msg) {
+  if (job.type === 'lead_qualify' && job.payload && job.payload.lead_id) {
+    // AI lỗi hẳn → không để lead treo: chuyển chuyên gia quyết định
+    try { updateLead_(job.payload.lead_id, { status: 'WAIT_DECISION', ai_summary: 'AI lỗi: ' + String(msg).slice(0, 200) }, 'AI thẩm định lỗi – chờ chuyên gia'); } catch (e) {}
+  }
   if (job.type === 'ai_run' && job.payload && job.payload.run_id) {
     try { failAiRun_(job.payload.run_id, msg); } catch (e) {}
   }

@@ -29,8 +29,18 @@ function doPost(e) {
       return jsonResponse_({ ok: false, code: 'INVALID_JSON', error: 'Dữ liệu JSON không hợp lệ.' });
     }
 
+    // v5: webhook SePay (biến động số dư) – URL <exec>?sepay=<bí mật>
+    if (e.parameter && e.parameter.sepay) {
+      return jsonResponse_(handleSepayWebhook_(String(e.parameter.sepay), body));
+    }
+
     var action = String(body.action || '').trim();
     var payload = body.payload || {};
+
+    // v5: form đăng ký công khai (Stage 1–2) – không cần token khách
+    if (action.indexOf('lead:') === 0) {
+      return jsonResponse_(dispatchLeadAction_(action.slice(5), String(body.token || '').trim(), payload));
+    }
 
     if (action.indexOf('admin:') === 0) {
       var adminPin = String(body.admin_pin || '').trim();

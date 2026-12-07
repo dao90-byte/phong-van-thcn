@@ -19,6 +19,11 @@ function buildV5Snapshot_(clients) {
   var runs = readAiRuns_('');
   var jobs = readJobs_();
   var today = buildTodayTasks_(clients, journeyMap, runs, jobs);
+  var leads = { enabled: false, items: [] };
+  try { leads = buildLeadsSnapshot_(); } catch (lErr) { logEvent_('ERROR', 'LEADS_SNAPSHOT', '', '', lErr && lErr.message ? lErr.message : String(lErr)); }
+  if (leads.enabled) {
+    today.tasks = buildLeadTasks_(leads.items).concat(today.tasks || []).sort(function (a, b) { return (a.priority || 0) - (b.priority || 0); });
+  }
   var journey = {};
   Object.keys(journeyMap).forEach(function (cid) {
     var j = journeyMap[cid];
@@ -39,7 +44,9 @@ function buildV5Snapshot_(clients) {
     month_cost: getAiMonthCostUsd_(),
     budget: parseFloat(getConfigValue_('ai_monthly_budget_usd', '30')) || 0,
     queued_jobs: jobs.filter(function (j) { return j.status === 'queued' || j.status === 'running'; }).length,
-    g2_mode: getGatePolicy_('G2').mode
+    g2_mode: getGatePolicy_('G2').mode,
+    g1_mode: getGatePolicy_('G1').mode,
+    leads: leads
   };
 }
 
@@ -160,6 +167,12 @@ function dispatchAdminV5_(action, payload) {
     case 'ccSaveEvidence': return ccSaveEvidence(payload);
     case 'ccExportReportDoc': return ccExportReportDoc(payload);
     case 'ccUpgradeV5': return ccUpgradeV5();
+    case 'ccLeadDecide': return ccLeadDecide(payload);
+    case 'ccLeadUndo': return ccLeadUndo(payload);
+    case 'ccLeadMarkPaid': return ccLeadMarkPaid(payload);
+    case 'ccLeadRequalify': return ccLeadRequalify(payload);
+    case 'ccCreateLead': return ccCreateLead(payload);
+    case 'ccListLeads': return buildLeadsSnapshot_();
     default: return undefined;
   }
 }

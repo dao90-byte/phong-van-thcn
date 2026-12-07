@@ -17,6 +17,7 @@ load('gas/Journey.gs');
 load('gas/Orchestrator.gs');
 load('gas/AiEngine.gs');
 load('gas/CommandCenterV5.gs');
+load('gas/Intake.gs');
 
 var passed = 0;
 var failed = 0;
