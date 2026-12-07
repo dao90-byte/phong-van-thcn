@@ -29,8 +29,18 @@ function doPost(e) {
       return jsonResponse_({ ok: false, code: 'INVALID_JSON', error: 'Dữ liệu JSON không hợp lệ.' });
     }
 
+    // v5: webhook SePay (biến động số dư) – URL <exec>?sepay=<bí mật>
+    if (e.parameter && e.parameter.sepay) {
+      return jsonResponse_(handleSepayWebhook_(String(e.parameter.sepay), body));
+    }
+
     var action = String(body.action || '').trim();
     var payload = body.payload || {};
+
+    // v5: form đăng ký công khai (Stage 1–2) – không cần token khách
+    if (action.indexOf('lead:') === 0) {
+      return jsonResponse_(dispatchLeadAction_(action.slice(5), String(body.token || '').trim(), payload));
+    }
 
     if (action.indexOf('admin:') === 0) {
       var adminPin = String(body.admin_pin || '').trim();
@@ -85,6 +95,8 @@ function dispatchAdminAction_(adminAction, adminPin, payload) {
       case 'ccCompleteAndOpenNextStage':
         return { ok: true, data: ccCompleteAndOpenNextStage(payload) };
       default:
+        var v5 = dispatchAdminV5_(adminAction, payload);
+        if (v5 !== undefined) return { ok: true, data: v5 };
         return { ok: false, code: 'UNKNOWN_ADMIN_ACTION', error: 'Hành động quản trị không được hỗ trợ.' };
     }
   } catch (err) {
@@ -134,6 +146,8 @@ function dispatchClientAction_(action, token, payload) {
       return handleSaveAnswer_(client, payload);
     case 'submitStage':
       return handleSubmitStage_(client, payload);
+    case 'recordDecision':
+      return handleRecordDecision_(client, payload);
     default:
       return { ok: false, code: 'UNKNOWN_ACTION', error: 'Hành động không được hỗ trợ.' };
   }
@@ -210,18 +224,22 @@ function handleGetSession_(client, payload) {
       client: {
         client_id: client.client_id,
         name: client.name,
+        salutation: client.salutation || '',
+        address_name: buildAddressName_(client),
         field: client.field,
         branch: resolved.effectiveBranch,
         stages_open: client.stages_open,
         stages_locked: client.stages_locked,
-        intro: interpolateVars_(client.intro, client),
+        intro: personalizeText_(interpolateVars_(client.intro, client), client),
         deadline: client.deadline,
         has_consented: hasConsented,
         consent_at: client.consent_at
       },
       round: round,
       needs_branch_choice: resolved.needsBranchChoice,
-      stage_titles: STAGE_TITLES,
+      pending_branch_count: resolved.pendingBranchCount || 0,
+      stage_titles: buildStageTitlesMap_(bundle, client),
+      report: buildClientReportView_(client),
       questions: safeQuestions,
       responses: responsesMap,
       submitted_stages: submittedStages,
@@ -402,10 +420,85 @@ function handleSubmitStage_(client, payload) {
     logEvent_('INFO', 'STAGE_SUBMITTED', client.client_id, stage, 'email=true');
   }
 
+  // v5: báo cho máy trạng thái hành trình (mở phiên kế, giao AI soạn Brief…). Lỗi ở đây không chặn việc nộp bài.
+  try {
+    if (round === DEFAULT_ROUND) journeyOnEvent_(client.client_id, 'PORTAL_SUBMITTED', { stage: stage });
+  } catch (jErr) {
+    logEvent_('ERROR', 'JOURNEY_ERROR', client.client_id, stage, jErr && jErr.message ? jErr.message : String(jErr));
+  }
+
   return {
     ok: true,
     data: { stage: stage, round: round, submitted_at: ts, email_notified: emailSent }
   };
+}
+
+/** Tên từng phần theo template (v32: Chuẩn bị / Buổi 1 / Buổi 2); mặc định "Giai đoạn N". */
+function buildStageTitlesMap_(bundle, client) {
+  var out = {};
+  Object.keys(STAGE_TITLES).forEach(function (k) { out[k] = STAGE_TITLES[k]; });
+  var tpl = bundle.templates[client.template];
+  if (tpl && tpl.stage_titles && tpl.stage_titles.length) {
+    tpl.stage_titles.forEach(function (t, i) { out[i + 1] = t; });
+  }
+  return out;
+}
+
+/** Số phần tối đa của khách: 4 (mặc định) hoặc theo số tên phần của template (v32: 5). */
+function getMaxStageForClient_(bundle, client) {
+  var tpl = bundle && client ? bundle.templates[client.template] : null;
+  var n = tpl && tpl.stage_titles ? tpl.stage_titles.length : 0;
+  return Math.max(4, n);
+}
+
+/** Báo cáo chẩn đoán đã qua G2 (status = sent) để khách đọc ngay trên link của mình. */
+function buildClientReportView_(client) {
+  try {
+    var rep = getLatestArtifact_(client.client_id, 'report');
+    if (!rep || rep.status !== 'sent') return null;
+    var j = getJourney_(client.client_id) || {};
+    return {
+      title: personalizeText_(rep.title, client),
+      content: personalizeText_(rep.content, client),
+      sent_at: rep.sent_at,
+      // Các phần sau phạm vi này (v32: Buổi 3, Buổi 4) khách vẫn trả lời tiếp như thường
+      scope_max_stage: isV32Client_(client) ? V32_DIAGNOSIS_MAX_STAGE : 4,
+      decision: j.client_decision || '',
+      options: Object.keys(CLIENT_DECISIONS).map(function (k) {
+        return { key: k, label: CLIENT_DECISIONS[k].label };
+      })
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function handleRecordDecision_(client, payload) {
+  var decision = String((payload && payload.decision) || '').trim().toUpperCase();
+  if (!CLIENT_DECISIONS[decision]) return { ok: false, code: 'INVALID_DECISION', error: 'Lựa chọn không hợp lệ.' };
+  var view = buildClientReportView_(client);
+  if (!view) return { ok: false, code: 'NO_REPORT', error: 'Chưa có báo cáo để chọn hướng.' };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh/chị vui lòng bấm lại.' };
+  try {
+    journeyOnEvent_(client.client_id, 'CLIENT_DECISION', { decision: decision, by: 'client' });
+  } finally {
+    lock.releaseLock();
+  }
+  logEvent_('INFO', 'CLIENT_DECISION', client.client_id, '', decision);
+  notifyConsultant_(client, 'Khách đã chọn hướng sau báo cáo',
+    client.name + ' chọn: ' + CLIENT_DECISIONS[decision].label + '.');
+  return { ok: true, data: { decision: decision, label: CLIENT_DECISIONS[decision].label } };
+}
+
+/**
+ * Link mở thẳng hồ sơ khách trên Trung tâm Điều khiển Web (admin.html#c=C001&s=1).
+ */
+function buildAdminDeepLink_(clientId, stage) {
+  var base = getClientAppBaseUrl_();
+  if (!base) return '';
+  var root = String(base).replace(/#.*$/, '').replace(/[^\/]*$/, '');
+  return root + 'admin.html#c=' + encodeURIComponent(clientId) + (stage ? ('&s=' + stage) : '');
 }
 
 function sendSubmitNotificationEmail_(client, stage, round) {
@@ -428,10 +521,12 @@ function sendSubmitNotificationEmail_(client, stage, round) {
   } catch (e) {}
 
   var cleanText = buildCleanAnswersText_(client.client_id, stage, round, { anonymize: false });
+  var adminUrl = buildAdminDeepLink_(client.client_id, stage);
   var subject = '[THCN] Khách ' + client.name + ' (' + client.client_id + ') đã hoàn thành Giai đoạn ' + stage;
   var body = [
     'Khách hàng ' + client.name + ' (' + client.client_id + ' – ' + (client.field || 'Chưa rõ') + ') vừa bấm Hoàn tất & Gửi bài cho Giai đoạn ' + stage + '.',
-    ssUrl ? ('Mở Sheet & Trung tâm Điều khiển: ' + ssUrl) : '',
+    adminUrl ? ('Mở thẳng hồ sơ khách trên Trung tâm Điều khiển: ' + adminUrl) : '',
+    ssUrl ? ('Mở Google Sheet: ' + ssUrl) : '',
     '',
     '============================================================',
     cleanText

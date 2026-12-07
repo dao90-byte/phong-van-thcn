@@ -33,6 +33,9 @@ function serializeClientForUi_(c, baseUrl) {
     status: c.status,
     consent_at: c.consent_at,
     created_at: c.created_at,
+    salutation: c.salutation || '',
+    email: c.email || '',
+    phone: c.phone || '',
     link: buildClientLink_(c.token, baseUrl)
   };
 }
@@ -118,6 +121,7 @@ function ccLoadSnapshot() {
     notesByClient: notesByClient,
     reviewsByClient: reviewsByClient,
     checklistLabels: STAGE_CHECKLIST_LABELS,
+    v5: buildV5Snapshot_(snap.clients),
     loadedAt: nowIso_()
   };
 }
@@ -349,10 +353,12 @@ function generateNextClientId_() {
 function ccCreateClient(input) {
   var name = String((input && input.name) || '').trim();
   var field = String((input && input.field) || '').trim();
-  var templateId = String((input && input.template) || 'chuan').trim();
   if (!name) throw new Error('Vui lòng nhập tên khách hàng.');
 
   var bundle = getStaticBundle_();
+  var defaultTpl = String(bundle.config.default_template || '').trim();
+  if (!defaultTpl || !bundle.templates[defaultTpl]) defaultTpl = 'chuan';
+  var templateId = String((input && input.template) || defaultTpl).trim();
   var tpl = bundle.templates[templateId];
   if (!tpl) throw new Error('Template không tồn tại: ' + templateId);
 
@@ -383,11 +389,24 @@ function ccCreateClient(input) {
       status: 'active',
       consent_at: '',
       consent_version: '',
-      created_at: nowIso_()
+      created_at: nowIso_(),
+      salutation: normalizeSalutation_(input && input.salutation),
+      email: String((input && input.email) || '').trim(),
+      phone: String((input && input.phone) || '').trim()
     };
+    ensureColumn_(TABS.CLIENTS, 'salutation');
+    ensureColumn_(TABS.CLIENTS, 'email');
+    ensureColumn_(TABS.CLIENTS, 'phone');
     appendRowByHeader_(TABS.CLIENTS, record);
   } finally {
     lock.releaseLock();
+  }
+
+  // v5: mở hành trình Stage 3 (hẹn nhắc khách làm phần Chuẩn bị)
+  try {
+    if (getActiveSpreadsheet_().getSheetByName(TABS.JOURNEY)) journeyOnEvent_(record.client_id, 'CLIENT_CREATED', {});
+  } catch (jErr) {
+    logEvent_('ERROR', 'JOURNEY_ERROR', record.client_id, '', jErr && jErr.message ? jErr.message : String(jErr));
   }
 
   var normalized = normalizeClient_(record);
@@ -412,6 +431,9 @@ function ccUpdateClient(input) {
   if (input.field !== undefined) patch.field = String(input.field).trim();
   if (input.deadline !== undefined) patch.deadline = String(input.deadline).trim();
   if (input.intro !== undefined) patch.intro = String(input.intro).trim();
+  if (input.salutation !== undefined) patch.salutation = normalizeSalutation_(input.salutation);
+  if (input.email !== undefined) patch.email = String(input.email).trim();
+  if (input.phone !== undefined) patch.phone = String(input.phone).trim();
   if (input.include !== undefined) patch.include = parsePipeList_(input.include).join('|');
   if (input.exclude !== undefined) patch.exclude = parsePipeList_(input.exclude).join('|');
   if (input.show_probes !== undefined) patch.show_probes = Boolean(input.show_probes);
@@ -431,6 +453,10 @@ function ccUpdateClient(input) {
     var stVal = String(input.status).trim().toLowerCase();
     patch.status = (stVal === 'closed' || stVal === 'archived') ? stVal : 'active';
   }
+
+  if (patch.salutation !== undefined) ensureColumn_(TABS.CLIENTS, 'salutation');
+  if (patch.email !== undefined) ensureColumn_(TABS.CLIENTS, 'email');
+  if (patch.phone !== undefined) ensureColumn_(TABS.CLIENTS, 'phone');
 
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -458,7 +484,9 @@ function ccSaveLiveNotes(input) {
   var text = String((input && input.text) || '').trim();
   var code = String((input && input.code) || 'RAW').trim();
   var explicitTag = String((input && input.tag) || '').trim().toUpperCase();
-  if (['F', 'A', 'G', 'Q', 'PREP', 'RAW'].indexOf(explicitTag) === -1) explicitTag = '';
+  // F/A/G/Q (v4) + 9 mã V3.2 (F1 F2 O V A G I R U) cho Live Copilot
+  var allowedTags = ['F', 'A', 'G', 'Q', 'PREP', 'RAW'].concat(typeof V5_EVIDENCE_CODES !== 'undefined' ? V5_EVIDENCE_CODES : []);
+  if (allowedTags.indexOf(explicitTag) === -1) explicitTag = '';
 
   if (!clientId) throw new Error('Vui lòng chọn khách hàng.');
   if (!text) throw new Error('Vui lòng nhập nội dung ghi chú.');
@@ -674,10 +702,11 @@ function ccCompleteAndOpenNextStage(input) {
   var client = findClientById_(clientId);
   if (!client) throw new Error('Không tìm thấy khách hàng: ' + clientId);
 
-  var nextStage = stageNum < 4 ? (stageNum + 1) : 4;
+  var maxStage = getMaxStageForClient_(getStaticBundle_(), client);
+  var nextStage = stageNum < maxStage ? (stageNum + 1) : maxStage;
   var newOpen = client.stages_open.slice();
   if (newOpen.indexOf(stageNum) === -1) newOpen.push(stageNum);
-  if (stageNum < 4 && newOpen.indexOf(nextStage) === -1) newOpen.push(nextStage);
+  if (stageNum < maxStage && newOpen.indexOf(nextStage) === -1) newOpen.push(nextStage);
   newOpen.sort(function (a, b) { return a - b; });
 
   var newLocked = client.stages_locked.slice();
@@ -719,7 +748,7 @@ function ccCompleteAndOpenNextStage(input) {
   return {
     ok: true,
     locked_stage: stageNum,
-    opened_stage: stageNum < 4 ? nextStage : null,
+    opened_stage: stageNum < maxStage ? nextStage : null,
     stages_open: newOpen,
     stages_locked: newLocked,
     review: reviewRecord,
