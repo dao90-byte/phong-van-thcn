@@ -131,7 +131,7 @@ function buildCleanAnswersText_(clientId, stage, round, options) {
   var today = new Date().toISOString().slice(0, 10);
   var interpClient = anonymize ? { name: client.client_id, field: client.field } : client;
   var submittedLabel = (ctx.currentReview && String(ctx.currentReview.submitted_at || '').trim())
-    ? String(ctx.currentReview.submitted_at).trim().slice(0, 16).replace('T', ' ')
+    ? formatLocalTime_(ctx.currentReview.submitted_at)
     : 'Chưa bấm nộp (đang nháp)';
 
   var lines = [];
@@ -385,10 +385,18 @@ function buildZaloMessage_(client, kind, nextStage, configMap, preloadedBaseUrl)
     ? (cfg.zalo_next_stage_template || 'Chào anh/chị {name},\n\nPhần chuẩn bị cho Giai đoạn {next_stage} đã được mở sẵn trên đường link cũ:\n{link}\n\nAnh/chị mở lại đường link này để điền tiếp trước buổi làm việc sắp tới nhé!')
     : (cfg.zalo_invite_template || 'Chào anh/chị {name},\n\nGửi anh/chị đường link chuẩn bị dữ kiện trước buổi làm việc xây dựng thương hiệu cá nhân:\n{link}\n\n{deadline_line}Anh/chị có thể điền dần khi rảnh và nên mở bằng Safari/Chrome để dùng giọng nói mượt nhất nhé!');
 
-  return String(tpl)
+  var out = String(tpl);
+  if (normalizeSalutation_(client.salutation)) {
+    // "Chào anh/chị {name}" -> "Chào chị Hà" (đúng xưng hô, gọi tên riêng thân mật)
+    var addr = buildAddressName_(client);
+    var addrCap = addr.charAt(0).toUpperCase() + addr.slice(1);
+    out = out.replace(/Anh\/chị \{name\}/g, addrCap).replace(/anh\/chị \{name\}/g, addr);
+  }
+  out = out
     .replace(/\{name\}/g, client.name || '')
     .replace(/\{field\}/g, client.field || '')
     .replace(/\{link\}/g, link)
     .replace(/\{deadline_line\}/g, deadlineLine)
     .replace(/\{next_stage\}/g, String(nextStage || 2));
+  return personalizeText_(out, client);
 }

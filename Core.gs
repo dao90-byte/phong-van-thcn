@@ -14,7 +14,19 @@ var TABS = {
   RESPONSES: 'Responses',
   LIVE_NOTES: 'LiveNotes',
   STAGE_REVIEWS: 'StageReviews',
-  EVENT_LOG: 'EventLog'
+  EVENT_LOG: 'EventLog',
+  // v5 – COS Tự lái
+  PIPELINES: 'Pipelines',
+  GATE_POLICY: 'GatePolicy',
+  JOURNEY: 'Journey',
+  GATES: 'Gates',
+  JOBS: 'Jobs',
+  EVIDENCE: 'Evidence',
+  ARTIFACTS: 'Artifacts',
+  AI_RUNS: 'AiRuns',
+  AI_STEPS: 'AiSteps',
+  // v5 Phase 2 – Cửa vào (Stage 1–2)
+  LEADS: 'Leads'
 };
 
 // Thứ tự & màu sắc 3 vùng tab khoa học trong Google Sheets
@@ -27,6 +39,16 @@ var TAB_ORDER = [
   TABS.RESPONSES,
   TABS.LIVE_NOTES,
   TABS.STAGE_REVIEWS,
+  TABS.LEADS,
+  TABS.PIPELINES,
+  TABS.GATE_POLICY,
+  TABS.JOURNEY,
+  TABS.GATES,
+  TABS.JOBS,
+  TABS.EVIDENCE,
+  TABS.ARTIFACTS,
+  TABS.AI_RUNS,
+  TABS.AI_STEPS,
   TABS.EVENT_LOG
 ];
 
@@ -39,6 +61,16 @@ var TAB_COLORS = {
   Responses: '#78716C',
   LiveNotes: '#78716C',
   StageReviews: '#78716C',
+  Pipelines: '#B45309',
+  GatePolicy: '#B45309',
+  Journey: '#78716C',
+  Gates: '#78716C',
+  Jobs: '#78716C',
+  Evidence: '#78716C',
+  Artifacts: '#78716C',
+  AiRuns: '#78716C',
+  AiSteps: '#78716C',
+  Leads: '#0F5257',
   EventLog: '#78716C'
 };
 
@@ -49,12 +81,13 @@ var SCHEMAS = {
     'min_words', 'check_vague'
   ],
   Templates: [
-    'template_id', 'default_branch', 'codes', 'description'
+    'template_id', 'default_branch', 'codes', 'description', 'stage_titles'
   ],
   Clients: [
     'client_id', 'token', 'name', 'field', 'template', 'include', 'exclude',
     'branch', 'stages_open', 'stages_locked', 'show_probes', 'intro',
-    'deadline', 'status', 'consent_at', 'consent_version', 'created_at'
+    'deadline', 'status', 'consent_at', 'consent_version', 'created_at',
+    'salutation', 'email', 'phone', 'lead_id', 'project_id'
   ],
   Responses: [
     'client_id', 'round', 'stage', 'code', 'answer', 'answer_extra',
@@ -73,6 +106,49 @@ var SCHEMAS = {
   ],
   EventLog: [
     'timestamp', 'level', 'event', 'client_id', 'stage', 'detail'
+  ],
+  // ===== v5 – COS Tự lái =====
+  Pipelines: [
+    'pipeline_id', 'step_no', 'step_key', 'title', 'depends_on', 'model', 'effort',
+    'max_tokens', 'transport', 'output_kind', 'prompt', 'schema', 'active'
+  ],
+  GatePolicy: [
+    'gate', 'title', 'mode', 'auto_if', 'notify', 'undo_hours', 'note'
+  ],
+  Journey: [
+    'client_id', 'cos_stage', 'substate', 'autopilot', 'client_decision', 'due_at', 'updated_at', 'note'
+  ],
+  Gates: [
+    'gate_id', 'client_id', 'gate', 'decision', 'mode', 'decided_by', 'rationale',
+    'evidence_ids', 'artifact_id', 'decided_at', 'undo_until', 'status'
+  ],
+  Jobs: [
+    'job_id', 'client_id', 'type', 'payload', 'status', 'run_at', 'attempts',
+    'last_error', 'created_at', 'updated_at'
+  ],
+  Evidence: [
+    'evidence_id', 'client_id', 'claim', 'code', 'source', 'source_ref', 'confidence',
+    'missing', 'next_action', 'origin', 'run_id', 'status', 'captured_at'
+  ],
+  Artifacts: [
+    'artifact_id', 'client_id', 'type', 'title', 'version', 'status', 'content',
+    'data_json', 'run_id', 'created_at', 'updated_at', 'sent_at', 'doc_url', 'pdf_url', 'pdf_file_id'
+  ],
+  AiRuns: [
+    'run_id', 'client_id', 'pipeline', 'status', 'requested_by', 'started_at',
+    'finished_at', 'input_tokens', 'output_tokens', 'cost_usd', 'error', 'qa_retries'
+  ],
+  Leads: [
+    'lead_id', 'token', 'created_at', 'updated_at', 'name', 'salutation', 'phone', 'email', 'field',
+    'source', 'source_note', 'service', 'answers_json', 'status', 'score_json', 'score_total',
+    'ai_outcome', 'ai_confidence', 'ai_summary', 'missing_json', 'extra_answers', 'decided_outcome',
+    'decided_by', 'decided_at', 'undo_until', 'review_at', 'booked_at', 'pay_claimed_at', 'paid_at',
+    'paid_amount', 'payment_ref', 'client_id', 'dup_of', 'history'
+  ],
+  AiSteps: [
+    'run_id', 'step_key', 'step_no', 'status', 'model', 'effort', 'transport', 'batch_id',
+    'output', 'error', 'attempts', 'input_tokens', 'output_tokens', 'cache_read_tokens',
+    'cost_usd', 'started_at', 'finished_at'
   ]
 };
 
@@ -80,12 +156,23 @@ var SCHEMAS = {
 var PLAIN_TEXT_COLUMNS = {
   Questions: ['code', 'group', 'branch', 'probes'],
   Templates: ['template_id', 'default_branch', 'codes'],
-  Clients: ['client_id', 'token', 'template', 'include', 'exclude', 'branch', 'stages_open', 'stages_locked', 'deadline', 'consent_at', 'consent_version', 'created_at'],
+  Clients: ['client_id', 'token', 'template', 'include', 'exclude', 'branch', 'stages_open', 'stages_locked', 'deadline', 'consent_at', 'consent_version', 'created_at', 'salutation', 'phone', 'lead_id', 'project_id'],
   Responses: ['client_id', 'round', 'code', 'flags', 'matched_vague', 'updated_at'],
   LiveNotes: ['client_id', 'round', 'code', 'tag', 'created_at'],
   StageReviews: ['client_id', 'round', 'submitted_at'],
   Config: ['key', 'value'],
-  EventLog: ['timestamp', 'level', 'event', 'client_id']
+  EventLog: ['timestamp', 'level', 'event', 'client_id'],
+  Pipelines: ['pipeline_id', 'step_key', 'depends_on', 'model', 'effort', 'transport', 'output_kind'],
+  GatePolicy: ['gate', 'mode', 'auto_if'],
+  Journey: ['client_id', 'substate', 'due_at', 'updated_at'],
+  Gates: ['gate_id', 'client_id', 'gate', 'evidence_ids', 'artifact_id', 'decided_at', 'undo_until'],
+  Jobs: ['job_id', 'client_id', 'type', 'payload', 'run_at', 'created_at', 'updated_at'],
+  Evidence: ['evidence_id', 'client_id', 'code', 'run_id', 'captured_at'],
+  Artifacts: ['artifact_id', 'client_id', 'type', 'run_id', 'created_at', 'updated_at', 'sent_at'],
+  AiRuns: ['run_id', 'client_id', 'started_at', 'finished_at'],
+  AiSteps: ['run_id', 'step_key', 'batch_id', 'started_at', 'finished_at'],
+  Leads: ['lead_id', 'token', 'created_at', 'updated_at', 'phone', 'source', 'status', 'decided_at', 'undo_until',
+    'review_at', 'booked_at', 'pay_claimed_at', 'paid_at', 'payment_ref', 'client_id', 'dup_of']
 };
 
 var DEFAULT_ROUND = 'R1';
@@ -97,7 +184,8 @@ var CACHE_KEYS = {
 var PROP_KEYS = {
   WEB_APP_URL: 'THCN_CLIENT_APP_URL',
   BACKUP_FOLDER_ID: 'THCN_BACKUP_FOLDER_ID',
-  ADMIN_PIN_HASH: 'THCN_ADMIN_PIN_HASH'
+  ADMIN_PIN_HASH: 'THCN_ADMIN_PIN_HASH',
+  ANTHROPIC_API_KEY: 'THCN_ANTHROPIC_API_KEY'
 };
 
 var STAGE_TITLES = {
@@ -338,7 +426,8 @@ function getStaticBundle_() {
       template_id: id,
       default_branch: String(t.default_branch || '').trim().toUpperCase(),
       codes: parsePipeList_(t.codes),
-      description: String(t.description || '').trim()
+      description: String(t.description || '').trim(),
+      stage_titles: parsePipeList_(t.stage_titles)
     };
   });
 
@@ -398,6 +487,68 @@ function interpolateVars_(text, client) {
   return String(text)
     .replace(/\{name\}/g, 'anh/chị')
     .replace(/\{field\}/g, String((client && client.field) || 'lĩnh vực của anh/chị'));
+}
+
+/**
+ * Chuẩn hoá xưng hô của khách: 'anh' | 'chị' | '' (để chung "anh/chị").
+ */
+function normalizeSalutation_(val) {
+  var v = String(val || '').trim().toLowerCase();
+  if (v === 'anh') return 'anh';
+  if (v === 'chị' || v === 'chi') return 'chị';
+  return '';
+}
+
+/**
+ * Tên gọi thân mật theo văn hoá Việt: "chị Hà" (xưng hô + tên riêng = từ cuối của họ tên).
+ * Chưa chọn xưng hô -> giữ nguyên họ tên đầy đủ.
+ */
+function buildAddressName_(client) {
+  var name = String((client && client.name) || '').trim();
+  var sal = normalizeSalutation_(client && client.salutation);
+  if (!sal) return name;
+  var parts = name.split(/\s+/).filter(Boolean);
+  var given = parts.length ? parts[parts.length - 1] : '';
+  return given ? (sal + ' ' + given) : sal;
+}
+
+/**
+ * Thay "anh/chị" chung chung bằng đúng xưng hô của khách (giữ chữ hoa đầu câu).
+ */
+function personalizeText_(text, client) {
+  var s = String(text || '');
+  var sal = normalizeSalutation_(client && client.salutation);
+  if (!sal || !s) return s;
+  var cap = sal.charAt(0).toUpperCase() + sal.slice(1);
+  return s.replace(/Anh\/chị/g, cap).replace(/anh\/chị/g, sal);
+}
+
+/**
+ * Định dạng mốc thời gian ISO (UTC) sang giờ Việt Nam "HH:mm dd/MM/yyyy" (UTC+7, không có giờ mùa hè).
+ */
+var VN_UTC_OFFSET_HOURS = 7;
+function formatLocalTime_(iso) {
+  var raw = String(iso || '').trim();
+  if (!raw) return '';
+  var ms = Date.parse(raw);
+  if (isNaN(ms)) return raw;
+  var d = new Date(ms + VN_UTC_OFFSET_HOURS * 3600 * 1000);
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()) + ' ' +
+    p2(d.getUTCDate()) + '/' + p2(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
+}
+
+/**
+ * Tự bổ sung cột còn thiếu ở dòng tiêu đề (an toàn với Sheet production chưa chạy "Nâng cấp cấu trúc").
+ */
+function ensureColumn_(sheetName, colName) {
+  try {
+    var sheet = getActiveSpreadsheet_().getSheetByName(sheetName);
+    if (!sheet) return;
+    var info = getTabHeaders_(sheet);
+    if (Object.prototype.hasOwnProperty.call(info.map, colName)) return;
+    sheet.getRange(1, info.headers.length + 1, 1, 1).setValues([[colName]]);
+  } catch (e) {}
 }
 
 function countWords_(text) {
@@ -526,7 +677,12 @@ function normalizeClient_(raw) {
     status: String(raw.status || 'active').trim().toLowerCase(),
     consent_at: String(raw.consent_at || '').trim(),
     consent_version: String(raw.consent_version || '').trim(),
-    created_at: String(raw.created_at || '').trim()
+    created_at: String(raw.created_at || '').trim(),
+    salutation: normalizeSalutation_(raw.salutation),
+    email: String(raw.email || '').trim(),
+    phone: String(raw.phone || '').trim(),
+    lead_id: String(raw.lead_id || '').trim(),
+    project_id: String(raw.project_id || '').trim()
   };
 }
 
@@ -551,6 +707,7 @@ function resolveClientQuestions_(client, bundle, options) {
   var needsBranchChoice = false;
   var hasBranchA = false;
   var hasBranchB = false;
+  var branchCount = { A: 0, B: 0 };
 
   var matched = [];
   bundle.questions.forEach(function (q) {
@@ -561,6 +718,7 @@ function resolveClientQuestions_(client, bundle, options) {
 
     if (q.branch === 'A') hasBranchA = true;
     if (q.branch === 'B') hasBranchB = true;
+    if (q.branch === 'A' || q.branch === 'B') branchCount[q.branch]++;
 
     if (q.branch) {
       if (!effectiveBranch) {
@@ -580,7 +738,8 @@ function resolveClientQuestions_(client, bundle, options) {
   return {
     questions: matched,
     effectiveBranch: effectiveBranch,
-    needsBranchChoice: needsBranchChoice
+    needsBranchChoice: needsBranchChoice,
+    pendingBranchCount: needsBranchChoice ? Math.max(branchCount.A, branchCount.B) : 0
   };
 }
 
