@@ -34,14 +34,16 @@ Tài liệu bàn giao nhanh để tiếp tục phát triển và vận hành d�
 Máy dùng `jsc` tích hợp sẵn của macOS và `python3` (không cần `node`):
 
 ```bash
-# Chạy toàn bộ test backend GAS (53 tests) & logic giao diện khách (21 tests)
+# Chạy toàn bộ test: GAS v4 (70), v5 Stage 3 (106), Cửa vào Stage 1–2 (75), logic giao diện khách (30)
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_gas.js
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_v5.js
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_intake.js
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_client_logic.js
 
 # Kiểm tra danh xưng (phải trả về 0 kết quả)
 grep -rn -i "bạn" docs/ gas/
 
-# Đóng gói, chạy kiểm thử, đồng bộ 9 file sang nhánh 'gas' và đẩy cả main + gas lên GitHub
+# Đóng gói, chạy kiểm thử, đồng bộ 15 file sang nhánh 'gas' và đẩy cả main + gas lên GitHub
 ./scripts/release.sh --push
 ```
 
@@ -49,6 +51,16 @@ Nếu dùng CLI `gsheets` với bảng tính trên, luôn chỉ định đúng t
 ```bash
 AGY_ACCOUNT=daothuan90@gmail.com gsheets ...
 ```
+
+## 4b. v5 (COS tự lái) – bản đồ file
+- `gas/SeedV5.gs` câu hỏi V3.2, Pipelines (prompt + schema AI), GatePolicy, Config v5.
+- `gas/Journey.gs` máy trạng thái Stage 3, Gate, Evidence, Artifacts, xuất Docs/PDF.
+- `gas/Orchestrator.gs` hàng đợi Jobs chạy mỗi phút.
+- `gas/AiEngine.gs` gọi Claude (Batch + trực tiếp), chế độ mock.
+- `gas/CommandCenterV5.gs` API admin v5 + màn Hôm nay.
+- `gas/Intake.gs` **Cửa vào Stage 1–2**: `lead:*` công khai, AI thẩm định, G1, VietQR, webhook SePay (`?sepay=`), tạo khách.
+- `docs/dang-ky.html` + `docs/dang-ky.js` form đăng ký công khai và trang trạng thái của lead (`#l=<mã>`).
+- Chi tiết: `ARCHITECTURE-V5.md`; vận hành: `RUNBOOK.md` mục 6.
 
 ## 5. Quy tắc bắt buộc phải tuân thủ
 1. **Danh xưng**: Tuyệt đối KHÔNG dùng từ `bạn` trong `docs/` và `gas/` — thống nhất dùng `anh/chị`.

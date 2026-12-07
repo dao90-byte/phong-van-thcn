@@ -991,3 +991,277 @@ html, body {
 .drawer-prev-summary {
   margin: 10px 14px 4px;
 }
+
+
+/* ===== v4.2: Ít thao tác hơn, gọn hơn trên điện thoại ===== */
+.meta-chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 20px;
+}
+.meta-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  line-height: 1.3;
+}
+.meta-chip-k {
+  color: var(--ink-muted);
+  font-size: 12.5px;
+}
+.meta-chip strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tips-list {
+  list-style: none;
+  margin: 0 0 22px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14.5px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+.tips-list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.tip-ic {
+  flex-shrink: 0;
+  width: 24px;
+  text-align: center;
+}
+
+.welcome-actions {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.btn-block {
+  width: 100%;
+}
+.consent-note {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.btn-link {
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 6px 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+.btn-link:hover:not(:disabled) {
+  color: var(--ink);
+}
+.btn:focus-visible,
+.review-item:focus-visible,
+.branch-card:focus-visible,
+.drawer-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.error-actions {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 8px;
+}
+.error-help {
+  max-width: 360px;
+  margin: 8px auto 0;
+}
+
+.next-steps {
+  text-align: left;
+  max-width: 400px;
+  margin: 8px auto 18px;
+  padding: 14px 16px 14px 36px;
+  background: var(--surface-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 14.5px;
+  color: var(--ink-secondary);
+  line-height: 1.55;
+}
+.next-steps li + li {
+  margin-top: 4px;
+}
+
+/* Thẻ Xem lại là nút bấm thật (bàn phím + trình đọc màn hình) */
+button.review-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.55;
+  color: inherit;
+}
+.review-item-head,
+.review-item-q {
+  display: flex;
+}
+.review-item-q {
+  display: block;
+}
+.review-item.is-empty {
+  background: var(--amber-bg);
+  border-color: var(--amber-border);
+}
+.review-num {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+.review-actions-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  /* Nút hành động chính luôn trong tầm ngón cái, không phải cuộn tìm */
+  .sticky-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 15;
+    margin: 18px -18px -20px;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 12px 12px;
+  }
+  .q-footer.sticky-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .q-footer.sticky-actions .q-footer-left {
+    order: 1;
+    gap: 2px;
+    justify-content: flex-start;
+  }
+  .q-footer.sticky-actions .q-footer-left .btn {
+    padding: 10px 8px;
+    font-size: 13.5px;
+  }
+  .q-footer.sticky-actions .q-footer-right {
+    order: 2;
+    flex: 1 1 130px;
+  }
+  .q-footer.sticky-actions .q-footer-right .btn {
+    width: 100%;
+    padding: 12px 14px;
+  }
+  .review-actions.sticky-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .review-actions.sticky-actions .review-actions-right {
+    flex-direction: column;
+  }
+  .review-actions.sticky-actions .btn {
+    width: 100%;
+  }
+  /* Trên điện thoại: chạm thẳng vào thẻ câu để sửa, bớt 1 nút thừa ở thanh đáy */
+  .review-actions.sticky-actions #backFromReviewBtn {
+    display: none;
+  }
+  .meta-chip {
+    font-size: 13.5px;
+  }
+  .lead {
+    font-size: 15.5px;
+    margin-bottom: 18px;
+  }
+  .header-right .sync-badge.sync-idle {
+    display: none;
+  }
+}
+
+/* ==================== v5: Báo cáo chẩn đoán trên cổng khách ==================== */
+.report-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.report-body {
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--ink);
+  margin: 12px 0 20px;
+}
+.report-body h2 { font-size: 20px; margin: 26px 0 8px; }
+.report-body h3 { font-size: 17px; margin: 20px 0 6px; }
+.report-body h4, .report-body h5 { font-size: 15.5px; margin: 16px 0 4px; }
+.report-body p { margin: 0 0 10px; }
+.report-body ul, .report-body ol { margin: 0 0 12px; padding-left: 22px; }
+.report-body li + li { margin-top: 4px; }
+.report-body hr { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+.report-body code { background: var(--surface-subtle); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+.md-table { overflow-x: auto; margin: 0 0 14px; }
+.md-table table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.md-table th, .md-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.md-table th { background: var(--surface-subtle); font-weight: 600; }
+.report-decision {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  margin-top: 8px;
+}
+.report-decision h3 { margin: 0 0 4px; font-size: 17px; }
+.decision-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.decision-btn { width: 100%; }
+
+/* In / Lưu PDF báo cáo: chỉ giữ nội dung báo cáo, bỏ thanh điều hướng và nút */
+@media print {
+  body.printing-report > *:not(main),
+  body.printing-report main > *:not(#viewReport),
+  body.printing-report .report-decision,
+  body.printing-report .done-actions,
+  body.printing-report .app-header { display: none !important; }
+  body.printing-report #viewReport { box-shadow: none; border: 0; padding: 0; margin: 0; max-width: none; }
+  body.printing-report .report-body { font-size: 12pt; line-height: 1.55; }
+  body.printing-report .report-body h2, body.printing-report .report-body h3 { break-after: avoid; }
+  body.printing-report .md-table table, body.printing-report .report-body li { break-inside: avoid; }
+  @page { margin: 16mm; }
+}
+.decision-done {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  background: var(--success-bg);
+  color: var(--success);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}

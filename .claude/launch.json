@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "sandbox",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["scripts/sandbox/serve.py", "8765"],
+      "port": 8765
+    }
+  ]
+}

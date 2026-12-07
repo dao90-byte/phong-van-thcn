@@ -120,7 +120,9 @@
       };
     }
 
-    if (minWords > 0 && wc < minWords) {
+    // Câu ngắn nhưng đã có số liệu / trích dẫn và đạt >= 60% số từ tối thiểu -> đủ "bằng chứng cứng", không nhắc thừa
+    var hardEvidenceEnough = hasHardEvidenceSignal(text) && wc >= Math.ceil(minWords * 0.6);
+    if (minWords > 0 && wc < minWords && !hardEvidenceEnough) {
       flags.push('ngan');
     }
 
@@ -257,6 +259,37 @@
   }
 
   /**
+   * Thay "anh/chị" chung bằng đúng xưng hô của khách ('anh' | 'chị'), giữ chữ hoa đầu câu.
+   */
+  function personalize(text, salutation) {
+    var s = String(text || '');
+    var sal = String(salutation || '').trim().toLowerCase();
+    if (sal !== 'anh' && sal !== 'chị') return s;
+    var cap = sal.charAt(0).toUpperCase() + sal.slice(1);
+    return s.replace(/Anh\/chị/g, cap).replace(/anh\/chị/g, sal);
+  }
+
+  /**
+   * Bỏ mã câu nội bộ (VD: " ở câu 2.1.1", "(câu 1.1.5)") khỏi văn bản hiển thị cho khách.
+   */
+  function stripQuestionCodes(text) {
+    var CODE = '\\d+\\.\\d+\\.\\d+[AB]?';
+    return String(text || '')
+      .replace(new RegExp('\\s*\\((?:câu\\s*)?' + CODE + '\\)', 'gi'), '')
+      .replace(new RegExp('\\s+ở (?:câu )?' + CODE, 'gi'), ' ở trên')
+      .replace(new RegExp('(câu)\\s+' + CODE + '(?:\\s*(?:,|và)\\s*' + CODE + ')*', 'gi'), '$1');
+  }
+
+  /**
+   * Ước tính tổng số câu của giai đoạn khi khách CHƯA chọn nhánh A/B (tránh thanh tiến độ "5/5" rồi nhảy lùi "6/8").
+   */
+  function estimateStageTotal(currentTotal, needsBranchChoice, hasBranch, branchExtra) {
+    var base = Number(currentTotal) || 0;
+    if (needsBranchChoice && !hasBranch) return base + (Number(branchExtra) || 0);
+    return base;
+  }
+
+  /**
    * Quản lý hàng đợi đồng bộ offline (pure array helpers).
    */
   function enqueuePendingSave(queue, item) {
@@ -274,6 +307,78 @@
     });
   }
 
+  /**
+   * Chuyển markdown đơn giản (tiêu đề, đậm/nghiêng, danh sách, bảng, đoạn) sang HTML an toàn.
+   * Thoát HTML trước rồi mới định dạng → không chèn được thẻ lạ từ nội dung AI.
+   */
+  function renderMarkdown(md) {
+    function esc(t) {
+      return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function inline(t) {
+      return esc(t)
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>');
+    }
+    function cells(line) {
+      return line.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(function (c) { return c.trim(); });
+    }
+    var lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+    var out = [];
+    var para = [];
+    var list = null;
+    function flushPara() {
+      if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; }
+    }
+    function flushList() {
+      if (list) { out.push('<' + list.tag + '>' + list.items.map(function (i) { return '<li>' + inline(i) + '</li>'; }).join('') + '</' + list.tag + '>'); list = null; }
+    }
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      var h = line.match(/^(#{1,4})\s+(.*)$/);
+      var ul = line.match(/^\s*[-*•]\s+(.*)$/);
+      var ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+      if (/^\s*\|.*\|\s*$/.test(line)) {
+        flushPara(); flushList();
+        var rows = [];
+        while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { rows.push(lines[i]); i++; }
+        i--;
+        var head = cells(rows[0]);
+        var body = rows.slice(1).filter(function (r) { return !/^\s*\|[\s:|-]+\|\s*$/.test(r); });
+        out.push('<div class="md-table"><table><thead><tr>' + head.map(function (c) { return '<th>' + inline(c) + '</th>'; }).join('') +
+          '</tr></thead><tbody>' + body.map(function (r) {
+            return '<tr>' + cells(r).map(function (c) { return '<td>' + inline(c) + '</td>'; }).join('') + '</tr>';
+          }).join('') + '</tbody></table></div>');
+      } else if (h) {
+        flushPara(); flushList();
+        var lv = Math.min(h[1].length + 1, 5);
+        out.push('<h' + lv + '>' + inline(h[2]) + '</h' + lv + '>');
+      } else if (ul || ol) {
+        flushPara();
+        var tag = ul ? 'ul' : 'ol';
+        if (!list || list.tag !== tag) { flushList(); list = { tag: tag, items: [] }; }
+        list.items.push((ul || ol)[1]);
+      } else if (!line.trim()) {
+        flushPara(); flushList();
+      } else if (/^\s*(---|\*\*\*)\s*$/.test(line)) {
+        flushPara(); flushList();
+        out.push('<hr>');
+      } else {
+        flushList();
+        para.push(line.trim());
+      }
+    }
+    flushPara(); flushList();
+    return out.join('\n');
+  }
+
+  /** Tên phần hiển thị cho khách (theo template), mặc định "Phần N". */
+  function stageTitle(titles, stage) {
+    var t = titles && (titles[stage] || titles[String(stage)]);
+    return t ? String(t) : ('Phần ' + stage);
+  }
+
   return {
     detectInAppBrowser: detectInAppBrowser,
     extractTokenFromLocation: extractTokenFromLocation,
@@ -285,7 +390,12 @@
     determineActiveStage: determineActiveStage,
     findNextUnansweredIndex: findNextUnansweredIndex,
     findNextNavigationTarget: findNextNavigationTarget,
+    personalize: personalize,
+    stripQuestionCodes: stripQuestionCodes,
+    estimateStageTotal: estimateStageTotal,
     enqueuePendingSave: enqueuePendingSave,
-    dequeuePendingSave: dequeuePendingSave
+    dequeuePendingSave: dequeuePendingSave,
+    renderMarkdown: renderMarkdown,
+    stageTitle: stageTitle
   };
 }));

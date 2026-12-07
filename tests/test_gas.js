@@ -11,6 +11,12 @@ load('gas/ClientApi.gs');
 load('gas/ExportEngine.gs');
 load('gas/CommandCenterApi.gs');
 load('gas/MenuAndBackup.gs');
+load('gas/SeedV5.gs');
+load('gas/Journey.gs');
+load('gas/Orchestrator.gs');
+load('gas/AiEngine.gs');
+load('gas/CommandCenterV5.gs');
+load('gas/Intake.gs');
 
 var passed = 0;
 var failed = 0;
@@ -37,9 +43,10 @@ function callPost(action, token, payload) {
 // ==================== TEST 1: Setup v3 (3 vùng màu tab, idempotent, 14 Config) ====================
 var env = resetGasMock();
 var setupRes1 = setupWorkbook();
-assert(setupRes1.questionsAdded === 39, 'setupWorkbook nạp đủ 39 câu MECE (26 GĐ1-2 + 13 GĐ3-4)');
-assert(setupRes1.templatesAdded === 3, 'setupWorkbook nạp đủ 3 templates');
-assert(setupRes1.configAdded === 14, 'setupWorkbook nạp đủ 14 mục Config (gồm notify_email_on_submit & 2 mẫu Zalo), nhận: ' + setupRes1.configAdded);
+var V32N = getSeedQuestionsV32_().length;
+assert(setupRes1.questionsAdded === 39 + V32N, 'setupWorkbook nạp đủ 39 câu MECE + ' + V32N + ' câu V3.2');
+assert(setupRes1.templatesAdded === 4, 'setupWorkbook nạp đủ 3 templates cũ + template v32');
+assert(setupRes1.configAdded === 14 + getSeedConfigV5_().length, 'setupWorkbook nạp đủ 14 mục Config cũ + Config v5, nhận: ' + setupRes1.configAdded);
 
 var setupRes2 = setupWorkbook();
 assert(setupRes2.questionsAdded === 0 && setupRes2.templatesAdded === 0 && setupRes2.configAdded === 0,
@@ -246,9 +253,9 @@ getStaticBundle_(); // làm nóng cache trước khi đo
 env.resetReadCounts();
 var snap = ccLoadSnapshot();
 var readsForSnapshot = env.getTotalReads();
-assert(readsForSnapshot <= 4,
-  'ccLoadSnapshot đọc tối đa 4 tab (1 lượt duy nhất/tab khi cache nóng), thực tế: ' + readsForSnapshot);
-assert(snap.clients.length === 3 && snap.questions.length === 39 &&
+assert(readsForSnapshot <= 9,
+  'ccLoadSnapshot đọc tối đa 4 tab lõi + 5 tab v5 (1 lượt/tab khi cache nóng), thực tế: ' + readsForSnapshot);
+assert(snap.clients.length === 3 && snap.questions.length === 39 + V32N &&
   snap.responsesByClient.C001.length === 2 && snap.notesByClient.C001.length === 3,
   'ccLoadSnapshot trả đủ clients, questions, responsesByClient, notesByClient');
 
@@ -338,7 +345,7 @@ assert(!wrongPinRes.ok && wrongPinRes.code === 'INVALID_PIN',
   'admin:* từ chối sai mã PIN (INVALID_PIN)');
 
 var okSnapRes = callAdminPost('ccLoadSnapshot', '246810');
-assert(okSnapRes.ok && okSnapRes.data && okSnapRes.data.clients.length === 3 && okSnapRes.data.questions.length === 39,
+assert(okSnapRes.ok && okSnapRes.data && okSnapRes.data.clients.length === 3 && okSnapRes.data.questions.length === 39 + V32N,
   'admin:ccLoadSnapshot trả đầy đủ snapshot khi đúng mã PIN');
 
 var okCreateWeb = callAdminPost('ccCreateClient', '246810', {
@@ -418,6 +425,30 @@ srSheet.getRange(srSheet.getLastRow() + 1, 1, 1, 10).setValues([['', '', '', '',
 var afterGhostCount = readTabAsObjects_(TABS.STAGE_REVIEWS).length;
 assert(afterGhostCount === beforeGhostCount,
   'Hardening: readTabAsObjects_ tự bỏ qua dòng trống chỉ có checkbox FALSE trên StageReviews');
+
+// ==================== v4.2: Xưng hô cá nhân hoá, giờ Việt Nam, link mở thẳng hồ sơ ====================
+assert(formatLocalTime_('2026-11-27T03:05:30.000Z') === '10:05 27/11/2026',
+  'v4.2: formatLocalTime_ đổi mốc UTC sang giờ Việt Nam (03:05Z -> 10:05)');
+assert(formatLocalTime_('2026-11-27T20:15:00.000Z') === '03:15 28/11/2026',
+  'v4.2: formatLocalTime_ xử lý đúng khi qua ngày mới');
+assert(buildAddressName_({ name: 'Lê Thu Hà', salutation: 'chị' }) === 'chị Hà' &&
+  buildAddressName_({ name: 'Lê Thu Hà', salutation: '' }) === 'Lê Thu Hà',
+  'v4.2: buildAddressName_ gọi tên thân mật "chị Hà", không chọn xưng hô thì giữ họ tên');
+assert(personalizeText_('Chào anh/chị, Anh/chị có thể...', { salutation: 'anh' }) === 'Chào anh, Anh có thể...',
+  'v4.2: personalizeText_ thay anh/chị đúng xưng hô và giữ chữ hoa đầu câu');
+
+var cSal = ccCreateClient({ name: 'Lê Thu Hà', field: 'Nha khoa', template: 'chuyen-gia-co-KD', salutation: 'chị' });
+assert(cSal.client.salutation === 'chị' && cSal.zaloInvite.indexOf('Chào chị Hà,') === 0 && cSal.zaloInvite.indexOf('anh/chị') === -1,
+  'v4.2: Tin Zalo mời khách mở đầu "Chào chị Hà," và xưng đúng "chị" toàn bài');
+var salSession = handleGetSession_(findClientById_(cSal.client_id), {});
+assert(salSession.ok && salSession.data.client.address_name === 'chị Hà' && salSession.data.client.intro.indexOf('anh/chị') === -1,
+  'v4.2: getSession trả address_name và lời chào đã cá nhân hoá xưng hô');
+var updSal = ccUpdateClient({ client_id: cSal.client_id, salutation: 'anh' });
+assert(updSal.client.salutation === 'anh', 'v4.2: ccUpdateClient đổi được xưng hô');
+
+PropertiesService.getScriptProperties().setProperty(PROP_KEYS.WEB_APP_URL, 'https://x.github.io/phong-van-thcn/index.html');
+assert(buildAdminDeepLink_('C009', 2) === 'https://x.github.io/phong-van-thcn/admin.html#c=C009&s=2',
+  'v4.2: Email thông báo có link mở thẳng hồ sơ khách trên Trung tâm Web');
 
 print('\n==============================');
 print('GAS v4.0 TESTS: ' + passed + ' passed, ' + failed + ' failed');
