@@ -313,6 +313,79 @@ function getSeedQuestionsV32Growth_() {
   ];
 }
 
+/**
+ * Specialized Module D – Personal Worldview & Vision Discovery (V3.2 §22A, Stage 3 SOP V1.5).
+ * 18 câu D1–D18 (hỏi trực tiếp có điều kiện khi có tín hiệu phù hợp; không thuộc template v32 mặc định).
+ */
+function getSeedQuestionsModuleD_() {
+  var S2 = V32_PORTAL_STAGE.SESSION1;
+  function mdQ(code, group, order, output, qLive, probes) {
+    return v32Q_(code, S2, group, order, 'live', '', output, qLive, '', '', '', probes, 0, false);
+  }
+  return [
+    // Nhóm D1 – Life Experience & Formation: Trải nghiệm hình thành thế giới quan
+    mdQ('D1', 'MD.D1', 101, 'Formation Timeline (D-01)',
+      'Trong cuộc đời hoặc sự nghiệp, có trải nghiệm nào khiến anh/chị thay đổi sâu sắc cách nhìn nhận về con người, xã hội hoặc thế giới xung quanh không?',
+      ['Chuyện gì đã xảy ra?', 'Trước trải nghiệm đó, anh/chị từng nghĩ như thế nào?', 'Điều gì khiến anh/chị thay đổi nhận thức?', 'Sự thay đổi đó ảnh hưởng đến những quyết định sau này ra sao?']),
+    mdQ('D2', 'MD.D1', 102, 'Formation Timeline (D-01)',
+      'Có vấn đề nào trong xã hội hoặc lĩnh vực anh/chị quan sát mà anh/chị đã suy nghĩ, trăn trở trong nhiều năm?',
+      ['Anh/chị bắt đầu quan tâm đến nó từ khi nào?', 'Vì sao vấn đề này lại có ý nghĩa với anh/chị?', 'Điều gì khiến anh/chị chưa tìm được câu trả lời thỏa đáng?', 'Anh/chị đã làm gì để tìm hiểu hoặc giải quyết?']),
+    mdQ('D3', 'MD.D1', 103, 'Formation Timeline (D-01)',
+      'Có thời điểm nào anh/chị nhận ra một điều mà trước đây mình từng tin tưởng hóa ra không hoàn toàn đúng?',
+      ['Niềm tin cũ là gì?', 'Điều gì khiến anh/chị phải xem xét lại?', 'Anh/chị đã thay đổi quan điểm đến mức nào?', 'Hiện tại còn điều gì anh/chị vẫn chưa chắc chắn?']),
+    // Nhóm D2 – Worldview & Perspective: Cách nhìn nhận thế giới
+    mdQ('D4', 'MD.D2', 104, 'Worldview Map (D-02)',
+      'Khi quan sát lĩnh vực hoặc xã hội mà anh/chị đang quan tâm, có điều gì anh/chị nhìn thấy khác với cách nhìn phổ biến của mọi người?',
+      ['Cách nhìn phổ biến hiện nay là gì?', 'Anh/chị nhìn nhận khác ở điểm nào?', 'Điều gì khiến anh/chị có cách nhìn đó?', 'Có tình huống nào cho thấy cách nhìn của anh/chị có giá trị?']),
+    mdQ('D5', 'MD.D2', 105, 'Worldview Map (D-02)',
+      'Theo anh/chị, điều gì chi phối hành vi và lựa chọn của con người nhiều nhất?',
+      ['Anh/chị nhìn nhận vai trò của văn hóa, môi trường, giáo dục và công nghệ như thế nào?', 'Những yếu tố nào đang ảnh hưởng mạnh nhất đến con người hiện nay?', 'Điều gì trong nhận thức hoặc hành vi của con người cần được thay đổi?']),
+    mdQ('D6', 'MD.D2', 106, 'Worldview Map (D-02)',
+      'Nếu phải chọn một vấn đề mà anh/chị cho rằng xã hội đang hiểu chưa đúng hoặc chưa nhìn đủ sâu, đó sẽ là vấn đề gì?',
+      ['Xã hội đang nhìn vấn đề theo cách nào?', 'Theo anh/chị, nguyên nhân gốc nằm ở đâu?', 'Những cách giải quyết hiện tại đang bỏ sót điều gì?', 'Anh/chị có góc nhìn thay thế nào?']),
+    // Nhóm D3 – Core Beliefs & Philosophy: Niềm tin, triết lý và nguyên tắc cốt lõi
+    mdQ('D7', 'MD.D3', 107, 'Core Beliefs & Philosophy Map (D-03)',
+      'Có điều gì anh/chị tin tưởng sâu sắc về cuộc sống, con người hoặc lĩnh vực mình theo đuổi mà anh/chị sẵn sàng bảo vệ quan điểm đó?',
+      ['Niềm tin này hình thành từ đâu?', 'Anh/chị có trải nghiệm nào củng cố niềm tin đó?', 'Có bằng chứng hoặc lập luận nào hỗ trợ?', 'Điều gì có thể khiến anh/chị thay đổi niềm tin?']),
+    mdQ('D8', 'MD.D3', 108, 'Core Beliefs & Philosophy Map (D-03)',
+      'Có nguyên tắc nào anh/chị sẽ không đánh đổi, kể cả khi phải từ bỏ một cơ hội lớn?',
+      ['Vì sao nguyên tắc đó quan trọng?', 'Anh/chị từng phải trả giá để giữ nguyên tắc đó chưa?', 'Trong thực tế, anh/chị áp dụng nó như thế nào?']),
+    mdQ('D9', 'MD.D3', 109, 'Core Beliefs & Philosophy Map (D-03)',
+      'Có quan điểm nào anh/chị cho rằng đúng về mặt lý tưởng nhưng khi triển khai thực tế lại rất khó thực hiện?',
+      ['Mâu thuẫn nằm ở đâu?', 'Những lợi ích nào đang xung đột?', 'Anh/chị ưu tiên điều gì khi phải lựa chọn?', 'Có giới hạn nào khiến anh/chị phải điều chỉnh quan điểm?']),
+    // Nhóm D4 – Future Vision & Aspiration: Tầm nhìn và tương lai mong muốn kiến tạo
+    mdQ('D10', 'MD.D4', 110, 'Future Vision Map (D-04)',
+      'Nếu có thể góp phần định hình tương lai của lĩnh vực mà anh/chị theo đuổi, anh/chị muốn tương lai đó sẽ như thế nào?',
+      ['Điều gì sẽ khác so với hiện tại?', 'Con người sẽ suy nghĩ, hành động hoặc sống như thế nào?', 'Những giá trị nào sẽ được đề cao?', 'Những điều gì không còn tồn tại hoặc cần giảm bớt?']),
+    mdQ('D11', 'MD.D4', 111, 'Future Vision Map (D-04)',
+      'Nếu chỉ có thể tạo ra một thay đổi quan trọng nhất trong xã hội hoặc lĩnh vực của mình, anh/chị sẽ chọn thay đổi điều gì?',
+      ['Vì sao đây là thay đổi quan trọng nhất?', 'Ai sẽ được hưởng lợi?', 'Ai có thể phản đối hoặc chịu ảnh hưởng tiêu cực?', 'Thành công của sự thay đổi đó được nhận biết bằng điều gì?']),
+    mdQ('D12', 'MD.D4', 112, 'Future Vision Map (D-04)',
+      'Nếu 20–30 năm nữa nhìn lại hành trình của mình, anh/chị mong muốn điều gì vẫn tiếp tục tồn tại và phát triển nhờ những gì mình đã đóng góp?',
+      ['Đó là một tư tưởng, phương pháp, công trình, tổ chức hay cộng đồng?', 'Ai sẽ tiếp tục phát triển giá trị đó?', 'Vì sao nó đáng được duy trì qua nhiều thế hệ?']),
+    // Nhóm D5 – Change Agenda & Influence: Chương trình thay đổi và phạm vi ảnh hưởng
+    mdQ('D13', 'MD.D5', 113, 'Change & Influence Map (D-05)',
+      'Anh/chị muốn câu chuyện và tư tưởng của mình được hiểu bởi những nhóm người nào nhất? Tại sao?',
+      ['Nhóm nào cần được thay đổi nhận thức trước?', 'Nhóm nào có khả năng tạo ra thay đổi thực tế?', 'Ai là người có quyền quyết định hoặc phân bổ nguồn lực?', 'Có nhóm đối tượng nào anh/chị chưa nghĩ đến?']),
+    mdQ('D14', 'MD.D5', 114, 'Change & Influence Map (D-05)',
+      'Theo anh/chị, cách nào có thể giúp tư tưởng của mình đi từ nhận thức đến hành động thực tế?',
+      ['Thông qua giáo dục, truyền thông, thiết kế, công nghệ, sản phẩm hay chính sách?', 'Vai trò của anh/chị trong quá trình đó là gì?', 'Những tổ chức hoặc cá nhân nào cần tham gia?', 'Điều gì có thể cản trở quá trình lan tỏa?']),
+    mdQ('D15', 'MD.D5', 115, 'Change & Influence Map (D-05)',
+      'Anh/chị muốn tạo ảnh hưởng trong phạm vi nào: một cộng đồng, một ngành nghề, một quốc gia hay rộng hơn?',
+      ['Vì sao lựa chọn phạm vi đó?', 'Điều kiện nào phải có để mở rộng?', 'Anh/chị muốn ưu tiên chiều sâu hay độ phủ?', 'Có những giới hạn nguồn lực hoặc năng lực nào cần tính đến?']),
+    // Nhóm D6 – Vision-to-Action & Reality Check: Khả năng hiện thực hóa tầm nhìn
+    mdQ('D16', 'MD.D6', 116, 'Vision-to-Action Gap (D-06)',
+      'Hiện tại anh/chị đang có những năng lực, kinh nghiệm, dự án hoặc nguồn lực nào có thể đóng góp trực tiếp vào tầm nhìn này?',
+      ['Những gì đã thực sự triển khai?', 'Những gì mới chỉ dừng ở ý tưởng?', 'Năng lực nào là lợi thế lõi?', 'Những năng lực nào còn thiếu?']),
+    mdQ('D17', 'MD.D6', 117, 'Vision-to-Action Gap (D-06)',
+      'Điều gì đang ngăn cản anh/chị biến tầm nhìn này thành những kết quả cụ thể?',
+      ['Thiếu tri thức, nguồn lực, con người, công nghệ hay khả năng kết nối?', 'Rào cản nào quan trọng nhất?', 'Anh/chị đã thử giải quyết chưa?', 'Điều gì cần được ưu tiên?']),
+    mdQ('D18', 'MD.D6', 118, 'Vision-to-Action Gap (D-06)',
+      'Nếu phải bắt đầu ngay hôm nay với nguồn lực hiện có, anh/chị sẽ chọn hành động hoặc dự án cụ thể nào để chứng minh rằng tầm nhìn này có thể bắt đầu trở thành hiện thực?',
+      ['Kết quả đầu tiên cần đạt là gì?', 'Cần những ai tham gia?', 'Cần bao nhiêu thời gian và nguồn lực?', 'Bằng chứng nào cho thấy bước thử nghiệm thành công?'])
+  ];
+}
+
 function getSeedTemplatesV5_() {
   var codes = getSeedQuestionsV32_().map(function (q) { return q.code; });
   return [{
@@ -373,7 +446,7 @@ function getDefaultAiKnowledge_() {
   return [
     '# VAI TRÒ',
     'Đây là đội phân tích của một hệ thống tư vấn thương hiệu cá nhân (Expert First: chuyên gia, coach, consultant, trainer, người làm nghề độc lập).',
-    'Nhiệm vụ: chuyển dữ liệu phỏng vấn thành chẩn đoán chiến lược có bằng chứng theo Interview & Diagnostic System V3.2 và Stage 3 SOP V1.4.',
+    'Nhiệm vụ: chuyển dữ liệu phỏng vấn thành chẩn đoán chiến lược có bằng chứng theo Interview & Diagnostic System V3.2 (IDS-REL-2026-001, gồm Universal Core + Modules A/B/C/D) và Stage 3 SOP V1.5 (CHG-S3-MODD-01, 14/12/2026).',
     'Câu hỏi gốc của hệ thống không phải "nên đăng nội dung gì" mà là: người này thực sự có năng lực gì, bằng chứng nào chứng minh, thị trường cần gì, năng lực nào thương mại hóa được, khác biệt nào bảo vệ được, mô hình kinh doanh nào phù hợp, hệ thống nội dung nào giúp khách nhận biết – tin tưởng – ra quyết định.',
     '',
     '# NGÔN NGỮ',
@@ -424,7 +497,16 @@ function getDefaultAiKnowledge_() {
     'Báo cáo cuối kèm 3 hướng đi cho khách: Tự triển khai · Tư vấn trọng tâm · Đồng hành (Done-With-You).',
     '',
     '# MODULE GIẢI PHÁP (tham chiếu cho đề xuất bước tiếp theo)',
-    'M1 Identity, Expertise & Market Positioning · M2 Offer & Business Architecture · M3 Content & Trust System · M4 Sales & Growth System · M5 AI & Operations System.'
+    'M1 Identity, Expertise & Market Positioning · M2 Offer & Business Architecture · M3 Content & Trust System · M4 Sales & Growth System · M5 AI & Operations System.',
+    '',
+    '# MODULE D — PERSONAL WORLDVIEW & VISION DISCOVERY (Stage 3 V1.5 & V3.2 §22A)',
+    'Module D là nhánh chuyên biệt khai phá thế giới quan, niềm tin, triết lý, tầm nhìn và khả năng hiện thực hóa tầm nhìn. Không thay thế Universal Core và không bắt buộc với mọi khách.',
+    'Sáu tín hiệu kích hoạt: (1) có quan điểm riêng về vấn đề lớn trong ngành/xã hội; (2) muốn thay đổi nhận thức, hành vi hoặc tiêu chuẩn phổ biến; (3) muốn tạo ảnh hưởng tới nhiều nhóm đối tượng; (4) muốn kiến tạo trường phái/concept/mô hình/hệ sinh thái mới; (5) muốn kết nối đa lĩnh vực; (6) mục tiêu đóng góp dài hạn/di sản vượt lợi ích cá nhân. Không kích hoạt chỉ vì ngôn ngữ lớn lao.',
+    'Thuộc tính mô tả bổ sung (KHÔNG thay thế 9 mã [F1..U]): SELF-REPORTED (khách tự thuật) · ASPIRATION (điều khách mong muốn, không ghi thành kết quả đã đạt) · HYPOTHESIS (giả thuyết tương lai/tác động) · UNKNOWN (chưa đủ dữ liệu xác minh).',
+    'Kỹ thuật đào sâu 5 lớp: What · Why · Origin · Challenge · Action, kết hợp truy vấn đối lập. Không biến quan điểm cá nhân thành sự thật khách quan, không gán hệ tư tưởng khách chưa xác nhận.',
+    'Bảy đầu ra có điều kiện: D-01 Formation Timeline · D-02 Worldview Map · D-03 Core Beliefs & Philosophy Map · D-04 Future Vision Map · D-05 Change & Influence Map · D-06 Vision-to-Action Gap · D-07 Thought Leadership Hypothesis (chỉ là giả thuyết chờ khách xác nhận). Thiếu dữ liệu ghi [U], không tạo bản đồ giả.',
+    'Scoring riêng 6 chiều (1–5, hoặc 0 = [U] thiếu dữ liệu): Experience Depth · Worldview Clarity · Belief Coherence · Vision Clarity · Influence Logic · Execution Connection. TUYỆT ĐỐI không cộng vào điểm tổng 8 chiều V3.2 và không dùng để kết luận tư tưởng đúng hay khả năng tạo ảnh hưởng thực tế.',
+    'Bảo mật & đồng thuận: không đưa câu chuyện riêng tư nhạy cảm vào báo cáo nếu không cần thiết hoặc vượt phạm vi đồng ý của khách.'
   ].join('\n');
 }
 
@@ -437,6 +519,7 @@ function v5Arr_(items) { return { type: 'array', items: items }; }
 function v5Enum_(vals) { return { type: 'string', enum: vals }; }
 
 var V5_EVIDENCE_CODES = ['F1', 'F2', 'O', 'V', 'A', 'G', 'I', 'R', 'U'];
+var V5_MODULE_D_DESCRIPTORS = ['SELF-REPORTED', 'ASPIRATION', 'HYPOTHESIS', 'UNKNOWN'];
 var V5_CONFIDENCE = ['Cao', 'Trung bình', 'Thấp'];
 var V5_SCORE_DIMENSIONS = [
   { key: 'capability', label: 'Năng lực chuyên môn', weight: 0.15 },
@@ -447,6 +530,14 @@ var V5_SCORE_DIMENSIONS = [
   { key: 'business_model', label: 'Khả năng thương mại hóa', weight: 0.15 },
   { key: 'content_distribution', label: 'Nội dung & phân phối', weight: 0.10 },
   { key: 'operational_readiness', label: 'Sẵn sàng vận hành', weight: 0.05 }
+];
+var V5_MODULE_D_DIMENSIONS = [
+  { key: 'experience_depth', code: 'D1', label: 'Chiều sâu trải nghiệm (Experience Depth)' },
+  { key: 'worldview_clarity', code: 'D2', label: 'Độ rõ thế giới quan (Worldview Clarity)' },
+  { key: 'belief_coherence', code: 'D3', label: 'Tính nhất quán niềm tin (Belief Coherence)' },
+  { key: 'vision_clarity', code: 'D4', label: 'Độ rõ tầm nhìn (Vision Clarity)' },
+  { key: 'influence_logic', code: 'D5', label: 'Logic tạo ảnh hưởng (Influence Logic)' },
+  { key: 'execution_connection', code: 'D6', label: 'Kết nối tầm nhìn – hành động (Execution Connection)' }
 ];
 
 function v5SectionSchema_() {
@@ -469,7 +560,12 @@ function getV5StepSchemas_() {
       verify_questions: v5Arr_(v5Obj_({ question: v5Str_(), why: v5Str_() })),
       contradictions: v5Arr_(v5Str_()),
       deep_dive: v5Arr_(v5Obj_({ topic: v5Str_(), why: v5Str_(), probe: v5Str_() })),
-      evidence_gaps: v5Arr_(v5Str_())
+      evidence_gaps: v5Arr_(v5Str_()),
+      module_d_assessment: v5Obj_({
+        status: v5Enum_(['unreviewed', 'signal', 'recommended', 'not_needed']),
+        signals: v5Arr_(v5Str_()),
+        rationale: v5Str_()
+      })
     }),
     qualify: v5Obj_({
       summary: v5Str_(),
@@ -489,6 +585,7 @@ function getV5StepSchemas_() {
       items: v5Arr_(v5Obj_({
         claim: v5Str_(),
         code: v5Enum_(V5_EVIDENCE_CODES),
+        descriptor: v5Enum_([''].concat(V5_MODULE_D_DESCRIPTORS)),
         source: v5Str_(),
         source_ref: v5Str_(),
         confidence: v5Enum_(V5_CONFIDENCE),
@@ -523,6 +620,51 @@ function getV5StepSchemas_() {
       })),
       recommended_modules: v5Arr_(v5Obj_({ module: v5Enum_(['M1', 'M2', 'M3', 'M4', 'M5']), why: v5Str_() }))
     }),
+    module_d: v5Obj_({
+      activation_rationale: v5Str_(),
+      d01_formation_timeline: v5Arr_(v5Obj_({
+        event: v5Str_(), context: v5Str_(), before_view: v5Str_(), after_view: v5Str_(),
+        action_impact: v5Str_(), source_confidence: v5Str_(), evidence_ids: v5Arr_(v5Str_())
+      })),
+      d02_worldview_map: v5Arr_(v5Obj_({
+        dimension: v5Enum_(['Human', 'Society', 'Nature', 'Culture', 'Technology', 'Economy', 'Future']),
+        perspective: v5Str_(), evidence_ids: v5Arr_(v5Str_())
+      })),
+      d03_core_beliefs: v5Arr_(v5Obj_({
+        belief: v5Str_(), origin: v5Str_(), supporting_evidence: v5Str_(),
+        counterpoint: v5Str_(), implication: v5Str_(), confidence: v5Enum_(V5_CONFIDENCE),
+        evidence_ids: v5Arr_(v5Str_())
+      })),
+      d04_future_vision: v5Obj_({
+        current_reality: v5Str_(), desired_future: v5Str_(), key_changes: v5Str_(),
+        beneficiaries: v5Str_(), time_horizon: v5Str_(), desired_impact: v5Str_(),
+        evidence_ids: v5Arr_(v5Str_())
+      }),
+      d05_change_influence: v5Obj_({
+        target_issue: v5Str_(), target_audiences: v5Str_(), decision_makers: v5Str_(),
+        influence_mechanism: v5Str_(), stakeholders: v5Str_(), barriers_conflicts: v5Str_(),
+        evidence_ids: v5Arr_(v5Str_())
+      }),
+      d06_vision_to_action_gap: v5Obj_({
+        current_capabilities: v5Str_(), existing_projects: v5Str_(), current_resources: v5Str_(),
+        missing_capabilities: v5Str_(), needed_partnerships: v5Str_(), first_experiment: v5Str_(),
+        evidence_ids: v5Arr_(v5Str_())
+      }),
+      d07_thought_leadership_hypothesis: v5Obj_({
+        central_idea: v5Str_(), core_problem: v5Str_(), distinctive_perspective: v5Str_(),
+        future_narrative: v5Str_(), contribution: v5Str_(), confirmation_status: v5Str_(),
+        evidence_ids: v5Arr_(v5Str_())
+      }),
+      unknown_contradictions: v5Arr_(v5Str_()),
+      module_d_scoring: v5Arr_(v5Obj_({
+        key: v5Enum_(V5_MODULE_D_DIMENSIONS.map(function (d) { return d.key; })),
+        score: { type: 'integer', enum: [0, 1, 2, 3, 4, 5] },
+        confidence: v5Enum_(V5_CONFIDENCE),
+        rationale: v5Str_(),
+        evidence_ids: v5Arr_(v5Str_())
+      })),
+      section_markdown: v5Str_()
+    }),
     report: v5Obj_({
       title: v5Str_(),
       parts: v5Arr_(v5Obj_({ no: { type: 'integer' }, title: v5Str_(), body_markdown: v5Str_() })),
@@ -537,6 +679,7 @@ function getV5StepSchemas_() {
     tag: v5Obj_({
       items: v5Arr_(v5Obj_({
         note_index: { type: 'integer' }, code: v5Enum_(V5_EVIDENCE_CODES),
+        descriptor: v5Enum_([''].concat(V5_MODULE_D_DESCRIPTORS)),
         confidence: v5Enum_(V5_CONFIDENCE), needs_pinning: { type: 'boolean' }, pinning_question: v5Str_()
       }))
     })
@@ -561,11 +704,12 @@ function getSeedPipelinesV5_() {
       '- verify_questions: các tuyên bố cần khách xác nhận/đưa bằng chứng (kèm lý do).\n' +
       '- contradictions: điểm mâu thuẫn hoặc chưa khớp giữa các câu trả lời.\n' +
       '- deep_dive: 3–6 chủ đề nên đào sâu trong Buổi 1 (câu 5–15), mỗi chủ đề có một câu hỏi mở không dẫn dắt.\n' +
-      '- evidence_gaps: bằng chứng còn thiếu nên xin khách chuẩn bị.'),
+      '- evidence_gaps: bằng chứng còn thiếu nên xin khách chuẩn bị.\n' +
+      '- module_d_assessment: đánh giá tín hiệu Module D (Thế giới quan & tầm nhìn) theo Stage 3 V1.5. Dùng status = unreviewed (chưa đủ dữ liệu), signal (có tín hiệu cần làm rõ), recommended (đề xuất kích hoạt kèm tín hiệu cụ thể), hoặc not_needed. Không suy luận thế giới quan từ dữ liệu công khai đơn lẻ và không đề xuất kích hoạt chỉ vì ngôn ngữ lớn lao.'),
     row('S3_DIAGNOSIS', 1, 'evidence', 'Lập Evidence Log (gắn 9 mã)', '', 'high', 16000, 'batch', 'evidence',
       'Từ toàn bộ câu trả lời và ghi chú buổi gặp, trích ra các tuyên bố quan trọng và gắn mã V3.2.\n' +
-      'Mỗi item: claim (một câu, giữ nguyên ý khách), code, source (Client / Khách hàng của client / Tài liệu / Quan sát), source_ref (mã câu hỏi hoặc ghi chú, ví dụ "Q07" hoặc "Ghi chú Buổi 1"), confidence, missing (cần gì để nâng độ tin cậy), next_action.\n' +
-      'Bao phủ: năng lực, case/kết quả, lời khách nói (V), mục tiêu (G), giả định về thị trường (A), rủi ro (R), chỗ chưa biết (U). Tối đa 40 item, ưu tiên điều quan trọng cho chiến lược.'),
+      'Mỗi item: claim (một câu, giữ nguyên ý khách), code, descriptor (nếu là phát biểu thuộc thế giới quan/tầm nhìn thì gắn SELF-REPORTED / ASPIRATION / HYPOTHESIS / UNKNOWN; ngược lại để rỗng ""), source (Client / Khách hàng của client / Tài liệu / Quan sát), source_ref (mã câu hỏi hoặc ghi chú, ví dụ "Q07", "D1" hoặc "Ghi chú Buổi 1"), confidence, missing (cần gì để nâng độ tin cậy), next_action.\n' +
+      'Bao phủ: năng lực, case/kết quả, lời khách nói (V), mục tiêu (G), giả định về thị trường (A), rủi ro (R), chỗ chưa biết (U) và dữ kiện Module D nếu có. Tối đa 45 item, ưu tiên điều quan trọng cho chiến lược.'),
     row('S3_DIAGNOSIS', 2, 'cases', 'Trích Case Study', '', 'medium', 12000, 'batch', 'json',
       'Trích các case study khách đã kể theo cấu trúc Bối cảnh – Vấn đề – Hành động – Kết quả. measurable = true chỉ khi kết quả có số liệu hoặc mốc kiểm tra được. evidence_note: bằng chứng hiện có; missing: còn thiếu gì. Không tự thêm chi tiết không có trong dữ liệu.'),
     row('S3_DIAGNOSIS', 3, 'synthesis', 'Strategic Synthesis (12 đầu ra)', 'evidence|cases', 'high', 24000, 'batch', 'json',
@@ -574,15 +718,22 @@ function getSeedPipelinesV5_() {
       'positioning_statements: 2–3 phiên bản tuyên bố định vị có thể kiểm tra.'),
     row('S3_DIAGNOSIS', 4, 'scoring', 'Chấm 8 chiều + Priority Matrix', 'evidence|synthesis', 'high', 12000, 'batch', 'json',
       'Chấm đủ 8 chiều (mỗi chiều đúng một lần) theo thang 1–5, kèm confidence, rationale ngắn và evidence_ids. Tuân thủ nguyên tắc chống điểm giả. Liệt kê mọi cờ cảnh báo bắt buộc đang xuất hiện (flags). Lập Priority Matrix 4–8 mục (P1/P2/P3). recommended_modules: module M1–M5 phù hợp nhất cho bước tiếp theo, kèm lý do (đây là đề xuất, người duyệt quyết định).'),
-    row('S3_DIAGNOSIS', 5, 'report', 'Viết Báo cáo chẩn đoán 8 phần', 'synthesis|scoring', 'high', 32000, 'batch', 'artifact:report',
+    row('S3_DIAGNOSIS', 5, 'module_d', 'Module D – Thế giới quan & tầm nhìn (D-01..D-07 + 6 chiều)', 'evidence', 'high', 20000, 'batch', 'json',
+      'Thực hiện phân tích chuyên biệt Module D – Personal Worldview & Vision Discovery (Stage 3 SOP V1.5 & V3.2 §22A) dựa trên Evidence Log và ghi chú/câu trả lời D1–D18:\n' +
+      '- Lập 7 đầu ra có điều kiện: d01_formation_timeline, d02_worldview_map (chỉ ghi các chiều có dữ liệu trong 7 chiều Human/Society/Nature/Culture/Technology/Economy/Future), d03_core_beliefs (có góc nhìn đối lập counterpoint), d04_future_vision, d05_change_influence, d06_vision_to_action_gap, d07_thought_leadership_hypothesis (ghi rõ là giả thuyết chờ khách xác nhận).\n' +
+      '- Phần thiếu dữ liệu ghi [U], tuyệt đối không bịa hoặc tạo đầu ra giả.\n' +
+      '- module_d_scoring: chấm đủ 6 chiều (experience_depth, worldview_clarity, belief_coherence, vision_clarity, influence_logic, execution_connection) theo thang 1–5, dùng 0 nếu thiếu dữ liệu ([U]). KHÔNG cộng vào điểm 8 chiều V3.2.\n' +
+      '- section_markdown: viết tiểu mục "Worldview & Vision Synthesis" mạch lạc, phân biệt trải nghiệm tự thuật, dữ kiện kiểm chứng, khát vọng và giả thuyết; giữ kín câu chuyện riêng tư nhạy cảm không cần thiết.'),
+    row('S3_DIAGNOSIS', 6, 'report', 'Viết Báo cáo chẩn đoán 8 phần', 'synthesis|scoring|module_d', 'high', 32000, 'batch', 'artifact:report',
       'Viết Báo cáo chẩn đoán gửi khách, đúng 8 phần (no 1..8) theo cấu trúc chuẩn. Giọng: chuyên gia tư vấn nói chuyện trực tiếp với khách, ấm áp nhưng thẳng thắn, gọi khách theo xưng hô được cung cấp.\n' +
       '- body_markdown dùng Markdown đơn giản (## tiêu đề phụ, gạch đầu dòng, **in đậm**, bảng nếu cần). Không chèn mã nội bộ của câu hỏi.\n' +
       '- Khi nêu dữ kiện quan trọng, ghi mã bằng chứng trong ngoặc vuông, ví dụ [E-003]. Phân biệt rõ điều đã có bằng chứng và điều là giả thuyết cần kiểm chứng.\n' +
       '- Phần 7 có lộ trình 90 ngày theo P1/P2/P3. Phần 8 liệt kê rủi ro, dữ liệu thiếu, quyết định chưa thể đưa ra.\n' +
+      '- Nếu có kết quả bước module_d trong đầu vào: giữ nguyên 8 phần chính; phần Worldview & Vision Synthesis và bảng điểm riêng Module D được hệ thống ghép tiếp sau (không gộp điểm Module D vào 8 chiều).\n' +
       '- options_note: đoạn ngắn giới thiệu 3 hướng đi (Tự triển khai · Tư vấn trọng tâm · Đồng hành) phù hợp với khách này.\n' +
       'Nếu có danh sách lỗi QA từ lần trước, sửa hết các lỗi đó.'),
-    row('S3_DIAGNOSIS', 6, 'qa', 'Kiểm tra chất lượng báo cáo', 'report|evidence', 'medium', 8000, 'batch', 'qa',
-      'Kiểm tra Báo cáo chẩn đoán so với Evidence Log và dữ liệu gốc. Tìm: số liệu/thành tích/lời chứng thực không có trong dữ liệu (bịa), suy luận trình bày như sự thật, mã bằng chứng sai, thiếu phần trong 8 phần, lời hứa quá mức, xưng hô sai, nội dung vượt vùng cấm riêng tư của khách. severity high = phải sửa trước khi gửi khách. pass = true khi không còn lỗi high.'),
+    row('S3_DIAGNOSIS', 7, 'qa', 'Kiểm tra chất lượng báo cáo', 'report|evidence', 'medium', 8000, 'batch', 'qa',
+      'Kiểm tra Báo cáo chẩn đoán so với Evidence Log và dữ liệu gốc. Tìm: số liệu/thành tích/lời chứng thực không có trong dữ liệu (bịa), suy luận trình bày như sự thật, mã bằng chứng sai, thiếu phần trong 8 phần, lời hứa quá mức, xưng hô sai, nội dung vượt vùng cấm riêng tư của khách. Nếu có Module D: kiểm tra đã phân biệt trải nghiệm tự thuật/dữ kiện/khát vọng/giả thuyết, Thought Leadership Hypothesis ghi là giả thuyết, không cộng điểm Module D vào 8 chiều, và không đưa chi tiết riêng tư không cần thiết. severity high = phải sửa trước khi gửi khách. pass = true khi không còn lỗi high.'),
     (function () {
       var r = row('LEAD_QUALIFY', 1, 'qualify', 'Thẩm định lead (4 tiêu chí × 0–2)', '', 'medium', 6000, 'direct', 'lead',
         'Đọc form đăng ký của một người quan tâm dịch vụ (Stage 1–2 COS). Chấm 4 tiêu chí, mỗi tiêu chí 0–2 kèm căn cứ trích từ câu trả lời:\n' +
@@ -599,6 +750,6 @@ function getSeedPipelinesV5_() {
       return r;
     })(),
     row('LIVE_TAG', 1, 'tag', 'Gắn mã ghi chú buổi gặp', '', 'low', 4000, 'direct', 'tag',
-      'Gắn mã V3.2 cho từng ghi chú được đánh số (note_index). needs_pinning = true khi ghi chú là nhận định chung chung cần Evidence Pinning; khi đó pinning_question là câu hỏi tiếp theo nên hỏi ngay (mở, không dẫn dắt).')
+      'Gắn mã V3.2 cho từng ghi chú được đánh số (note_index). Nếu ghi chú thuộc nội dung thế giới quan/tầm nhìn (Module D), gắn thêm descriptor (SELF-REPORTED / ASPIRATION / HYPOTHESIS / UNKNOWN), ngược lại để rỗng "". needs_pinning = true khi ghi chú là nhận định chung chung cần Evidence Pinning; khi đó pinning_question là câu hỏi tiếp theo nên hỏi ngay (mở, không dẫn dắt).')
   ];
 }

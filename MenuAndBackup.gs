@@ -197,7 +197,7 @@ function menuUpgradeV5() {
   SpreadsheetApp.getUi().alert(
     'Đã nâng cấp lên v5',
     'Đã tạo các tab mới (Journey, Jobs, AiRuns, AiSteps, Evidence, Artifacts, Gates, Pipelines, GatePolicy, Leads) và giữ nguyên dữ liệu khách.\n' +
-    '- Câu hỏi V3.2 thêm mới: ' + res.setup.questionsAdded + '\n' +
+    '- Câu hỏi V3.2 + Module D thêm mới: ' + res.setup.questionsAdded + '\n' +
     '- Bước AI thêm mới: ' + (res.setup.pipelinesAdded || 0) + '\n' +
     '- Hồ sơ khách được gắn hành trình: ' + res.journeyCreated + '\n\n' +
     'Bước tiếp: bấm "Bật động cơ tự lái" và "Đặt khóa Claude API".\n' +

@@ -46,6 +46,14 @@ var CLIENT_DECISIONS = {
   DECLINE: { label: 'Không tiếp tục', substate: 'S3-DECLINED' }
 };
 
+var MODULE_D_STATUSES = {
+  unreviewed: 'Chưa xem xét',
+  signal: 'Có tín hiệu',
+  recommended: 'Đề xuất kích hoạt',
+  active: 'Đã kích hoạt',
+  not_needed: 'Không cần kích hoạt'
+};
+
 // ==================== ID ====================
 function yymm_() {
   var d = new Date(Date.now() + VN_UTC_OFFSET_HOURS * 3600 * 1000);
@@ -112,7 +120,9 @@ function readJourneyMap_() {
       client_decision: String(r.client_decision || '').trim(),
       due_at: String(r.due_at || '').trim(),
       updated_at: String(r.updated_at || '').trim(),
-      note: String(r.note || '')
+      note: String(r.note || ''),
+      module_d_status: String(r.module_d_status || 'unreviewed').trim() || 'unreviewed',
+      module_d_rationale: String(r.module_d_rationale || '').trim()
     };
   });
   return map;
@@ -139,6 +149,33 @@ function setJourney_(clientId, patch) {
 
 function isV32Client_(client) {
   return client && client.template === 'v32';
+}
+
+function isModuleDActive_(clientId) {
+  var j = getJourney_(clientId);
+  return Boolean(j && j.module_d_status === 'active');
+}
+
+function setModuleD_(clientId, status, rationale) {
+  var st = String(status || '').trim();
+  if (!MODULE_D_STATUSES[st]) throw new Error('Trạng thái Module D không hợp lệ: ' + st);
+  var client = findClientById_(clientId);
+  if (!client) throw new Error('Không tìm thấy khách ' + clientId);
+  ensureColumn_(TABS.JOURNEY, 'module_d_status');
+  ensureColumn_(TABS.JOURNEY, 'module_d_rationale');
+  var existing = getJourney_(clientId);
+  var patch = { module_d_status: st };
+  if (!existing) {
+    patch.cos_stage = 3;
+    patch.substate = isV32Client_(client) ? 'S3-PREWORK' : 'LEGACY';
+    patch.autopilot = false;
+  }
+  if (rationale !== undefined) {
+    patch.module_d_rationale = String(rationale || '').trim().slice(0, 2000);
+  }
+  var updated = setJourney_(clientId, patch);
+  logEvent_('INFO', 'MODULE_D_STATUS', clientId, '3', st + (rationale ? (': ' + String(rationale).slice(0, 120)) : ''));
+  return updated;
 }
 
 /** Mở/khóa phiên trên cổng khách (stages_open / stages_locked trong tab Clients). */
@@ -347,12 +384,18 @@ function maybeAutoGate_(clientId, gate, facts) {
 }
 
 // ==================== EVIDENCE ====================
+function normalizeDescriptor_(val) {
+  var v = String(val || '').trim().toUpperCase();
+  return (typeof V5_MODULE_D_DESCRIPTORS !== 'undefined' && V5_MODULE_D_DESCRIPTORS.indexOf(v) !== -1) ? v : '';
+}
+
 function readEvidence_(clientId) {
   return readTabAsObjects_(TABS.EVIDENCE).filter(function (e) {
     return String(e.client_id || '').trim() === clientId && String(e.status || 'active') !== 'rejected';
   }).map(function (e) {
     return {
       evidence_id: String(e.evidence_id || ''), claim: String(e.claim || ''), code: String(e.code || ''),
+      descriptor: normalizeDescriptor_(e.descriptor),
       source: String(e.source || ''), source_ref: String(e.source_ref || ''), confidence: String(e.confidence || ''),
       missing: String(e.missing || ''), next_action: String(e.next_action || ''), origin: String(e.origin || ''),
       run_id: String(e.run_id || ''), status: String(e.status || 'active'), captured_at: String(e.captured_at || '')
@@ -362,6 +405,7 @@ function readEvidence_(clientId) {
 
 /** Thay toàn bộ evidence do AI tạo cho khách bằng bộ mới (giữ evidence do người nhập). Trả về danh sách đã ghi. */
 function replaceAiEvidence_(clientId, runId, items) {
+  ensureColumn_(TABS.EVIDENCE, 'descriptor');
   var sheet = getActiveSpreadsheet_().getSheetByName(TABS.EVIDENCE);
   var existing = readTabAsObjects_(TABS.EVIDENCE);
   // Đánh dấu bản AI cũ là 'superseded' (không xóa dòng để giữ lịch sử)
@@ -385,6 +429,7 @@ function replaceAiEvidence_(clientId, runId, items) {
     var id = 'E-' + (maxN < 10 ? '00' : maxN < 100 ? '0' : '') + maxN;
     var rec = {
       evidence_id: id, client_id: clientId, claim: String(it.claim || ''), code: String(it.code || 'U'),
+      descriptor: normalizeDescriptor_(it.descriptor),
       source: String(it.source || ''), source_ref: String(it.source_ref || ''), confidence: String(it.confidence || ''),
       missing: String(it.missing || ''), next_action: String(it.next_action || ''), origin: 'ai',
       run_id: runId, status: 'active', captured_at: now
@@ -399,6 +444,7 @@ function replaceAiEvidence_(clientId, runId, items) {
 function saveEvidence_(input) {
   var clientId = String(input.client_id || '').trim();
   if (!clientId) throw new Error('Thiếu mã khách.');
+  ensureColumn_(TABS.EVIDENCE, 'descriptor');
   var id = String(input.evidence_id || '').trim();
   if (!id) {
     var maxN = 0;
@@ -414,6 +460,7 @@ function saveEvidence_(input) {
   ['claim', 'code', 'source', 'source_ref', 'confidence', 'missing', 'next_action', 'status'].forEach(function (k) {
     if (input[k] !== undefined) rec[k] = String(input[k]);
   });
+  if (input.descriptor !== undefined) rec.descriptor = normalizeDescriptor_(input.descriptor);
   if (!input.evidence_id) { rec.origin = 'human'; rec.captured_at = nowIso_(); rec.status = rec.status || 'active'; }
   upsertRowByHeader_(TABS.EVIDENCE, rec, function (row) {
     return String(row.evidence_id || '') === id && String(row.client_id || '').trim() === clientId;

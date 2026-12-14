@@ -116,7 +116,8 @@ var SCHEMAS = {
     'gate', 'title', 'mode', 'auto_if', 'notify', 'undo_hours', 'note'
   ],
   Journey: [
-    'client_id', 'cos_stage', 'substate', 'autopilot', 'client_decision', 'due_at', 'updated_at', 'note'
+    'client_id', 'cos_stage', 'substate', 'autopilot', 'client_decision', 'due_at', 'updated_at', 'note',
+    'module_d_status', 'module_d_rationale'
   ],
   Gates: [
     'gate_id', 'client_id', 'gate', 'decision', 'mode', 'decided_by', 'rationale',
@@ -128,7 +129,7 @@ var SCHEMAS = {
   ],
   Evidence: [
     'evidence_id', 'client_id', 'claim', 'code', 'source', 'source_ref', 'confidence',
-    'missing', 'next_action', 'origin', 'run_id', 'status', 'captured_at'
+    'missing', 'next_action', 'origin', 'run_id', 'status', 'captured_at', 'descriptor'
   ],
   Artifacts: [
     'artifact_id', 'client_id', 'type', 'title', 'version', 'status', 'content',
@@ -164,10 +165,10 @@ var PLAIN_TEXT_COLUMNS = {
   EventLog: ['timestamp', 'level', 'event', 'client_id'],
   Pipelines: ['pipeline_id', 'step_key', 'depends_on', 'model', 'effort', 'transport', 'output_kind'],
   GatePolicy: ['gate', 'mode', 'auto_if'],
-  Journey: ['client_id', 'substate', 'due_at', 'updated_at'],
+  Journey: ['client_id', 'substate', 'due_at', 'updated_at', 'module_d_status'],
   Gates: ['gate_id', 'client_id', 'gate', 'evidence_ids', 'artifact_id', 'decided_at', 'undo_until'],
   Jobs: ['job_id', 'client_id', 'type', 'payload', 'run_at', 'created_at', 'updated_at'],
-  Evidence: ['evidence_id', 'client_id', 'code', 'run_id', 'captured_at'],
+  Evidence: ['evidence_id', 'client_id', 'code', 'run_id', 'captured_at', 'descriptor'],
   Artifacts: ['artifact_id', 'client_id', 'type', 'run_id', 'created_at', 'updated_at', 'sent_at'],
   AiRuns: ['run_id', 'client_id', 'started_at', 'finished_at'],
   AiSteps: ['run_id', 'step_key', 'batch_id', 'started_at', 'finished_at'],
