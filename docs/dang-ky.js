@@ -81,20 +81,22 @@
       '<a class="brand-logo-link" href="dang-ky.html" aria-label="Đào Thuận — Personal Brand Architecture">' +
       '<img class="brand-logo" src="logo-dao-thuan.svg" alt="Đào Thuận — Strategic Thinking &amp; Execution">' +
       '</a>' +
-      (stored ? '<a class="brand-return-link" href="#l=' + encodeURIComponent(stored) + '">Xem hồ sơ đã gửi</a>' : '') +
+      (stored
+        ? '<a class="brand-return-link" href="#l=' + encodeURIComponent(stored) + '">Xem hồ sơ đã gửi</a>'
+        : '<span class="brand-tag">PERSONAL BRAND ARCHITECTURE</span>') +
       '</header>';
   }
 
   function renderHeroSection() {
     return '<section class="hero">' +
-      '<p class="hero-eyebrow">Kết nối cùng Đào Thuận</p>' +
+      '<div class="hero-eyebrow-row"><span class="hero-rule" aria-hidden="true"></span><p class="hero-eyebrow">Kết nối cùng Đào Thuận</p></div>' +
       '<h1 class="hero-title">Khởi đầu hành trình thương hiệu cá nhân</h1>' +
       '<div class="hero-intro">' +
       '<p>Mến chào anh chị,</p>' +
       '<p>Đào Thuận rất vui khi anh chị ghé thăm và dành thời gian kết nối.</p>' +
       '<p>Một thương hiệu cá nhân có giá trị không chỉ bắt đầu từ cách chúng ta xuất hiện trước công chúng, mà còn từ việc thấu hiểu chính mình: năng lực, trải nghiệm, thế giới quan, những giá trị theo đuổi và con đường muốn xây dựng trong tương lai.</p>' +
       '<p>Thông qua một vài thông tin dưới đây, Thuận mong muốn hiểu hơn về anh chị, từ đó có sự chuẩn bị tốt nhất cho buổi trao đổi chuyên sâu nếu chúng ta có cơ hội đồng hành.</p>' +
-      '<p>Anh chị vui lòng dành khoảng 5–7 phút để hoàn thành biểu mẫu nhé.</p>' +
+      '<p>Anh chị vui lòng dành vài phút hoàn thành biểu mẫu giúp Thuận nhé!</p>' +
       '</div>' +
       '<div class="hero-meta"><span class="hero-meta__dot" aria-hidden="true"></span>THỜI GIAN HOÀN THÀNH: 5–7 PHÚT</div>' +
       '</section>';
@@ -137,10 +139,11 @@
       '<p class="field-error" id="err_preferred_pronoun_other" role="alert"></p>' +
       '</div>';
 
-    return '<section class="form-section" id="sec-01">' +
-      '<span class="section-kicker">Phần 01</span>' +
+    return '<section class="form-section form-module" id="sec-01">' +
+      '<div class="section-head">' +
       '<h2 class="section-heading">Thông tin kết nối</h2>' +
       '<p class="section-desc">Những thông tin cơ bản để Thuận có thể liên hệ và trao đổi với anh chị.</p>' +
+      '</div>' +
       '<div class="field" data-field="full_name">' +
       '<label class="field-label" for="fFullName">Họ và tên<span class="field-req" aria-hidden="true">*</span></label>' +
       '<input class="field-input" type="text" id="fFullName" name="full_name" autocomplete="name" placeholder="Nhập họ và tên" required aria-required="true" aria-describedby="err_full_name">' +
@@ -172,10 +175,11 @@
   }
 
   function renderCurrentSituationSection() {
-    return '<section class="form-section" id="sec-02">' +
-      '<span class="section-kicker">Phần 02</span>' +
+    return '<section class="form-section form-module" id="sec-02">' +
+      '<div class="section-head">' +
       '<h2 class="section-heading">Bối cảnh và mục tiêu hiện tại</h2>' +
       '<p class="section-desc">Thuận muốn hiểu hơn về công việc, hoạt động kinh doanh và những điều anh chị đang mong muốn thay đổi.</p>' +
+      '</div>' +
       renderTextAreaField({
         id: 'fQ1', name: 'current_profession', required: true,
         label: '1. Hiện tại anh/chị đang làm công việc, kinh doanh hoặc hoạt động trong lĩnh vực nào?',
@@ -206,10 +210,11 @@
   }
 
   function renderBrandDirectionSection() {
-    return '<section class="form-section" id="sec-03">' +
-      '<span class="section-kicker">Phần 03</span>' +
+    return '<section class="form-section form-module" id="sec-03">' +
+      '<div class="section-head">' +
       '<h2 class="section-heading">Bản sắc và định hướng thương hiệu</h2>' +
       '<p class="section-desc">Đây là phần giúp Thuận hiểu không chỉ anh chị đang làm gì, mà còn hiểu những giá trị và tiềm năng có thể phát triển thành một thương hiệu cá nhân khác biệt.</p>' +
+      '</div>' +
       renderTextAreaField({
         id: 'fQ6', name: 'unique_strengths', required: true,
         label: '6. Theo anh/chị, đâu là những thế mạnh, kinh nghiệm hoặc giá trị khác biệt mà mình đang sở hữu?',
@@ -223,41 +228,54 @@
       '</section>';
   }
 
+  function formatPriceParts(n) {
+    return {
+      amount: String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
+      currency: 'VNĐ'
+    };
+  }
+
   function renderSelectableServiceCard(opts) {
-    return '<label class="service-card" for="' + esc(opts.id) + '">' +
+    var tierCls = opts.dark ? ' service-card--dark' : ' service-card--light';
+    var checkSvg = '<svg class="service-card__check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    return '<label class="service-card' + tierCls + '" for="' + esc(opts.id) + '">' +
       '<input type="radio" id="' + esc(opts.id) + '" name="interested_service" value="' + esc(opts.value) + '">' +
       '<div class="service-card__top">' +
-      '<p class="service-card__eyebrow">' + esc(opts.eyebrow) + '</p>' +
-      '<span class="radio-dot" aria-hidden="true"></span>' +
+      '<span class="service-card__eyebrow">' + esc(opts.eyebrow) + '</span>' +
+      '<span class="service-card__duration">' + esc(opts.duration) + '</span>' +
       '</div>' +
       '<h3 class="service-card__title">' + esc(opts.title) + '</h3>' +
       '<div class="service-card__price-row">' +
-      '<span class="service-card__price">' + esc(opts.price) + '</span>' +
-      '<span class="service-card__duration">' + esc(opts.duration) + '</span>' +
+      '<span class="service-card__price">' + esc(opts.priceParts.amount) + '</span>' +
+      '<span class="service-card__currency">' + esc(opts.priceParts.currency) + '</span>' +
       '</div>' +
+      '<div class="service-card__divider" aria-hidden="true"></div>' +
       '<p class="service-card__desc">' + esc(opts.desc) + '</p>' +
       '<ul class="service-card__list">' +
-      opts.deliverables.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') +
+      opts.deliverables.map(function (d) { return '<li>' + checkSvg + '<span>' + esc(d) + '</span></li>'; }).join('') +
       '</ul>' +
       '<span class="service-card__cta" data-cta-default="Chọn gói này" data-cta-selected="✓ Đã chọn gói này">Chọn gói này</span>' +
       '</label>';
   }
 
   function renderServiceSelectionSection(cfg) {
-    var priceDiag = vnd((cfg && cfg.price_diagnosis) || 2900000);
-    var priceArch = vnd((cfg && cfg.price_architecture) || 29800000);
-    return '<section class="form-section" id="sec-04">' +
-      '<span class="section-kicker">Phần 04</span>' +
+    var priceDiag = formatPriceParts((cfg && cfg.price_diagnosis) || 2900000);
+    var priceArch = formatPriceParts((cfg && cfg.price_architecture) || 29800000);
+    var compassSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>';
+    return '<section class="form-section form-module" id="sec-04">' +
+      '<div class="section-head">' +
       '<h2 class="section-heading">Giải pháp anh/chị quan tâm</h2>' +
       '<p class="section-desc">Thuận hiện có hai hình thức làm việc để phù hợp với những giai đoạn và mức độ nhu cầu khác nhau. Anh/chị chọn trực tiếp hình thức phù hợp bên dưới.</p>' +
+      '</div>' +
       '<div class="field" data-field="interested_service" role="radiogroup" aria-label="Chọn hình thức quan tâm" aria-describedby="err_interested_service">' +
       '<div class="service-grid">' +
       renderSelectableServiceCard({
         id: 'svc_diagnostic',
         value: 'DIAGNOSTIC',
+        dark: false,
         eyebrow: 'EXPERT DIAGNOSTIC',
         title: 'Chẩn đoán chuyên sâu 1:1',
-        price: priceDiag,
+        priceParts: priceDiag,
         duration: '90 PHÚT',
         desc: 'Một buổi làm việc chuyên sâu nhằm đánh giá hiện trạng và xác định hướng phát triển.',
         deliverables: [
@@ -269,9 +287,10 @@
       renderSelectableServiceCard({
         id: 'svc_architecture',
         value: 'ARCHITECTURE',
+        dark: true,
         eyebrow: 'EXPERT SYSTEM ARCHITECTURE',
         title: 'Đồng hành thiết kế hệ thống chuyên gia',
-        price: priceArch,
+        priceParts: priceArch,
         duration: '6 TUẦN',
         desc: 'Chương trình đồng hành nhằm thiết kế hệ thống thương hiệu và kinh doanh chuyên gia.',
         deliverables: [
@@ -285,8 +304,9 @@
       '<label class="service-card service-card--wide" for="svc_unsure">' +
       '<input type="radio" id="svc_unsure" name="interested_service" value="UNSURE">' +
       '<div class="service-card__wide-main">' +
-      '<span class="radio-dot" aria-hidden="true"></span>' +
-      '<div>' +
+      '<span class="service-card__wide-emblem" aria-hidden="true">' + compassSvg + '</span>' +
+      '<div class="service-card__wide-copy">' +
+      '<p class="service-card__wide-kicker">TƯ VẤN ĐỊNH HƯỚNG</p>' +
       '<p class="service-card__wide-title">Cả hai / Tôi cần được tư vấn lựa chọn.</p>' +
       '<p class="service-card__wide-sub">Thuận đọc kỹ thông tin của anh/chị và đề xuất hình thức phù hợp nhất.</p>' +
       '</div>' +
@@ -300,9 +320,10 @@
   }
 
   function renderPrivacySection() {
-    return '<section class="form-section" id="sec-05">' +
-      '<span class="section-kicker">Phần 05</span>' +
+    return '<section class="form-section form-module" id="sec-05">' +
+      '<div class="section-head">' +
       '<h2 class="section-heading">Xác nhận và bảo mật</h2>' +
+      '</div>' +
       '<div class="field" data-field="privacy_consent">' +
       '<label class="consent-box" for="fConsent">' +
       '<input type="checkbox" id="fConsent" name="privacy_consent" aria-required="true" aria-describedby="err_privacy_consent">' +
