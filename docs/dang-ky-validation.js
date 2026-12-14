@@ -55,6 +55,13 @@
         return ALLOWED_PRONOUNS.indexOf(trimStr(d.preferred_pronoun).toLowerCase()) !== -1
           ? ''
           : 'Anh/chị vui lòng chọn cách xưng hô phù hợp.';
+      case 'preferred_pronoun_other':
+        if (trimStr(d.preferred_pronoun).toLowerCase() === 'khác') {
+          return trimStr(d.preferred_pronoun_other)
+            ? ''
+            : 'Anh/chị vui lòng ghi rõ cách xưng hô mong muốn.';
+        }
+        return '';
       case 'phone':
         if (trimStr(d.phone) && !isValidPhone(d.phone)) {
           return 'Số điện thoại chưa đúng định dạng (cần 9–15 chữ số).';
@@ -99,7 +106,7 @@
   }
 
   var STEP_FIELDS = [
-    ['full_name', 'preferred_pronoun', 'phone', 'email', 'contact_method'],
+    ['full_name', 'preferred_pronoun', 'preferred_pronoun_other', 'phone', 'email', 'contact_method'],
     ['current_profession', 'desired_outcome', 'main_obstacle', 'implementation_timeline'],
     ['unique_strengths', 'future_vision'],
     ['interested_service'],
@@ -137,7 +144,10 @@
   function buildCrmPayload(data, source, website) {
     var d = data || {};
     var fullName = trimStr(d.full_name);
-    var pronoun = trimStr(d.preferred_pronoun).toLowerCase();
+    var rawPronoun = trimStr(d.preferred_pronoun).toLowerCase();
+    var pronoun = rawPronoun === 'khác'
+      ? (trimStr(d.preferred_pronoun_other) || 'khác')
+      : rawPronoun;
     var phone = trimStr(d.phone);
     var email = trimStr(d.email);
     var svc = trimStr(d.interested_service).toUpperCase() || 'UNSURE';

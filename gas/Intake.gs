@@ -234,8 +234,9 @@ function handleLeadSubmit_(p) {
   if (!LEAD_SOURCES[source]) source = 'OTHER';
   var rawSvc = String(p.service || p.interested_service || '').trim().toUpperCase();
   var service = LEAD_SERVICES[rawSvc] ? rawSvc : 'UNSURE';
-  var sal = String(p.salutation !== undefined ? p.salutation : (p.preferred_pronoun || '')).trim().toLowerCase();
-  sal = (sal === 'anh' || sal === 'chị' || sal === 'khác') ? sal : '';
+  var salRaw = String(p.salutation !== undefined ? p.salutation : (p.preferred_pronoun || '')).trim();
+  var salLower = salRaw.toLowerCase();
+  var sal = (salLower === 'anh' || salLower === 'chị') ? salLower : salRaw.slice(0, 30);
 
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh/chị vui lòng bấm gửi lại.' };

@@ -282,6 +282,7 @@ var V = IntakeValidation;
 var validData = {
   full_name: 'Nguyễn Minh Quân',
   preferred_pronoun: 'khác',
+  preferred_pronoun_other: 'Cô',
   phone: '0912 345 678',
   email: 'quan@example.com',
   current_profession: 'Kiến trúc sư độc lập',
@@ -296,6 +297,7 @@ var validData = {
 };
 assert(V.validateAll(validData).ok === true, 'IntakeValidation: dữ liệu hợp lệ đủ 7 câu pass toàn bộ');
 assert(!V.validateAll(Object.assign({}, validData, { full_name: '   ' })).ok, 'IntakeValidation: từ chối chuỗi chỉ chứa khoảng trắng');
+assert(!V.validateStep(0, Object.assign({}, validData, { preferred_pronoun: 'khác', preferred_pronoun_other: '   ' })).ok, 'IntakeValidation: chọn Khác phải nhập cách xưng hô cụ thể');
 assert(!V.validateStep(0, Object.assign({}, validData, { phone: '', email: '' })).ok, 'IntakeValidation: bắt buộc ít nhất SĐT hoặc Email');
 assert(V.validateStep(0, Object.assign({}, validData, { phone: '', email: 'quan@example.com' })).ok, 'IntakeValidation: chỉ nhập Email vẫn hợp lệ');
 assert(V.validateStep(0, Object.assign({}, validData, { phone: '0912345678', email: '' })).ok, 'IntakeValidation: chỉ nhập SĐT vẫn hợp lệ');
@@ -308,15 +310,15 @@ assert(!V.validateStep(3, Object.assign({}, validData, { interested_service: '' 
 assert(!V.validateStep(4, Object.assign({}, validData, { privacy_consent: false })).ok, 'IntakeValidation: bắt buộc đồng ý bảo mật');
 
 var crmPayload = V.buildCrmPayload(validData, 'WEBSITE', '');
-assert(crmPayload.full_name === 'Nguyễn Minh Quân' && crmPayload.preferred_pronoun === 'khác' &&
+assert(crmPayload.full_name === 'Nguyễn Minh Quân' && crmPayload.preferred_pronoun === 'Cô' && crmPayload.salutation === 'Cô' &&
   crmPayload.unique_strengths === validData.unique_strengths && crmPayload.future_vision === validData.future_vision &&
   crmPayload.status === 'new' && crmPayload.answers.q6 === validData.unique_strengths && crmPayload.answers.q7 === validData.future_vision,
-  'buildCrmPayload tạo đúng object CRM chuẩn và trường tương thích Intake.gs');
+  'buildCrmPayload tạo đúng object CRM chuẩn, gán xưng hô Khác cụ thể và trường tương thích Intake.gs');
 
 // Gửi thẳng CRM payload vào backend Intake.gs (không cần truyền trường cũ name/answers)
 var crmOnly = {
   full_name: 'Lê Hoàng Anh',
-  preferred_pronoun: 'khác',
+  preferred_pronoun: 'Cô',
   email: 'hoanganh@example.com',
   current_profession: 'Chuyên gia đào tạo lãnh đạo',
   desired_outcome: 'Chuẩn hóa hệ thống thương hiệu cá nhân',
@@ -331,10 +333,10 @@ var crmOnly = {
 };
 var crmSub = lead('submit', '', crmOnly);
 var crmLead = readLeads_().filter(function (l) { return l.email === 'hoanganh@example.com'; })[0];
-assert(crmSub.ok && crmLead && crmLead.salutation === 'khác' &&
+assert(crmSub.ok && crmLead && crmLead.salutation === 'Cô' &&
   crmLead.answers.q6 === crmOnly.unique_strengths && crmLead.answers.q7 === crmOnly.future_vision &&
   crmLead.service === 'ARCHITECTURE',
-  'Backend Intake.gs tiếp nhận chuẩn CRM payload (7 câu q1–q7, xưng hô khác, dịch vụ)');
+  'Backend Intake.gs tiếp nhận chuẩn CRM payload (7 câu q1–q7, xưng hô tùy chỉnh, dịch vụ)');
 
 print('');
 print('==============================');

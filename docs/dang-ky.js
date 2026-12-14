@@ -1,14 +1,10 @@
 /**
  * dang-ky.js — Hệ thống tiếp nhận khách hàng (Personal Brand Intake Form — COS Stage 1–2)
- * ĐÀO THUẬN | PERSONAL BRAND ARCHITECTURE
+ * ĐÀO THUẬN | PERSONAL BRAND ARCHITECTURE (Apple Porcelain Minimalism + OKLCH)
  *
  * Cấu trúc component tách biệt:
- *   BrandHeader · HeroSection · FormProgress · ContactSection · CurrentSituationSection
+ *   BrandHeader · HeroSection · ContactSection · CurrentSituationSection
  *   BrandDirectionSection · ServiceSelectionSection · PrivacySection · SuccessPage · StatusView
- *
- * Routing:
- *   dang-ky.html?src=FB_PAGE  → Screen 01 (Form 5 phần) → Screen 02 (Success Page sau khi backend lưu)
- *   dang-ky.html#l=<token>    → Status View (khách quay lại xem kết quả thẩm định / QR / lịch / Pre-work)
  */
 (function () {
   'use strict';
@@ -16,22 +12,11 @@
   var CFG = window.APP_CONFIG || {};
   var V = window.IntakeValidation;
   var STORE_KEY = 'thcn_lead_token';
-  var MOBILE_BP = 640;
-
-  var SECTIONS = [
-    { id: 'sec-01', num: '01', shortLabel: 'Thông tin kết nối' },
-    { id: 'sec-02', num: '02', shortLabel: 'Bối cảnh và mục tiêu' },
-    { id: 'sec-03', num: '03', shortLabel: 'Bản sắc và định hướng' },
-    { id: 'sec-04', num: '04', shortLabel: 'Giải pháp quan tâm' },
-    { id: 'sec-05', num: '05', shortLabel: 'Xác nhận' }
-  ];
 
   var state = {
-    currentStep: 0,
     touched: {},
     submittedOnce: false,
     submitting: false,
-    isMobile: false,
     config: {}
   };
 
@@ -93,23 +78,16 @@
       try { stored = localStorage.getItem(STORE_KEY) || ''; } catch (e) {}
     }
     return '<header class="brand-header">' +
-      '<div class="brand-wordmark">' +
-      '<span class="brand-name">ĐÀO THUẬN</span>' +
-      '<span class="brand-tagline">PERSONAL BRAND ARCHITECTURE</span>' +
-      '</div>' +
+      '<a class="brand-logo-link" href="dang-ky.html" aria-label="Đào Thuận — Personal Brand Architecture">' +
+      '<img class="brand-logo" src="logo-dao-thuan.svg" alt="Đào Thuận — Strategic Thinking &amp; Execution">' +
+      '</a>' +
       (stored ? '<a class="brand-return-link" href="#l=' + encodeURIComponent(stored) + '">Xem hồ sơ đã gửi</a>' : '') +
       '</header>';
   }
 
   function renderHeroSection() {
     return '<section class="hero">' +
-      '<div class="hero-visual" aria-hidden="true">' +
-      '<div class="hero-visual__plane-a"></div>' +
-      '<div class="hero-visual__plane-b"></div>' +
-      '<div class="hero-visual__line"></div>' +
-      '<span class="hero-visual__mark">ARCHITECTURE · STRATEGY · IDENTITY</span>' +
-      '</div>' +
-      '<p class="hero-subtitle">Kết nối cùng Đào Thuận</p>' +
+      '<p class="hero-eyebrow">Kết nối cùng Đào Thuận</p>' +
       '<h1 class="hero-title">Khởi đầu hành trình thương hiệu cá nhân</h1>' +
       '<div class="hero-intro">' +
       '<p>Mến chào anh chị,</p>' +
@@ -118,26 +96,8 @@
       '<p>Thông qua một vài thông tin dưới đây, Thuận mong muốn hiểu hơn về anh chị, từ đó có sự chuẩn bị tốt nhất cho buổi trao đổi chuyên sâu nếu chúng ta có cơ hội đồng hành.</p>' +
       '<p>Anh chị vui lòng dành khoảng 5–7 phút để hoàn thành biểu mẫu nhé.</p>' +
       '</div>' +
-      '<div class="hero-meta">THỜI GIAN HOÀN THÀNH: 5–7 PHÚT</div>' +
+      '<div class="hero-meta"><span class="hero-meta__dot" aria-hidden="true"></span>THỜI GIAN HOÀN THÀNH: 5–7 PHÚT</div>' +
       '</section>';
-  }
-
-  function renderFormProgress() {
-    var active = SECTIONS[state.currentStep] || SECTIONS[0];
-    return '<div class="mobile-step-head">' +
-      '<span>Phần ' + active.num + ' / 05</span>' +
-      '<span>' + esc(active.shortLabel) + '</span>' +
-      '</div>' +
-      '<ol class="progress-list">' +
-      SECTIONS.map(function (s, idx) {
-        var cls = 'progress-btn' + (idx === state.currentStep ? ' is-active' : '');
-        return '<li class="progress-item">' +
-          '<button type="button" class="' + cls + '" data-step-jump="' + idx + '" aria-label="Phần ' + s.num + ': ' + esc(s.shortLabel) + '">' +
-          '<span class="progress-num">' + s.num + '</span>' +
-          '<span class="progress-label">' + esc(s.shortLabel) + '</span>' +
-          '</button></li>';
-      }).join('') +
-      '</ol>';
   }
 
   function renderTextAreaField(opts) {
@@ -167,12 +127,19 @@
       }).join('') +
       '</div>' +
       '<p class="field-error" id="err_' + esc(opts.name) + '" role="alert"></p>' +
+      (opts.extraHtml || '') +
       '</div>';
   }
 
   function renderContactSection() {
-    return '<section class="form-section" id="sec-01" data-step="0">' +
-      '<h2 class="section-heading">01 — THÔNG TIN KẾT NỐI</h2>' +
+    var otherInput = '<div class="field pronoun-other-wrap hidden" id="pronounOtherWrap" data-field="preferred_pronoun_other">' +
+      '<input class="field-input" type="text" id="fPronounOther" name="preferred_pronoun_other" placeholder="Nhập cách xưng hô mong muốn (VD: Cô, Chú, Em, Thầy...)" aria-label="Cách xưng hô khác" aria-describedby="err_preferred_pronoun_other">' +
+      '<p class="field-error" id="err_preferred_pronoun_other" role="alert"></p>' +
+      '</div>';
+
+    return '<section class="form-section" id="sec-01">' +
+      '<span class="section-kicker">Phần 01</span>' +
+      '<h2 class="section-heading">Thông tin kết nối</h2>' +
       '<p class="section-desc">Những thông tin cơ bản để Thuận có thể liên hệ và trao đổi với anh chị.</p>' +
       '<div class="field" data-field="full_name">' +
       '<label class="field-label" for="fFullName">Họ và tên<span class="field-req" aria-hidden="true">*</span></label>' +
@@ -183,30 +150,31 @@
         name: 'preferred_pronoun',
         label: 'Anh/chị muốn Thuận xưng hô như thế nào?',
         options: V.PRONOUN_OPTIONS,
-        inline: true
+        inline: true,
+        extraHtml: otherInput
       }) +
       '<div class="field-grid-2">' +
       '<div class="field" data-field="phone">' +
       '<label class="field-label" for="fPhone">Số điện thoại / Zalo</label>' +
-      '<input class="field-input" type="tel" id="fPhone" name="phone" autocomplete="tel" inputmode="tel" placeholder="Nhập số điện thoại" aria-describedby="err_phone contactHelper">' +
+      '<input class="field-input" type="tel" id="fPhone" name="phone" autocomplete="tel" inputmode="tel" placeholder="Nhập số điện thoại" aria-describedby="err_phone err_contact_method">' +
       '<p class="field-error" id="err_phone" role="alert"></p>' +
       '</div>' +
       '<div class="field" data-field="email">' +
       '<label class="field-label" for="fEmail">Email</label>' +
-      '<input class="field-input" type="email" id="fEmail" name="email" autocomplete="email" placeholder="Nhập email" aria-describedby="err_email contactHelper">' +
+      '<input class="field-input" type="email" id="fEmail" name="email" autocomplete="email" placeholder="Nhập email" aria-describedby="err_email err_contact_method">' +
       '<p class="field-error" id="err_email" role="alert"></p>' +
       '</div>' +
       '</div>' +
-      '<div class="field" data-field="contact_method" style="margin-top:8px">' +
-      '<p class="field-helper" id="contactHelper" style="margin-top:0">Anh/chị vui lòng cung cấp ít nhất một trong hai thông tin liên hệ.</p>' +
+      '<div class="field" data-field="contact_method" style="margin-top:4px">' +
       '<p class="field-error" id="err_contact_method" role="alert"></p>' +
       '</div>' +
       '</section>';
   }
 
   function renderCurrentSituationSection() {
-    return '<section class="form-section" id="sec-02" data-step="1">' +
-      '<h2 class="section-heading">02 — BỐI CẢNH VÀ MỤC TIÊU HIỆN TẠI</h2>' +
+    return '<section class="form-section" id="sec-02">' +
+      '<span class="section-kicker">Phần 02</span>' +
+      '<h2 class="section-heading">Bối cảnh và mục tiêu hiện tại</h2>' +
       '<p class="section-desc">Thuận muốn hiểu hơn về công việc, hoạt động kinh doanh và những điều anh chị đang mong muốn thay đổi.</p>' +
       renderTextAreaField({
         id: 'fQ1', name: 'current_profession', required: true,
@@ -238,8 +206,9 @@
   }
 
   function renderBrandDirectionSection() {
-    return '<section class="form-section" id="sec-03" data-step="2">' +
-      '<h2 class="section-heading">03 — BẢN SẮC VÀ ĐỊNH HƯỚNG THƯƠNG HIỆU</h2>' +
+    return '<section class="form-section" id="sec-03">' +
+      '<span class="section-kicker">Phần 03</span>' +
+      '<h2 class="section-heading">Bản sắc và định hướng thương hiệu</h2>' +
       '<p class="section-desc">Đây là phần giúp Thuận hiểu không chỉ anh chị đang làm gì, mà còn hiểu những giá trị và tiềm năng có thể phát triển thành một thương hiệu cá nhân khác biệt.</p>' +
       renderTextAreaField({
         id: 'fQ6', name: 'unique_strengths', required: true,
@@ -254,9 +223,13 @@
       '</section>';
   }
 
-  function renderServiceCard(opts) {
-    return '<article class="service-card">' +
+  function renderSelectableServiceCard(opts) {
+    return '<label class="service-card" for="' + esc(opts.id) + '">' +
+      '<input type="radio" id="' + esc(opts.id) + '" name="interested_service" value="' + esc(opts.value) + '">' +
+      '<div class="service-card__top">' +
       '<p class="service-card__eyebrow">' + esc(opts.eyebrow) + '</p>' +
+      '<span class="radio-dot" aria-hidden="true"></span>' +
+      '</div>' +
       '<h3 class="service-card__title">' + esc(opts.title) + '</h3>' +
       '<div class="service-card__price-row">' +
       '<span class="service-card__price">' + esc(opts.price) + '</span>' +
@@ -266,17 +239,22 @@
       '<ul class="service-card__list">' +
       opts.deliverables.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') +
       '</ul>' +
-      '</article>';
+      '<span class="service-card__cta" data-cta-default="Chọn gói này" data-cta-selected="✓ Đã chọn gói này">Chọn gói này</span>' +
+      '</label>';
   }
 
   function renderServiceSelectionSection(cfg) {
     var priceDiag = vnd((cfg && cfg.price_diagnosis) || 2900000);
     var priceArch = vnd((cfg && cfg.price_architecture) || 29800000);
-    return '<section class="form-section" id="sec-04" data-step="3">' +
-      '<h2 class="section-heading">04 — GIẢI PHÁP ANH/CHỊ QUAN TÂM</h2>' +
-      '<p class="section-desc">Thuận hiện có hai hình thức làm việc để phù hợp với những giai đoạn và mức độ nhu cầu khác nhau.</p>' +
+    return '<section class="form-section" id="sec-04">' +
+      '<span class="section-kicker">Phần 04</span>' +
+      '<h2 class="section-heading">Giải pháp anh/chị quan tâm</h2>' +
+      '<p class="section-desc">Thuận hiện có hai hình thức làm việc để phù hợp với những giai đoạn và mức độ nhu cầu khác nhau. Anh/chị chọn trực tiếp hình thức phù hợp bên dưới.</p>' +
+      '<div class="field" data-field="interested_service" role="radiogroup" aria-label="Chọn hình thức quan tâm" aria-describedby="err_interested_service">' +
       '<div class="service-grid">' +
-      renderServiceCard({
+      renderSelectableServiceCard({
+        id: 'svc_diagnostic',
+        value: 'DIAGNOSTIC',
         eyebrow: 'EXPERT DIAGNOSTIC',
         title: 'Chẩn đoán chuyên sâu 1:1',
         price: priceDiag,
@@ -288,7 +266,9 @@
           '3 ưu tiên chiến lược cần tập trung.'
         ]
       }) +
-      renderServiceCard({
+      renderSelectableServiceCard({
+        id: 'svc_architecture',
+        value: 'ARCHITECTURE',
         eyebrow: 'EXPERT SYSTEM ARCHITECTURE',
         title: 'Đồng hành thiết kế hệ thống chuyên gia',
         price: priceArch,
@@ -302,19 +282,27 @@
         ]
       }) +
       '</div>' +
-      renderRadioGroup({
-        name: 'interested_service',
-        label: 'Anh/chị quan tâm đến hình thức nào dưới đây?',
-        options: V.SERVICE_OPTIONS,
-        inline: false
-      }) +
+      '<label class="service-card service-card--wide" for="svc_unsure">' +
+      '<input type="radio" id="svc_unsure" name="interested_service" value="UNSURE">' +
+      '<div class="service-card__wide-main">' +
+      '<span class="radio-dot" aria-hidden="true"></span>' +
+      '<div>' +
+      '<p class="service-card__wide-title">Cả hai / Tôi cần được tư vấn lựa chọn.</p>' +
+      '<p class="service-card__wide-sub">Thuận đọc kỹ thông tin của anh/chị và đề xuất hình thức phù hợp nhất.</p>' +
+      '</div>' +
+      '</div>' +
+      '<span class="service-card__cta" data-cta-default="Chọn mục này" data-cta-selected="✓ Đã chọn">Chọn mục này</span>' +
+      '</label>' +
+      '<p class="field-error" id="err_interested_service" role="alert"></p>' +
+      '</div>' +
       '<p class="service-footer-note">Mức phí đã bao gồm VAT. Anh/chị chỉ thực hiện thanh toán sau khi Thuận đã trao đổi và xác nhận mức độ phù hợp của nhu cầu.</p>' +
       '</section>';
   }
 
   function renderPrivacySection() {
-    return '<section class="form-section" id="sec-05" data-step="4">' +
-      '<h2 class="section-heading">05 — XÁC NHẬN VÀ BẢO MẬT</h2>' +
+    return '<section class="form-section" id="sec-05">' +
+      '<span class="section-kicker">Phần 05</span>' +
+      '<h2 class="section-heading">Xác nhận và bảo mật</h2>' +
       '<div class="field" data-field="privacy_consent">' +
       '<label class="consent-box" for="fConsent">' +
       '<input type="checkbox" id="fConsent" name="privacy_consent" aria-required="true" aria-describedby="err_privacy_consent">' +
@@ -334,8 +322,11 @@
 
   function renderSuccessPage() {
     return '<div class="success-screen">' +
+      '<div class="success-brand">' +
+      '<img class="brand-logo" src="logo-dao-thuan.svg" alt="Đào Thuận — Strategic Thinking &amp; Execution">' +
+      '</div>' +
       '<div class="success-icon" aria-hidden="true">' +
-      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
       '</div>' +
       '<h1 class="success-title">CẢM ƠN ANH CHỊ ĐÃ KẾT NỐI!</h1>' +
       '<div class="success-body">' +
@@ -372,6 +363,7 @@
     return {
       full_name: val('full_name'),
       preferred_pronoun: radio('preferred_pronoun'),
+      preferred_pronoun_other: val('preferred_pronoun_other'),
       phone: val('phone'),
       email: val('email'),
       current_profession: val('current_profession'),
@@ -412,13 +404,6 @@
     var targetField = field === 'contact_method' ? 'phone' : field;
     var wrap = document.querySelector('[data-field="' + targetField + '"]') || document.querySelector('[data-field="' + field + '"]');
     if (!wrap) return;
-    if (state.isMobile) {
-      var sec = wrap.closest('.form-section');
-      if (sec) {
-        var idx = parseInt(sec.getAttribute('data-step'), 10);
-        if (!isNaN(idx) && idx !== state.currentStep) goToStep(idx, true);
-      }
-    }
     wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
     var focusable = wrap.querySelector('input, textarea');
     if (focusable) {
@@ -433,7 +418,7 @@
     if (field === 'phone' || field === 'email') {
       showFieldError('phone', V.validateField('phone', data));
       showFieldError('email', V.validateField('email', data));
-      if (state.touched.phone && state.touched.email || state.submittedOnce || data.phone.trim() || data.email.trim()) {
+      if ((state.touched.phone && state.touched.email) || state.submittedOnce || data.phone.trim() || data.email.trim()) {
         showFieldError('contact_method', V.validateField('contact_method', data));
       }
       return;
@@ -441,110 +426,35 @@
     showFieldError(field, V.validateField(field, data));
   }
 
+  function syncPronounOtherVisibility(shouldFocus) {
+    var wrap = $('pronounOtherWrap');
+    var input = $('fPronounOther');
+    if (!wrap) return;
+    var checked = document.querySelector('input[name="preferred_pronoun"]:checked');
+    var isOther = Boolean(checked && checked.value === 'khác');
+    wrap.classList.toggle('hidden', !isOther);
+    if (!isOther) {
+      showFieldError('preferred_pronoun_other', '');
+    } else if (shouldFocus && input) {
+      input.focus();
+    }
+  }
+
+  function syncServiceCardButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('label.service-card'), function (card) {
+      var radio = card.querySelector('input[name="interested_service"]');
+      var cta = card.querySelector('.service-card__cta');
+      var checked = Boolean(radio && radio.checked);
+      card.classList.toggle('is-selected', checked);
+      if (cta) {
+        cta.textContent = checked ? cta.getAttribute('data-cta-selected') : cta.getAttribute('data-cta-default');
+      }
+    });
+  }
+
   function autoExpandTextarea(ta) {
     ta.style.height = 'auto';
-    ta.style.height = Math.max(104, ta.scrollHeight) + 'px';
-  }
-
-  // ==================== DESKTOP PROGRESS & MOBILE 5-STEP ====================
-
-  function syncViewportMode() {
-    var nowMobile = window.innerWidth <= MOBILE_BP;
-    state.isMobile = nowMobile;
-    var surface = $('formSurface');
-    if (surface) surface.classList.toggle('is-mobile-wizard', nowMobile);
-    updateStepVisibility();
-    updateProgressUI();
-  }
-
-  function updateStepVisibility() {
-    var secs = document.querySelectorAll('#leadForm .form-section');
-    Array.prototype.forEach.call(secs, function (sec, idx) {
-      sec.classList.toggle('is-step-current', idx === state.currentStep);
-    });
-    renderStepNav();
-  }
-
-  function renderStepNav() {
-    var nav = $('stepNav');
-    if (!nav) return;
-    var idx = state.currentStep;
-    var isFirst = idx === 0;
-    var isLast = idx === SECTIONS.length - 1;
-    nav.classList.toggle('is-first-step', isFirst || isLast);
-    if (isLast) {
-      nav.innerHTML = '<button type="button" class="btn btn--secondary" id="prevStepBtn">Quay lại phần trước</button>';
-    } else if (isFirst) {
-      nav.innerHTML = '<button type="button" class="btn" id="nextStepBtn">Tiếp tục →</button>';
-    } else {
-      nav.innerHTML = '<button type="button" class="btn btn--secondary" id="prevStepBtn">← Quay lại</button>' +
-        '<button type="button" class="btn" id="nextStepBtn">Tiếp tục →</button>';
-    }
-    var prev = $('prevStepBtn');
-    var next = $('nextStepBtn');
-    if (prev) prev.addEventListener('click', function () { goToStep(Math.max(0, state.currentStep - 1), true); });
-    if (next) next.addEventListener('click', function () {
-      var data = readFormData();
-      var res = V.validateStep(state.currentStep, data);
-      applyValidationResult(res, V.STEP_FIELDS[state.currentStep]);
-      if (!res.ok) { focusAndScrollToField(res.firstField); return; }
-      goToStep(Math.min(SECTIONS.length - 1, state.currentStep + 1), true);
-    });
-  }
-
-  function goToStep(idx, scrollTop) {
-    state.currentStep = Math.max(0, Math.min(SECTIONS.length - 1, idx));
-    updateStepVisibility();
-    updateProgressUI();
-    if (scrollTop) {
-      var bar = $('progressSlot');
-      if (bar) bar.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }
-
-  function updateProgressUI() {
-    var slot = $('progressSlot');
-    if (!slot) return;
-    var data = readFormData();
-    slot.innerHTML = renderFormProgress();
-    Array.prototype.forEach.call(slot.querySelectorAll('[data-step-jump]'), function (btn) {
-      var idx = parseInt(btn.getAttribute('data-step-jump'), 10);
-      var stepOk = V.validateStep(idx, data).ok;
-      if (stepOk && idx !== state.currentStep) btn.classList.add('is-done');
-      btn.addEventListener('click', function () {
-        if (state.isMobile) {
-          if (idx > state.currentStep) {
-            var curRes = V.validateStep(state.currentStep, readFormData());
-            applyValidationResult(curRes, V.STEP_FIELDS[state.currentStep]);
-            if (!curRes.ok) { focusAndScrollToField(curRes.firstField); return; }
-          }
-          goToStep(idx, true);
-        } else {
-          state.currentStep = idx;
-          updateProgressUI();
-          var target = $(SECTIONS[idx].id);
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      });
-    });
-  }
-
-  function bindScrollSpy() {
-    if (typeof IntersectionObserver === 'undefined') return;
-    var secs = document.querySelectorAll('#leadForm .form-section');
-    var obs = new IntersectionObserver(function (entries) {
-      if (state.isMobile) return;
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          var idx = parseInt(entry.target.getAttribute('data-step'), 10);
-          if (!isNaN(idx) && idx !== state.currentStep) {
-            state.currentStep = idx;
-            updateProgressUI();
-          }
-        }
-      });
-    }, { rootMargin: '-25% 0px -60% 0px', threshold: 0 });
-    Array.prototype.forEach.call(secs, function (sec) { obs.observe(sec); });
+    ta.style.height = Math.max(108, ta.scrollHeight) + 'px';
   }
 
   // ==================== MOUNT & EVENTS ====================
@@ -565,8 +475,6 @@
     $('sec05Slot').innerHTML = renderPrivacySection();
 
     bindFormEvents();
-    syncViewportMode();
-    bindScrollSpy();
     showView('formView');
   }
 
@@ -584,7 +492,6 @@
       el.addEventListener('blur', function () {
         state.touched[name] = true;
         validateSingleOnInteract(name);
-        updateProgressUI();
       });
       el.addEventListener('input', function () {
         if (state.touched[name] || state.submittedOnce) {
@@ -600,9 +507,10 @@
           var card = other.closest('.radio-card');
           if (card) card.classList.toggle('is-selected', other.checked);
         });
+        if (name === 'preferred_pronoun') syncPronounOtherVisibility(true);
+        if (name === 'interested_service') syncServiceCardButtons();
         state.touched[name] = true;
         validateSingleOnInteract(name);
-        updateProgressUI();
       });
     });
 
@@ -611,12 +519,10 @@
       consent.addEventListener('change', function () {
         state.touched.privacy_consent = true;
         validateSingleOnInteract('privacy_consent');
-        updateProgressUI();
       });
     }
 
     form.addEventListener('submit', onFormSubmit);
-    window.addEventListener('resize', syncViewportMode);
   }
 
   function onFormSubmit(ev) {
