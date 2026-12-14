@@ -314,7 +314,7 @@
       '<span class="service-card__wide-emblem" aria-hidden="true">' + compassSvg + '</span>' +
       '<div class="service-card__wide-copy">' +
       '<p class="service-card__wide-kicker">TƯ VẤN ĐỊNH HƯỚNG</p>' +
-      '<p class="service-card__wide-title">Tôi cần được tư vấn lựa chọn.</p>' +
+      '<p class="service-card__wide-title">Tôi cần được tư vấn lựa chọn</p>' +
       '<p class="service-card__wide-sub">Thuận đọc kỹ thông tin của anh/chị và đề xuất hình thức phù hợp nhất.</p>' +
       '</div>' +
       '</div>' +
