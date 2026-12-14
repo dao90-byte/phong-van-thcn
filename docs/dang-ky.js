@@ -272,8 +272,7 @@
     var compassSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>';
     return '<section class="form-section form-module" id="sec-04">' +
       '<div class="section-head">' +
-      '<h2 class="section-heading">Giải pháp anh/chị quan tâm</h2>' +
-      '<p class="section-desc">Thuận hiện có hai hình thức làm việc để phù hợp với những giai đoạn và mức độ nhu cầu khác nhau. Anh/chị chọn trực tiếp hình thức phù hợp bên dưới.</p>' +
+      '<p class="section-desc" style="margin-top:0">Thuận hiện có hai hình thức làm việc để phù hợp với những giai đoạn và mức độ nhu cầu khác nhau. Anh/chị chọn trực tiếp hình thức phù hợp bên dưới.</p>' +
       '</div>' +
       '<div class="field" data-field="interested_service" role="radiogroup" aria-label="Chọn hình thức quan tâm" aria-describedby="err_interested_service">' +
       '<div class="service-grid">' +
@@ -300,7 +299,7 @@
         title: 'Đồng hành thiết kế hệ thống chuyên gia',
         priceParts: priceArch,
         duration: '6 TUẦN',
-        desc: 'Chương trình đồng hành nhằm thiết kế hệ thống thương hiệu và kinh doanh chuyên gia.',
+        desc: 'Chương trình đồng hành nhằm thiết kế hệ thống thương hiệu và kinh doanh.',
         deliverables: [
           'Định vị thương hiệu cá nhân.',
           'Thiết kế lời đề nghị giá trị và mô hình cung cấp dịch vụ.',
@@ -315,7 +314,7 @@
       '<span class="service-card__wide-emblem" aria-hidden="true">' + compassSvg + '</span>' +
       '<div class="service-card__wide-copy">' +
       '<p class="service-card__wide-kicker">TƯ VẤN ĐỊNH HƯỚNG</p>' +
-      '<p class="service-card__wide-title">Cả hai / Tôi cần được tư vấn lựa chọn.</p>' +
+      '<p class="service-card__wide-title">Tôi cần được tư vấn lựa chọn.</p>' +
       '<p class="service-card__wide-sub">Thuận đọc kỹ thông tin của anh/chị và đề xuất hình thức phù hợp nhất.</p>' +
       '</div>' +
       '</div>' +
