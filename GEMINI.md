@@ -1,8 +1,8 @@
 # Quy Tắc Dự Án — Phỏng Vấn Thương Hiệu Cá Nhân (THCN)
 
-## 1. Tự thực thi trọn gói & chạy trong nền
+## 1. Tự thực thi trọn gói & không làm phiền giao diện
 - Không bao giờ yêu cầu người dùng tự chạy lệnh phát hành, tự kéo code hoặc tự bấm menu nâng cấp. Agent tự làm hết đến bước xác minh cuối cùng.
-- Chạy hoàn toàn trong nền (CLI/API); cấm chiếm quyền điều khiển giao diện hoặc trình duyệt người dùng đang dùng.
+- Ưu tiên chạy nền qua CLI/API (`release.sh`, `gsheets`, `clasp`); khi bắt buộc dùng Web UI (chưa có token `clasp`), dùng 1 phiên trình duyệt tích hợp gọn nhẹ, cấm bật liên tục nhiều cửa sổ/popup gây phiền toái cho người dùng.
 
 ## 2. Quy tắc mã nguồn & an toàn
 - **Danh xưng**: Tuyệt đối không dùng từ `bạn` trong `docs/` và `gas/` — thống nhất dùng `anh/chị`.
