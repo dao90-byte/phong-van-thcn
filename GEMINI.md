@@ -3,6 +3,7 @@
 ## 1. Tự thực thi trọn gói & không làm phiền giao diện
 - Không bao giờ yêu cầu người dùng tự chạy lệnh phát hành, tự kéo code hoặc tự bấm menu nâng cấp. Agent tự làm hết đến bước xác minh cuối cùng.
 - Ưu tiên chạy nền qua CLI/API (`release.sh`, `gsheets`, `clasp`); khi bắt buộc dùng Web UI (chưa có token `clasp`), dùng 1 phiên trình duyệt tích hợp gọn nhẹ, cấm bật liên tục nhiều cửa sổ/popup gây phiền toái cho người dùng.
+- **Luôn kèm link xem trực tiếp**: Sau khi thiết kế hoặc cập nhật bất kỳ trang/màn hình giao diện nào (gồm cả trang phụ như trang cảm ơn, trang trạng thái), luôn cung cấp đầy đủ đường link URL bấm vào xem trực tiếp cho người dùng.
 
 ## 2. Quy tắc mã nguồn & an toàn
 - **Danh xưng**: Tuyệt đối không dùng từ `bạn` trong `docs/` và `gas/` — thống nhất dùng `anh/chị`.
