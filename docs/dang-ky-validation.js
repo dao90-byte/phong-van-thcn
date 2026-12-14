@@ -50,16 +50,16 @@
     var d = data || {};
     switch (field) {
       case 'full_name':
-        return trimStr(d.full_name) ? '' : 'Anh/chị vui lòng nhập họ và tên.';
+        return trimStr(d.full_name) ? '' : 'Anh chị vui lòng nhập họ và tên.';
       case 'preferred_pronoun':
         return ALLOWED_PRONOUNS.indexOf(trimStr(d.preferred_pronoun).toLowerCase()) !== -1
           ? ''
-          : 'Anh/chị vui lòng chọn cách xưng hô phù hợp.';
+          : 'Anh chị vui lòng chọn cách xưng hô phù hợp.';
       case 'preferred_pronoun_other':
         if (trimStr(d.preferred_pronoun).toLowerCase() === 'khác') {
           return trimStr(d.preferred_pronoun_other)
             ? ''
-            : 'Anh/chị vui lòng ghi rõ cách xưng hô mong muốn.';
+            : 'Anh chị vui lòng ghi rõ cách xưng hô mong muốn.';
         }
         return '';
       case 'phone':
@@ -75,31 +75,31 @@
       case 'contact_method':
         return (trimStr(d.phone) || trimStr(d.email))
           ? ''
-          : 'Anh/chị vui lòng cung cấp ít nhất số điện thoại hoặc email.';
+          : 'Anh chị vui lòng cung cấp ít nhất số điện thoại hoặc email.';
       case 'current_profession':
-        return trimStr(d.current_profession) ? '' : 'Anh/chị vui lòng chia sẻ công việc hoặc lĩnh vực hiện tại.';
+        return trimStr(d.current_profession) ? '' : 'Anh chị vui lòng chia sẻ công việc hoặc lĩnh vực hiện tại.';
       case 'desired_outcome':
-        return trimStr(d.desired_outcome) ? '' : 'Anh/chị vui lòng chia sẻ điều mong muốn cải thiện hoặc đạt được.';
+        return trimStr(d.desired_outcome) ? '' : 'Anh chị vui lòng chia sẻ điều mong muốn cải thiện hoặc đạt được.';
       case 'main_obstacle':
-        return trimStr(d.main_obstacle) ? '' : 'Anh/chị vui lòng chia sẻ trở ngại lớn nhất hiện tại.';
+        return trimStr(d.main_obstacle) ? '' : 'Anh chị vui lòng chia sẻ trở ngại lớn nhất hiện tại.';
       case 'previous_solutions':
         return '';
       case 'implementation_timeline':
         return TIMELINE_OPTIONS.indexOf(trimStr(d.implementation_timeline)) !== -1
           ? ''
-          : 'Anh/chị vui lòng chọn thời điểm dự kiến có thể bắt đầu.';
+          : 'Anh chị vui lòng chọn thời điểm dự kiến có thể bắt đầu.';
       case 'unique_strengths':
-        return trimStr(d.unique_strengths) ? '' : 'Anh/chị vui lòng chia sẻ thế mạnh, kinh nghiệm hoặc giá trị khác biệt.';
+        return trimStr(d.unique_strengths) ? '' : 'Anh chị vui lòng chia sẻ thế mạnh, kinh nghiệm hoặc giá trị khác biệt.';
       case 'future_vision':
-        return trimStr(d.future_vision) ? '' : 'Anh/chị vui lòng chia sẻ hình ảnh và vị thế mong muốn trong 3–5 năm tới.';
+        return trimStr(d.future_vision) ? '' : 'Anh chị vui lòng chia sẻ hình ảnh và vị thế mong muốn trong 3–5 năm tới.';
       case 'interested_service':
         return ALLOWED_SERVICES.indexOf(trimStr(d.interested_service).toUpperCase()) !== -1
           ? ''
-          : 'Anh/chị vui lòng chọn hình thức quan tâm.';
+          : 'Anh chị vui lòng chọn hình thức quan tâm.';
       case 'privacy_consent':
         return d.privacy_consent === true
           ? ''
-          : 'Anh/chị vui lòng xác nhận đồng ý bảo mật thông tin trước khi gửi.';
+          : 'Anh chị vui lòng xác nhận đồng ý bảo mật thông tin trước khi gửi.';
       default:
         return '';
     }

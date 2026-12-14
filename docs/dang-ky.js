@@ -55,7 +55,7 @@
       if (!r.ok) throw new Error('Kết nối máy chủ không thành công.');
       return r.json();
     }).then(function (res) {
-      if (!res || !res.ok) throw new Error((res && res.error) || 'Đã xảy ra lỗi khi gửi thông tin. Anh/chị vui lòng thử lại.');
+      if (!res || !res.ok) throw new Error((res && res.error) || 'Đã xảy ra lỗi khi gửi thông tin. Anh chị vui lòng thử lại.');
       return res.data;
     });
   }
@@ -159,7 +159,7 @@
       '</div>' +
       renderRadioGroup({
         name: 'preferred_pronoun',
-        label: 'Anh/chị muốn Thuận xưng hô như thế nào?',
+        label: 'Anh chị muốn Thuận xưng hô như thế nào?',
         options: V.PRONOUN_OPTIONS,
         inline: true,
         extraHtml: otherInput
@@ -190,27 +190,27 @@
       '</div>' +
       renderTextAreaField({
         id: 'fQ1', name: 'current_profession', required: true,
-        label: '1. Hiện tại anh/chị đang làm công việc, kinh doanh hoặc hoạt động trong lĩnh vực nào?',
+        label: '1. Hiện tại anh chị đang làm công việc, kinh doanh hoặc hoạt động trong lĩnh vực nào?',
         placeholder: 'Chia sẻ về nghề nghiệp, chuyên môn, lĩnh vực kinh doanh hoặc vai trò hiện tại...'
       }) +
       renderTextAreaField({
         id: 'fQ2', name: 'desired_outcome', required: true,
-        label: '2. Anh/chị đang mong muốn cải thiện hoặc đạt được điều gì trong công việc và hoạt động kinh doanh?',
-        placeholder: 'Điều anh/chị muốn thay đổi hoặc đạt được...'
+        label: '2. Anh chị đang mong muốn cải thiện hoặc đạt được điều gì trong công việc và hoạt động kinh doanh?',
+        placeholder: 'Điều anh chị muốn thay đổi hoặc đạt được...'
       }) +
       renderTextAreaField({
         id: 'fQ3', name: 'main_obstacle', required: true,
-        label: '3. Trở ngại lớn nhất khiến anh/chị chưa đạt được điều đó là gì?',
+        label: '3. Trở ngại lớn nhất khiến anh chị chưa đạt được điều đó là gì?',
         placeholder: 'Chia sẻ khó khăn lớn nhất hiện tại...'
       }) +
       renderTextAreaField({
         id: 'fQ4', name: 'previous_solutions', required: false,
-        label: '4. Anh/chị đã từng thử những giải pháp nào? Kết quả ra sao?',
-        placeholder: 'Những cách anh/chị đã thực hiện và kết quả...'
+        label: '4. Anh chị đã từng thử những giải pháp nào? Kết quả ra sao?',
+        placeholder: 'Những cách anh chị đã thực hiện và kết quả...'
       }) +
       renderRadioGroup({
         name: 'implementation_timeline',
-        label: '5. Nếu tìm được giải pháp phù hợp, anh/chị dự kiến khi nào có thể bắt đầu?',
+        label: '5. Nếu tìm được giải pháp phù hợp, anh chị dự kiến khi nào có thể bắt đầu?',
         options: V.TIMELINE_OPTIONS,
         inline: false
       }) +
@@ -225,13 +225,13 @@
       '</div>' +
       renderTextAreaField({
         id: 'fQ6', name: 'unique_strengths', required: true,
-        label: '6. Theo anh/chị, đâu là những thế mạnh, kinh nghiệm hoặc giá trị khác biệt mà mình đang sở hữu?',
+        label: '6. Theo anh chị, đâu là những thế mạnh, kinh nghiệm hoặc giá trị khác biệt mà mình đang sở hữu?',
         placeholder: 'Năng lực chuyên môn, kinh nghiệm thực tiễn, thành tựu, những trải nghiệm đặc biệt, phương pháp làm việc hoặc góc nhìn riêng về lĩnh vực của mình...'
       }) +
       renderTextAreaField({
         id: 'fQ7', name: 'future_vision', required: true,
-        label: '7. Trong 3–5 năm tới, anh/chị mong muốn xây dựng hình ảnh và vị thế của mình như thế nào trong lĩnh vực đang hoạt động?',
-        placeholder: 'Anh/chị muốn được mọi người nhớ đến như một người như thế nào? Muốn tạo ra những giá trị gì? Muốn có tầm ảnh hưởng hoặc đóng góp ra sao?'
+        label: '7. Trong 3–5 năm tới, anh chị mong muốn xây dựng hình ảnh và vị thế của mình như thế nào trong lĩnh vực đang hoạt động?',
+        placeholder: 'Anh chị muốn được mọi người nhớ đến như một người như thế nào? Muốn tạo ra những giá trị gì? Muốn có tầm ảnh hưởng hoặc đóng góp ra sao?'
       }) +
       '</section>';
   }
@@ -272,7 +272,7 @@
     var compassSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>';
     return '<section class="form-section form-module" id="sec-04">' +
       '<div class="section-head">' +
-      '<p class="section-desc" style="margin-top:0">Thuận hiện có hai hình thức làm việc để phù hợp với những giai đoạn và mức độ nhu cầu khác nhau. Anh/chị chọn trực tiếp hình thức phù hợp bên dưới.</p>' +
+      '<p class="section-desc" style="margin-top:0">Thuận hiện có hai hình thức làm việc để phù hợp với những giai đoạn và mức độ nhu cầu khác nhau. Anh chị chọn trực tiếp hình thức phù hợp bên dưới.</p>' +
       '</div>' +
       '<div class="field" data-field="interested_service" role="radiogroup" aria-label="Chọn hình thức quan tâm" aria-describedby="err_interested_service">' +
       '<div class="service-grid">' +
@@ -315,14 +315,14 @@
       '<div class="service-card__wide-copy">' +
       '<p class="service-card__wide-kicker">TƯ VẤN ĐỊNH HƯỚNG</p>' +
       '<p class="service-card__wide-title">Tôi cần được tư vấn lựa chọn</p>' +
-      '<p class="service-card__wide-sub">Thuận đọc kỹ thông tin của anh/chị và đề xuất hình thức phù hợp nhất.</p>' +
+      '<p class="service-card__wide-sub">Thuận đọc kỹ thông tin của anh chị và đề xuất hình thức phù hợp nhất.</p>' +
       '</div>' +
       '</div>' +
       '<span class="service-card__cta" data-cta-default="Chọn mục này" data-cta-selected="✓ Đã chọn">Chọn mục này</span>' +
       '</label>' +
       '<p class="field-error" id="err_interested_service" role="alert"></p>' +
       '</div>' +
-      '<p class="service-footer-note">Mức phí đã bao gồm VAT. Anh/chị chỉ thực hiện thanh toán sau khi Thuận đã trao đổi và xác nhận mức độ phù hợp của nhu cầu.</p>' +
+      '<p class="service-footer-note">Mức phí đã bao gồm VAT. Anh chị chỉ thực hiện thanh toán sau khi Thuận đã trao đổi và xác nhận mức độ phù hợp của nhu cầu.</p>' +
       '</section>';
   }
 
@@ -496,7 +496,7 @@
   function mountForm(cfg) {
     state.config = cfg || {};
     if (cfg && cfg.open === false) {
-      showMessage('<h1>Biểu mẫu kết nối đang tạm đóng</h1><p>Thuận hiện đang kín lịch trao đổi chuyên sâu. Anh/chị vui lòng quay lại sau hoặc nhắn trực tiếp qua kênh liên hệ chính thức.</p>');
+      showMessage('<h1>Biểu mẫu kết nối đang tạm đóng</h1><p>Thuận hiện đang kín lịch trao đổi chuyên sâu. Anh chị vui lòng quay lại sau hoặc nhắn trực tiếp qua kênh liên hệ chính thức.</p>');
       return;
     }
 
@@ -598,7 +598,7 @@
       btn.disabled = false;
       btn.textContent = 'GỬI THÔNG TIN KẾT NỐI';
       if (globalErr) {
-        globalErr.textContent = 'Đã xảy ra lỗi khi gửi thông tin. Anh/chị vui lòng thử lại.';
+        globalErr.textContent = 'Đã xảy ra lỗi khi gửi thông tin. Anh chị vui lòng thử lại.';
         globalErr.classList.remove('hidden');
       }
     });
@@ -615,7 +615,7 @@
   }
 
   function renderStatus(token, v) {
-    var who = v.salutation === 'anh' || v.salutation === 'chị' ? v.salutation : 'anh/chị';
+    var who = v.salutation === 'anh' || v.salutation === 'chị' ? v.salutation : 'anh chị';
     var Who = who.charAt(0).toUpperCase() + who.slice(1);
     var title = 'Chào ' + who + ' ' + v.name;
     var html = '';
@@ -692,7 +692,7 @@
         return { q: t.getAttribute('data-q'), a: t.value.trim() };
       }).filter(function (x) { return x.a; });
       if (!items.length) {
-        $('stErr').textContent = 'Anh/chị vui lòng trả lời ít nhất một câu.';
+        $('stErr').textContent = 'Anh chị vui lòng trả lời ít nhất một câu.';
         $('stErr').classList.remove('hidden');
         return;
       }
