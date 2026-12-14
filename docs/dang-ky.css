@@ -252,26 +252,26 @@ body {
   margin-bottom: 26px;
 }
 
-/* Editorial Letter Typography (Lora — Dignified, Warm, Refined) */
+/* Refined Executive Letter Typography (Be Vietnam Pro — Crisp, Dignified, Harmonized) */
 .hero-intro {
-  font-family: var(--font-editorial);
-  font-size: 16.5px;
-  font-weight: 400;
-  line-height: 1.84;
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  font-weight: 300;
+  line-height: 1.88;
+  letter-spacing: 0.012em;
   color: var(--on-navy-body);
   max-width: 64ch;
 }
 
 .hero-intro p {
-  margin: 0 0 14px;
+  margin: 0 0 15px;
 }
 
 .hero-greeting {
   color: var(--on-navy);
   font-weight: 500;
-  font-style: italic;
-  font-size: 17.5px;
-  letter-spacing: 0.005em;
+  font-size: 16.5px;
+  letter-spacing: 0.015em;
 }
 
 .hero-closing {
@@ -1100,9 +1100,11 @@ body {
 }
 
 .success-body {
-  font-family: var(--font-editorial);
-  font-size: 16.5px;
+  font-family: var(--font-body);
+  font-size: 15.5px;
+  font-weight: 400;
   line-height: 1.88;
+  letter-spacing: 0.008em;
   color: var(--ink-body);
 }
 
@@ -1111,7 +1113,7 @@ body {
 }
 
 .success-lead {
-  font-size: 17.5px;
+  font-size: 16.5px;
   font-weight: 500;
   color: var(--ink);
   line-height: 1.78;
@@ -1120,7 +1122,7 @@ body {
 .success-wish {
   margin-bottom: 0 !important;
   color: var(--ink);
-  font-style: italic;
+  font-weight: 500;
 }
 
 .success-sign {
