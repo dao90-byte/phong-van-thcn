@@ -121,6 +121,7 @@ function ccLoadSnapshot() {
     notesByClient: notesByClient,
     reviewsByClient: reviewsByClient,
     checklistLabels: STAGE_CHECKLIST_LABELS,
+    checklistLabelsV32: STAGE_CHECKLIST_LABELS_V32,
     v5: buildV5Snapshot_(snap.clients),
     loadedAt: nowIso_()
   };

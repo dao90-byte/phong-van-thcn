@@ -232,8 +232,10 @@ function buildMarkdownExport_(clientId, stage, round, exportType, options) {
   lines.push('- Giai đoạn: ' + ctx.stageNum + ' | Ngày xuất: ' + today);
   lines.push('- Tự điền: ' + ctx.doneCount + '/' + ctx.selfEligible.length + ' câu | Trạng thái nộp: ' + submittedLabel);
   lines.push('- Cách nhập: ' + ctx.voiceCount + ' câu nói thành chữ (có thể còn lỗi nhận dạng giọng nói), ' + ctx.typeCount + ' câu gõ');
+  var isV32 = (typeof isV32Client_ === 'function') ? isV32Client_(client) : Boolean(client && client.template === 'v32');
   if (anonymize) {
-    lines.push('- Lưu ý quyền riêng tư: Đã thay tên khách bằng mã `' + client.client_id + '`. Chuyên gia vui lòng rà thêm link hồ sơ (1.4.1) hoặc tên riêng trong câu trả lời nếu cần ẩn danh tuyệt đối.');
+    var profileHint = isV32 ? '(Q01A/Q01B, Q12)' : '(1.4.1)';
+    lines.push('- Lưu ý quyền riêng tư: Đã thay tên khách bằng mã `' + client.client_id + '`. Chuyên gia vui lòng rà thêm link hồ sơ ' + profileHint + ' hoặc tên riêng trong câu trả lời nếu cần ẩn danh tuyệt đối.');
   }
   lines.push('');
 
@@ -254,7 +256,22 @@ function buildMarkdownExport_(clientId, stage, round, exportType, options) {
       lines.push('');
     }
     var anchorCodes = ['1.1.3', '1.1.5'];
-    lines.push('## Dữ kiện neo từ Giai đoạn 1 (để đối chiếu tính khả thi)');
+    if (isV32) {
+      var effBranch = ctx.resolved && ctx.resolved.effectiveBranch;
+      var q03Code = '';
+      if (effBranch === 'A') {
+        q03Code = 'Q03A';
+      } else if (effBranch === 'B') {
+        q03Code = 'Q03B';
+      } else {
+        var hasQ03A = ctx.allClientResponses.Q03A && String(ctx.allClientResponses.Q03A.answer || '').trim();
+        var hasQ03B = ctx.allClientResponses.Q03B && String(ctx.allClientResponses.Q03B.answer || '').trim();
+        q03Code = (!hasQ03A && hasQ03B) ? 'Q03B' : 'Q03A';
+      }
+      anchorCodes = [q03Code];
+      if (ctx.stageNum >= 3) anchorCodes.push('Q15');
+    }
+    lines.push(isV32 ? '## Dữ kiện neo từ phần trước (để đối chiếu tính khả thi)' : '## Dữ kiện neo từ Giai đoạn 1 (để đối chiếu tính khả thi)');
     anchorCodes.forEach(function (ac) {
       var ans = ctx.allClientResponses[ac];
       if (ans && String(ans.answer || '').trim()) {
@@ -347,7 +364,8 @@ function buildMarkdownExport_(clientId, stage, round, exportType, options) {
 
   if (exportType === 'eval') {
     lines.push('<checklist_nha_tu_van>');
-    var labels = STAGE_CHECKLIST_LABELS[ctx.stageNum] || STAGE_CHECKLIST_LABELS[2];
+    var checklistMap = isV32 ? STAGE_CHECKLIST_LABELS_V32 : STAGE_CHECKLIST_LABELS;
+    var labels = checklistMap[ctx.stageNum] || checklistMap[2];
     for (var i = 0; i < 4; i++) {
       var passed = ctx.currentReview ? toBool_(ctx.currentReview['check_' + (i + 1)]) : false;
       lines.push('- Mục ' + (i + 1) + ' (' + labels[i] + '): ' + (ctx.currentReview ? (passed ? 'Đạt' : 'Chưa đạt') : 'Chưa chấm'));

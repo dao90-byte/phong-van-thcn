@@ -35,7 +35,7 @@ var JOURNEY_SUBSTATES = {
 };
 
 var COS_STAGE_NAMES = {
-  1: 'Tiếp nhận', 2: 'Thẩm định', 3: 'Chẩn đoán', 4: 'Thiết kế giải pháp', 5: 'Báo giá & ký',
+  1: 'Tiếp nhận', 2: 'Thẩm định', 3: 'Chẩn đoán', 4: 'Thiết kế giải pháp', 5: 'Đề xuất & Hợp đồng',
   6: 'Onboarding', 7: 'Triển khai', 8: 'Đánh giá & đóng', 9: 'Chăm sóc sau'
 };
 
@@ -699,7 +699,7 @@ function buildTodayTasks_(clients, journeyMap, runs, jobs) {
     else if (sub === 'S3-SESSION1') add(2, 'Buổi 1 – Brief đã sẵn sàng', 'Mở Copilot để dẫn buổi gặp. Xong buổi bấm "Xong Buổi 1".', 'open_session', 'accent');
     else if (sub === 'S3-SESSION2') add(2, 'Buổi 2 – Khách hàng, định vị & kinh doanh', 'Xong buổi bấm "Xong Buổi 2" để AI chẩn đoán.', 'open_session', 'accent');
     else if (sub === 'S3-REPORT-SENT') add(3, 'Ghi lựa chọn của khách sau báo cáo', 'Khách có thể tự chọn trên link; hoặc anh/chị ghi thay.', 'open_ai', 'accent');
-    else if (sub === 'S4-RECEIVED') add(3, 'Khách đi tiếp – chuẩn bị thiết kế giải pháp', 'Stage 4 (Phase 3) – tạm làm thủ công.', 'open_ai', 'green');
+    else if (sub === 'S4-RECEIVED') add(3, 'Khách đi tiếp – chuẩn bị thiết kế giải pháp', 'Khách đã xác nhận đi tiếp – chuẩn bị thiết kế giải pháp & chọn module (Stage 4).', 'open_ai', 'green');
     else if (sub === 'LEGACY') {
       var hasRun = (runsByClient[c.client_id] || []).some(function (r) { return r.pipeline === 'S3_DIAGNOSIS'; });
       if (!hasRun && c.status === 'submitted') add(4, 'Hồ sơ cũ đã nộp – có thể chạy AI chẩn đoán', 'Bấm để AI lập báo cáo từ câu trả lời hiện có.', 'open_ai', 'accent');

@@ -33,9 +33,9 @@ var LEAD_STATUS = {
 };
 
 var LEAD_SERVICES = {
-  DIAGNOSTIC: 'Expert Diagnostic – Chẩn đoán 1:1 (90 phút)',
-  ARCHITECTURE: 'Expert System Architecture – Đồng hành 6 tuần',
-  UNSURE: 'Cả hai / cần tư vấn lựa chọn'
+  DIAGNOSTIC: 'Expert Diagnostic – Chẩn đoán chuyên sâu 1:1 (90 phút)',
+  ARCHITECTURE: 'Expert System Architecture – Đồng hành thiết kế hệ thống (6 tuần)',
+  UNSURE: 'Tư vấn định hướng / Cần được tư vấn lựa chọn'
 };
 
 var LEAD_QUESTIONS = [

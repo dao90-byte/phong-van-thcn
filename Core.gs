@@ -223,6 +223,39 @@ var STAGE_CHECKLIST_LABELS = {
   ]
 };
 
+var STAGE_CHECKLIST_LABELS_V32 = {
+  1: [
+    'Đủ link kênh cá nhân/tài liệu nền và dấu ấn uy tín xác minh được (Q01A/Q01B)',
+    'Kết quả nổi bật hoặc bài toán thực tế có số liệu trước/sau (Q02A/Q02B)',
+    'Rõ quỹ thời gian hằng tuần, nguồn lực đội ngũ và ngân sách (Q03A/Q03B)',
+    'Nắm được gu nội dung tham chiếu và phong cách muốn tránh (Q04A/Q04B)'
+  ],
+  2: [
+    'Tách bạch Sự thật [F1]/[F2] và Giả định [A], có Evidence Pinning cho case/lợi thế (Q07/Q08)',
+    'Thu thập VoC nguyên văn của khách/đồng nghiệp (Q09) và giữ ranh giới riêng tư (Q11/Q13)',
+    'Chốt KPI ưu tiên 6–12 tháng & hiện trạng đo lường (Q15)',
+    'Đánh giá rõ tín hiệu Module D (nếu có) và không trộn điểm Module D vào điểm sẵn sàng'
+  ],
+  3: [
+    'ICP & hành vi mua của khách hàng mục tiêu có bằng chứng cụ thể (Q16–Q18)',
+    'POV, Unfair Advantage, Anti-positioning & Tuyên bố định vị kiểm chứng được (Q19–Q22)',
+    'Mô hình kinh doanh, dòng tiền & nút thắt cung ứng khớp quỹ thời gian (Q23–Q25)',
+    'Đủ dữ kiện tổng hợp báo cáo chẩn đoán 8 phần & xét duyệt Gate G2'
+  ],
+  4: [
+    'Trụ cột giáo dục & câu chuyện cá nhân bám sát định vị, đúng ranh giới (Q26–Q27)',
+    'Lead Magnet & Product Bridge dẫn mượt về dịch vụ lõi, không ép bán (Q28–Q29)',
+    'Định dạng & kênh phân phối vừa sức quỹ thời gian thực tế (Q30–Q31)',
+    'Chốt được kế hoạch sản xuất thử 30 ngày đầu'
+  ],
+  5: [
+    'Đo lường chất lượng tiếp cận và tỷ lệ đúng tệp mục tiêu (Q32)',
+    'Xác định được điểm nghẽn niềm tin & phản đối thường gặp khi chốt (Q33)',
+    'Tái phân bổ nguồn lực theo hiệu quả nội dung 80/20 (Q34)',
+    'Có bước tiến rõ về tài sản trí tuệ (IP) & kiểm chứng dẫn dắt tư tưởng (Q35–Q37)'
+  ]
+};
+
 function getActiveSpreadsheet_() {
   return SpreadsheetApp.getActiveSpreadsheet();
 }
