@@ -350,28 +350,34 @@
   }
 
   function renderSuccessPage() {
-    return '<div class="success-screen">' +
+    return '<div class="success-wrap">' +
       '<div class="success-brand">' +
       '<img class="brand-logo" src="logo-dao-thuan.svg" alt="Đào Thuận — Strategic Thinking &amp; Execution">' +
       '</div>' +
-      '<div class="success-icon" aria-hidden="true">' +
-      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+      '<article class="success-screen">' +
+      '<div class="success-hero">' +
+      '<p class="success-kicker">ĐÃ TIẾP NHẬN THÔNG TIN</p>' +
+      '<h1 class="success-title">THANK YOU!</h1>' +
+      '<div class="success-ornament" aria-hidden="true"><span></span></div>' +
       '</div>' +
-      '<h1 class="success-title">CẢM ƠN ANH CHỊ ĐÃ KẾT NỐI!</h1>' +
+      '<div class="success-content">' +
       '<div class="success-body">' +
-      '<p>Mến chào anh chị,</p>' +
-      '<p>Cảm ơn anh chị đã dành thời gian chia sẻ những thông tin về bản thân, công việc và định hướng tương lai.</p>' +
+      '<p class="success-lead">Cảm ơn anh chị đã dành thời gian chia sẻ những thông tin về bản thân, công việc và định hướng tương lai.</p>' +
       '<p>Thuận đã nhận được thông tin đăng ký của anh chị.</p>' +
       '<p>Thuận sẽ trực tiếp xem xét và đánh giá nhu cầu để hiểu rõ hơn về tình hình hiện tại cũng như những mong muốn của anh chị.</p>' +
       '<p>Nếu nhận thấy có sự phù hợp, Thuận sẽ chủ động liên hệ để trao đổi thêm và thống nhất thời gian cho buổi phỏng vấn chuyên sâu.</p>' +
       '<p>Thuận tin rằng mỗi người đều có những giá trị riêng đáng được khám phá, phát triển và lan tỏa.</p>' +
-      '<p>Hy vọng chúng ta sẽ có cơ hội gặp gỡ và đồng hành cùng nhau trên hành trình kiến tạo thương hiệu cá nhân.</p>' +
+      '<p class="success-wish">Hy vọng chúng ta sẽ có cơ hội gặp gỡ và đồng hành cùng nhau trên hành trình kiến tạo thương hiệu cá nhân.</p>' +
       '</div>' +
       '<div class="success-sign">' +
+      '<div>' +
       '<p class="success-sign__regards">Thân mến,</p>' +
       '<p class="success-sign__name">ĐÀO THUẬN</p>' +
       '</div>' +
       '<div class="success-footer">PERSONAL BRAND ARCHITECTURE</div>' +
+      '</div>' +
+      '</div>' +
+      '</article>' +
       '</div>';
   }
 
