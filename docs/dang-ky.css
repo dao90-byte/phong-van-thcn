@@ -1014,7 +1014,7 @@ body {
   position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden;
 }
 
-/* ==================== SCREEN 02 — EXECUTIVE THANK YOU PAGE ==================== */
+/* ==================== SCREEN 02 — UNIFIED MIDNIGHT NAVY THANK YOU MONOLITH ==================== */
 .success-wrap {
   padding-top: 8px;
 }
@@ -1032,30 +1032,29 @@ body {
 .success-screen {
   position: relative;
   overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-module);
+  background:
+    radial-gradient(ellipse 85% 46% at 50% 0%, oklch(0.30 0.055 252 / 0.50), transparent 72%),
+    radial-gradient(ellipse 65% 42% at 88% 100%, oklch(0.34 0.055 74 / 0.16), transparent 72%),
+    linear-gradient(162deg, var(--navy-80) 0%, var(--navy-85) 100%);
+  border: 1px solid var(--gold-border-dark);
+  box-shadow: var(--shadow-navy);
+  color: var(--on-navy);
+}
+
+.success-screen::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent 5%, var(--gold-bright) 50%, transparent 95%);
+  opacity: 0.9;
 }
 
 .success-hero {
   position: relative;
-  overflow: hidden;
   text-align: center;
-  padding: 54px 44px 46px;
-  background:
-    radial-gradient(ellipse 80% 75% at 50% 0%, oklch(0.30 0.055 252 / 0.52), transparent 72%),
-    radial-gradient(ellipse 60% 50% at 50% 100%, oklch(0.34 0.055 74 / 0.18), transparent 72%),
-    linear-gradient(165deg, var(--navy-80) 0%, var(--navy-85) 100%);
-  border-bottom: 1px solid oklch(0.80 0.082 75 / 0.28);
-}
-
-.success-hero::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent 6%, var(--gold-bright) 50%, transparent 94%);
+  padding: 58px 48px 36px;
 }
 
 .success-kicker {
@@ -1075,7 +1074,7 @@ body {
   line-height: 1.04;
   letter-spacing: 0.06em;
   margin: 0;
-  background: linear-gradient(180deg, oklch(0.99 0.005 80) 15%, oklch(0.86 0.068 75) 100%);
+  background: linear-gradient(180deg, oklch(0.99 0.004 80) 15%, oklch(0.86 0.070 75) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1086,26 +1085,29 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 24px;
+  margin-top: 32px;
 }
 
 .success-ornament span {
-  width: 56px;
-  height: 1.5px;
-  background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+  width: 100%;
+  max-width: 520px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, oklch(0.80 0.082 75 / 0.42) 50%, transparent);
 }
 
 .success-content {
-  padding: 46px 52px 44px;
+  padding: 10px 56px 48px;
 }
 
 .success-body {
   font-family: var(--font-body);
   font-size: 15.5px;
-  font-weight: 400;
-  line-height: 1.88;
-  letter-spacing: 0.008em;
-  color: var(--ink-body);
+  font-weight: 300;
+  line-height: 1.9;
+  letter-spacing: 0.012em;
+  color: var(--on-navy-body);
+  max-width: 56ch;
+  margin: 0 auto;
 }
 
 .success-body p {
@@ -1115,14 +1117,14 @@ body {
 .success-lead {
   font-size: 16.5px;
   font-weight: 500;
-  color: var(--ink);
-  line-height: 1.78;
+  color: var(--on-navy);
+  line-height: 1.8;
 }
 
 .success-wish {
   margin-bottom: 0 !important;
-  color: var(--ink);
-  font-weight: 500;
+  color: oklch(0.94 0.022 76);
+  font-weight: 400;
 }
 
 .success-sign {
@@ -1131,26 +1133,28 @@ body {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-top: 36px;
+  max-width: 56ch;
+  margin: 38px auto 0;
   padding-top: 26px;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid oklch(1 0 0 / 0.11);
 }
 
 .success-sign__regards {
-  margin: 0 0 4px;
-  font-family: var(--font-editorial);
-  font-style: italic;
-  font-size: 15px;
-  color: var(--ink-secondary);
+  margin: 0 0 5px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  color: var(--on-navy-muted);
 }
 
 .success-sign__name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
-  letter-spacing: 0.18em;
-  color: var(--ink);
+  letter-spacing: 0.20em;
+  color: var(--on-navy);
 }
 
 .success-footer {
@@ -1158,7 +1162,8 @@ body {
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.18em;
-  color: var(--gold);
+  color: var(--gold-bright);
+  opacity: 0.92;
 }
 
 /* ==================== STATUS VIEW (#l=<token>) ==================== */
@@ -1300,9 +1305,9 @@ body {
   .service-card__title { min-height: 0; }
   .service-card--wide { flex-direction: column; align-items: stretch; gap: 16px; }
   .service-card--wide .service-card__cta { width: 100%; }
-  .success-hero { padding: 42px 28px 36px; }
+  .success-hero { padding: 44px 28px 28px; }
   .success-title { font-size: 46px; }
-  .success-content { padding: 34px 28px 32px; }
+  .success-content { padding: 8px 32px 36px; }
   .status-surface { padding: 32px 24px; }
 }
 
@@ -1326,9 +1331,9 @@ body {
   .service-card--wide { padding: 22px 18px; }
   .success-brand .brand-logo { height: 36px; }
   .success-screen { border-radius: 18px; }
-  .success-hero { padding: 36px 20px 30px; }
+  .success-hero { padding: 36px 20px 24px; }
   .success-title { font-size: 38px; letter-spacing: 0.04em; }
-  .success-content { padding: 28px 20px 26px; }
+  .success-content { padding: 6px 22px 30px; }
   .success-body { font-size: 15.5px; line-height: 1.82; }
   .success-lead { font-size: 16px; }
   .success-sign { flex-direction: column; align-items: flex-start; gap: 14px; }
