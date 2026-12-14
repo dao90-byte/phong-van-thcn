@@ -4,11 +4,11 @@
   "description": "Trung tâm Điều khiển Phỏng vấn Thương hiệu Cá nhân",
   "start_url": "./admin.html",
   "display": "standalone",
-  "background_color": "#faf9f6",
-  "theme_color": "#0f5257",
+  "background_color": "#FAFAFC",
+  "theme_color": "#FAFAFC",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "favicon-dt.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

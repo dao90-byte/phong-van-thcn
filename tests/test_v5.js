@@ -516,6 +516,159 @@ assert(mdLiveRun.status === 'done' && hasParallelModD &&
   mdReportPromptText.indexOf('activation_rationale') !== -1,
   'Batch API thật: synthesis & module_d chạy song song cùng batch và report nhận kết quả module_d');
 
+// ==================== 9. Căn chỉnh COS / V3.2 & kiểm tra cấu trúc CommandCenter / admin ====================
+env = resetGasMock();
+setupWorkbook();
+setAdminPin_('246810');
+setConfig('ai_mode', 'mock');
+
+// 9.1 STAGE_CHECKLIST_LABELS (1..4) bảo toàn & STAGE_CHECKLIST_LABELS_V32 (1..5) hợp lệ
+var legacyChecklistOk = [1, 2, 3, 4].every(function (s) {
+  var arr = STAGE_CHECKLIST_LABELS[s];
+  return Array.isArray(arr) && arr.length === 4 && arr.every(function (x) { return typeof x === 'string' && x.trim().length > 0; });
+});
+assert(legacyChecklistOk &&
+  STAGE_CHECKLIST_LABELS[1][0].indexOf('[F]') !== -1 &&
+  STAGE_CHECKLIST_LABELS[2][3].indexOf('1.1.5') !== -1,
+  'STAGE_CHECKLIST_LABELS (legacy 1..4) được bảo toàn nguyên vẹn');
+
+var v32ChecklistOk = typeof STAGE_CHECKLIST_LABELS_V32 === 'object' &&
+  [1, 2, 3, 4, 5].every(function (s) {
+    var arr = STAGE_CHECKLIST_LABELS_V32[s];
+    return Array.isArray(arr) && arr.length === 4 && arr.every(function (x) { return typeof x === 'string' && x.trim().length > 0; });
+  });
+assert(v32ChecklistOk &&
+  STAGE_CHECKLIST_LABELS_V32[1].join(' ').indexOf('Q03A') !== -1 &&
+  STAGE_CHECKLIST_LABELS_V32[2].join(' ').indexOf('Q15') !== -1 &&
+  STAGE_CHECKLIST_LABELS_V32[3].join(' ').indexOf('G2') !== -1 &&
+  STAGE_CHECKLIST_LABELS_V32[4].join(' ').indexOf('Q26') !== -1 &&
+  STAGE_CHECKLIST_LABELS_V32[5].join(' ').indexOf('Q32') !== -1,
+  'STAGE_CHECKLIST_LABELS_V32 đủ 5 giai đoạn (Chuẩn bị + Buổi 1..4) khớp V3.2 & SOP V1.5');
+
+var snapV32 = ccLoadSnapshot();
+assert(snapV32.checklistLabels && snapV32.checklistLabels[1].length === 4 && !snapV32.checklistLabels[5] &&
+  snapV32.checklistLabelsV32 && snapV32.checklistLabelsV32[1].length === 4 && snapV32.checklistLabelsV32[5].length === 4 &&
+  JSON.stringify(snapV32.checklistLabelsV32) === JSON.stringify(STAGE_CHECKLIST_LABELS_V32),
+  'ccLoadSnapshot() trả về checklistLabelsV32 song song với checklistLabels');
+
+// 9.2 COS_STAGE_NAMES[5] & buildTodayTasks_ S4-RECEIVED
+assert(COS_STAGE_NAMES[5] === 'Đề xuất & Hợp đồng',
+  'COS_STAGE_NAMES[5] chuẩn hóa thành "Đề xuất & Hợp đồng"');
+
+var s4Client = ccCreateClient({ name: 'Trần Gia Huy', field: 'Tư vấn chiến lược', salutation: 'anh' });
+callAdmin('ccRecordClientDecision', { client_id: s4Client.client_id, decision: 'PROCEED' });
+var s4Tasks = buildTodayTasks_([findClientById_(s4Client.client_id)], readJourneyMap_(), [], []).tasks;
+var s4Task = s4Tasks.filter(function (t) { return t.client_id === s4Client.client_id && t.substate === 'S4-RECEIVED'; })[0];
+assert(s4Task &&
+  s4Task.title.indexOf('Phase 3') === -1 &&
+  s4Task.sub.indexOf('Phase 3') === -1 &&
+  s4Task.sub.indexOf('tạm làm thủ công') === -1,
+  'buildTodayTasks_ cho S4-RECEIVED không còn chuỗi "Phase 3" hay "tạm làm thủ công"');
+
+// 9.3 ExportEngine.gs (buildMarkdownExport_) v32 anchor, checklist & anonymize
+var expClientA = ccCreateClient({ name: 'Lê Minh Tâm', field: 'Huấn luyện điều hành', salutation: 'chị' });
+ccUpdateClient({ client_id: expClientA.client_id, branch: 'A', stages_open: [1, 2, 3, 4, 5] });
+ccSaveResponse({ client_id: expClientA.client_id, round: 'R1', stage: 1, code: 'Q03A', answer: '6 giờ mỗi tuần, có 1 trợ lý nội dung.' });
+ccSaveResponse({ client_id: expClientA.client_id, round: 'R1', stage: 2, code: 'Q15', answer: 'Mục tiêu 20 khách B2B trả phí trong 6 tháng.' });
+
+function extractAnchorBlock(md) {
+  var m = String(md || '').match(/<tom_tat_gd_truoc>([\s\S]*?)<\/tom_tat_gd_truoc>/);
+  return m ? m[1] : '';
+}
+
+var evalS2 = buildEvalMarkdown_(expClientA.client_id, 2, 'R1', { anonymize: true });
+var anchorS2 = extractAnchorBlock(evalS2);
+assert(anchorS2.indexOf('[Q03A]: 6 giờ mỗi tuần') !== -1 &&
+  anchorS2.indexOf('[Q15]') === -1 &&
+  anchorS2.indexOf('[1.1.3]') === -1 &&
+  anchorS2.indexOf('[1.1.5]') === -1,
+  'ExportEngine v32 Buổi 1 (stage 2): neo Q03A từ Chuẩn bị, không liệt kê thiếu Q15 hay 1.1.x');
+assert(evalS2.indexOf('(Q01A/Q01B, Q12)') !== -1 && evalS2.indexOf('(1.4.1)') === -1,
+  'ExportEngine v32 ẩn danh dùng gợi ý (Q01A/Q01B, Q12) thay cho (1.4.1)');
+assert(evalS2.indexOf(STAGE_CHECKLIST_LABELS_V32[2][0]) !== -1 &&
+  evalS2.indexOf(STAGE_CHECKLIST_LABELS[2][0]) === -1,
+  'ExportEngine v32 Buổi 1 (stage 2) dùng STAGE_CHECKLIST_LABELS_V32[2]');
+
+var evalS3 = buildEvalMarkdown_(expClientA.client_id, 3, 'R1', {});
+var anchorS3 = extractAnchorBlock(evalS3);
+assert(anchorS3.indexOf('[Q03A]: 6 giờ mỗi tuần') !== -1 &&
+  anchorS3.indexOf('[Q15]: Mục tiêu 20 khách B2B') !== -1,
+  'ExportEngine v32 Buổi 2 (stage 3): neo đủ cả Q03A lẫn Q15');
+
+var evalS5 = buildEvalMarkdown_(expClientA.client_id, 5, 'R1', {});
+assert(evalS5.indexOf(STAGE_CHECKLIST_LABELS_V32[5][0]) !== -1,
+  'ExportEngine v32 Buổi 4 (stage 5) dùng STAGE_CHECKLIST_LABELS_V32[5]');
+
+// Nhánh B (không truyền branch, tự phát hiện Q03B có câu trả lời)
+var expClientB = ccCreateClient({ name: 'Phạm Hoàng Nam', field: 'Tài chính doanh nghiệp', salutation: 'anh' });
+ccSaveResponse({ client_id: expClientB.client_id, round: 'R1', stage: 1, code: 'Q03B', answer: '4 giờ cuối tuần, tự làm toàn bộ.' });
+var anchorB2 = extractAnchorBlock(buildPrereadMarkdown_(expClientB.client_id, 2, 'R1', {}));
+assert(anchorB2.indexOf('[Q03B]: 4 giờ cuối tuần') !== -1 && anchorB2.indexOf('[Q15]') === -1,
+  'ExportEngine v32 tự nhận diện Q03B trên stage 2 khi có dữ liệu nhánh B');
+
+// Khách legacy vẫn giữ anchor 1.1.3/1.1.5, checklist cũ & (1.4.1)
+var legExp = ccCreateClient({ name: 'Khách Legacy', field: 'Luật', template: 'chuan' });
+var evalLeg2 = buildEvalMarkdown_(legExp.client_id, 2, 'R1', { anonymize: true });
+var anchorLeg2 = extractAnchorBlock(evalLeg2);
+assert(anchorLeg2.indexOf('[1.1.3]') !== -1 && anchorLeg2.indexOf('[1.1.5]') !== -1 &&
+  evalLeg2.indexOf(STAGE_CHECKLIST_LABELS[2][0]) !== -1 &&
+  evalLeg2.indexOf('(1.4.1)') !== -1,
+  'ExportEngine legacy giữ nguyên neo 1.1.3/1.1.5, checklist 1..4 và (1.4.1)');
+
+// 9.4 Bất biến cấu trúc gas/CommandCenter.html & docs/admin.html
+var ccHtml = readFile('gas/CommandCenter.html');
+var adminHtml = readFile('docs/admin.html');
+
+assert(!/bạn/i.test(ccHtml) && !/bạn/i.test(adminHtml),
+  'CommandCenter.html & docs/admin.html: tuyệt đối 0 chữ "bạn"');
+
+var expectedTabs = ['answers', 'evidence', 'ai', 'strategy', 'settings'];
+var forbiddenTabs = ['overview', 'notes', 'copilot', 'review'];
+var has5Tabs = expectedTabs.every(function (t) { return ccHtml.indexOf('data-tab="' + t + '"') !== -1 && adminHtml.indexOf('data-tab="' + t + '"') !== -1; }) &&
+  forbiddenTabs.every(function (t) { return ccHtml.indexOf('data-tab="' + t + '"') === -1 && adminHtml.indexOf('data-tab="' + t + '"') === -1; });
+assert(has5Tabs, 'CommandCenter.html & docs/admin.html dùng đúng 5 tab mới (không còn tab cũ)');
+
+var setTabIdx = ccHtml.indexOf('function setActiveTab');
+var setTabSlice = setTabIdx !== -1 ? ccHtml.slice(setTabIdx, setTabIdx + 1600) : '';
+var hasAliases = setTabIdx !== -1 &&
+  /(?:['"]review['"]|review\s*:)/.test(setTabSlice) &&
+  /(?:['"]copilot['"]|copilot\s*:)/.test(setTabSlice) &&
+  /(?:['"]notes['"]|notes\s*:)/.test(setTabSlice) &&
+  setTabSlice.indexOf('paneReview') === -1 &&
+  setTabSlice.indexOf('paneNotes') === -1 &&
+  setTabSlice.indexOf('paneCopilot') === -1;
+assert(hasAliases, 'setActiveTab chuyển hướng alias review → strategy và copilot/notes → answers (không còn pane cũ)');
+
+var gradMatches = ccHtml.match(/<linearGradient[^>]*\bid=["']([^"']+)["']/g) || [];
+var gradIds = {};
+var dupGrad = false;
+gradMatches.forEach(function (tag) {
+  var m = tag.match(/\bid=["']([^"']+)["']/);
+  if (m) {
+    if (gradIds[m[1]]) dupGrad = true;
+    gradIds[m[1]] = true;
+  }
+});
+assert(gradMatches.length >= 2 && !dupGrad,
+  'SVG logo nhúng trong CommandCenter.html dùng ID linearGradient duy nhất (' + gradMatches.length + ' gradient)');
+
+var hasQ6Q7Labels = /LEAD_QUESTION_LABELS[\s\S]{0,1400}\bq6\b[\s\S]{0,500}\bq7\b/.test(ccHtml);
+assert(hasQ6Q7Labels, 'LEAD_QUESTION_LABELS trong CommandCenter.html có đủ q6 và q7');
+
+var hasV32AnchorsUi = ['Q03A', 'Q03B', 'Q11', 'Q13', 'Q15', 'Q22', 'checklistLabelsV32'].every(function (tok) {
+  return ccHtml.indexOf(tok) !== -1;
+});
+assert(hasV32AnchorsUi, 'CommandCenter.html xử lý đủ Strategic Anchors v32 (Q03A/Q03B, Q11, Q13, Q15, Q22) và checklistLabelsV32');
+
+assert(ccHtml.indexOf('oklch(') !== -1 && ccHtml.indexOf('Montserrat') !== -1 && ccHtml.indexOf('Be Vietnam Pro') !== -1,
+  'CommandCenter.html sử dụng hệ thống thiết kế OKLCH + Montserrat + Be Vietnam Pro');
+
+assert(ccHtml.indexOf('  <base target="_top">') !== -1 &&
+  ccHtml.indexOf('<script id="thcn-bootstrap" type="application/json"><?!= initialSnapshotJson ?></script>') !== -1 &&
+  adminHtml.indexOf('<?!=') === -1 && adminHtml.indexOf('initialSnapshotJson') === -1 &&
+  adminHtml.indexOf('favicon-dt.svg') !== -1,
+  'Marker đồng bộ CommandCenter.html ↔ docs/admin.html (favicon-dt.svg) nguyên vẹn');
+
 print('');
 print('==============================');
 print('GAS v5 TESTS: ' + passed + ' passed, ' + failed + ' failed');

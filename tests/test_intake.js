@@ -338,6 +338,105 @@ assert(crmSub.ok && crmLead && crmLead.salutation === 'Cô' &&
   crmLead.service === 'ARCHITECTURE',
   'Backend Intake.gs tiếp nhận chuẩn CRM payload (7 câu q1–q7, xưng hô tùy chỉnh, dịch vụ)');
 
+// ==================== 9. Căn chỉnh LEAD_SERVICES (V1.1.3) & bảo toàn q6/q7 khi tạo/tải/cập nhật ====================
+resetGasMock();
+setupWorkbook();
+setAdminPin_('246810');
+setConfig('ai_mode', 'mock');
+
+assert(LEAD_SERVICES.DIAGNOSTIC === 'Expert Diagnostic – Chẩn đoán chuyên sâu 1:1 (90 phút)' &&
+  LEAD_SERVICES.ARCHITECTURE === 'Expert System Architecture – Đồng hành thiết kế hệ thống (6 tuần)' &&
+  LEAD_SERVICES.UNSURE === 'Tư vấn định hướng / Cần được tư vấn lựa chọn',
+  'LEAD_SERVICES khớp bộ chuẩn CJ-S1S2-01 V1.1.3 (DIAGNOSTIC, ARCHITECTURE, UNSURE)');
+
+var cfgAligned = lead('config');
+var svcMap = {};
+(cfgAligned.data.services || []).forEach(function (s) { svcMap[s.key] = s.label; });
+assert(svcMap.DIAGNOSTIC === LEAD_SERVICES.DIAGNOSTIC &&
+  svcMap.ARCHITECTURE === LEAD_SERVICES.ARCHITECTURE &&
+  svcMap.UNSURE === LEAD_SERVICES.UNSURE,
+  'lead:config trả về đủ 3 nhãn dịch vụ chuẩn hóa');
+assert(LEAD_QUESTIONS.some(function (q) { return q.key === 'q6'; }) &&
+  LEAD_QUESTIONS.some(function (q) { return q.key === 'q7'; }),
+  'LEAD_QUESTIONS chứa đủ q6 và q7');
+
+var subQ67 = lead('submit', '', {
+  name: 'Đặng Bảo Ngọc',
+  salutation: 'chị',
+  phone: '0909888777',
+  email: 'ngoc@example.com',
+  source: 'WEBSITE',
+  service: 'DIAGNOSTIC',
+  answers: {
+    q1: 'Chuyên gia tâm lý tổ chức',
+    q2: LONG,
+    q3: 'Thông điệp còn tản mạn giữa các kênh',
+    q4: 'Đã viết blog 6 tháng',
+    q5: 'Trong tháng này',
+    q6: '10 năm tư vấn chuyển hóa văn hóa cho 25 doanh nghiệp',
+    q7: 'Trở thành cố vấn tin cậy hàng đầu về văn hóa lãnh đạo tại Việt Nam'
+  }
+});
+assert(subQ67.ok, 'Tạo lead có đủ q6/q7 qua form công khai');
+var lQ67 = readLeads_().filter(function (l) { return l.email === 'ngoc@example.com'; })[0];
+assert(lQ67 && lQ67.service === 'DIAGNOSTIC' &&
+  lQ67.answers.q6 === '10 năm tư vấn chuyển hóa văn hóa cho 25 doanh nghiệp' &&
+  lQ67.answers.q7 === 'Trở thành cố vấn tin cậy hàng đầu về văn hóa lãnh đạo tại Việt Nam',
+  'readLeads_ bảo toàn nguyên vẹn q6, q7 và service DIAGNOSTIC');
+
+var snapLeads1 = buildLeadsSnapshot_().items.filter(function (it) { return it.lead_id === lQ67.lead_id; })[0];
+assert(snapLeads1 && snapLeads1.service_label === LEAD_SERVICES.DIAGNOSTIC &&
+  snapLeads1.answers.q6 === lQ67.answers.q6 && snapLeads1.answers.q7 === lQ67.answers.q7,
+  'buildLeadsSnapshot_ tải về đủ q6, q7 và service_label cho Trung tâm');
+var dosQ67 = buildLeadDossier_(lQ67);
+assert(dosQ67.indexOf(lQ67.answers.q6) !== -1 && dosQ67.indexOf(lQ67.answers.q7) !== -1,
+  'buildLeadDossier_ đưa đủ q6 và q7 vào hồ sơ AI thẩm định');
+
+// Gửi trùng bổ sung q7 (bỏ trống q6) → mergeAnswers_ giữ nguyên q6 và gộp q7
+var dupQ7 = lead('submit', '', {
+  name: 'Đặng Bảo Ngọc',
+  phone: '0909888777',
+  email: 'ngoc@example.com',
+  answers: {
+    q2: LONG,
+    q7: 'Xuất bản sách chuyên khảo trong năm thứ 3'
+  }
+});
+var lQ67AfterDup = getLead_(lQ67.lead_id);
+assert(dupQ7.ok && dupQ7.data.duplicate &&
+  lQ67AfterDup.answers.q6 === lQ67.answers.q6 &&
+  lQ67AfterDup.answers.q7.indexOf('[Bổ sung] Xuất bản sách chuyên khảo trong năm thứ 3') !== -1,
+  'Gộp trùng lead bảo toàn q6 cũ và nối phần bổ sung cho q7');
+
+// Cập nhật trực tiếp qua updateLead_ vẫn giữ q6/q7
+var updatedAnswers = Object.assign({}, lQ67AfterDup.answers, { q6: lQ67AfterDup.answers.q6 + ' (đã kiểm chứng)' });
+updateLead_(lQ67.lead_id, { answers: updatedAnswers }, 'Bổ sung q6');
+var lQ67Updated = getLead_(lQ67.lead_id);
+assert(lQ67Updated.answers.q6.indexOf('(đã kiểm chứng)') !== -1 &&
+  lQ67Updated.answers.q7 === lQ67AfterDup.answers.q7,
+  'updateLead_ cập nhật q6 và bảo toàn q7');
+
+// Nhập tay qua ccCreateLead: bảo toàn q6/q7 + fallback dịch vụ lạ về UNSURE
+var manQ67 = callAdmin('ccCreateLead', {
+  name: 'Trịnh Quốc Hưng',
+  phone: '0977111333',
+  source: 'ZALO',
+  service: 'INVALID_SERVICE',
+  answers: {
+    q1: 'Cố vấn M&A',
+    q2: LONG,
+    q6: 'Từng trực tiếp chốt 18 thương vụ xuyên biên giới',
+    q7: 'Dẫn dắt cộng đồng nhà sáng lập chuẩn bị thoái vốn'
+  }
+});
+var manLead = manQ67.ok && manQ67.data && getLead_(manQ67.data.lead_id);
+var manSnap = manLead && buildLeadsSnapshot_().items.filter(function (it) { return it.lead_id === manLead.lead_id; })[0];
+assert(manLead && manLead.service === 'UNSURE' &&
+  manSnap && manSnap.service_label === LEAD_SERVICES.UNSURE &&
+  manLead.answers.q6 === 'Từng trực tiếp chốt 18 thương vụ xuyên biên giới' &&
+  manLead.answers.q7 === 'Dẫn dắt cộng đồng nhà sáng lập chuẩn bị thoái vốn',
+  'ccCreateLead bảo toàn q6/q7 và chuẩn hóa service không hợp lệ về UNSURE');
+
 print('');
 print('==============================');
 print('INTAKE TESTS: ' + passed + ' passed, ' + failed + ' failed');
