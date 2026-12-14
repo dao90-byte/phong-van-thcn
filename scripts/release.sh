@@ -34,7 +34,7 @@ echo "=== 1. Chạy kiểm thử tự động (GAS v3 + Client Logic) ==="
 "$JSC" tests/test_v5.js
 "$JSC" tests/test_intake.js
 "$JSC" tests/test_client_logic.js
-"$JSC" -e "checkSyntax('docs/config.js'); checkSyntax('docs/logic.js'); checkSyntax('docs/app.js'); checkSyntax('docs/dang-ky.js'); print('✅ Syntax client JS OK');"
+"$JSC" -e "checkSyntax('docs/config.js'); checkSyntax('docs/logic.js'); checkSyntax('docs/app.js'); checkSyntax('docs/dang-ky-validation.js'); checkSyntax('docs/dang-ky.js'); print('✅ Syntax client JS OK');"
 
 echo "=== 2. Kiểm tra danh xưng anh/chị ==="
 if grep -rn -i "bạn" docs/ gas/ >/dev/null 2>&1; then

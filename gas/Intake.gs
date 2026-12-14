@@ -40,10 +40,12 @@ var LEAD_SERVICES = {
 
 var LEAD_QUESTIONS = [
   { key: 'q1', label: 'Hiện tại anh/chị đang làm công việc, kinh doanh hoặc hoạt động trong lĩnh vực nào?' },
-  { key: 'q2', label: 'Anh/chị đang muốn cải thiện điều gì trong công việc hoặc hoạt động kinh doanh của mình?' },
+  { key: 'q2', label: 'Anh/chị đang mong muốn cải thiện hoặc đạt được điều gì trong công việc và hoạt động kinh doanh?' },
   { key: 'q3', label: 'Trở ngại lớn nhất khiến anh/chị chưa đạt được điều đó là gì?' },
-  { key: 'q4', label: 'Anh/chị đã thử những giải pháp nào? Kết quả ra sao?' },
-  { key: 'q5', label: 'Nếu tìm được giải pháp phù hợp, anh/chị dự kiến khi nào có thể bắt đầu?' }
+  { key: 'q4', label: 'Anh/chị đã từng thử những giải pháp nào? Kết quả ra sao?' },
+  { key: 'q5', label: 'Nếu tìm được giải pháp phù hợp, anh/chị dự kiến khi nào có thể bắt đầu?' },
+  { key: 'q6', label: 'Theo anh/chị, đâu là những thế mạnh, kinh nghiệm hoặc giá trị khác biệt mà mình đang sở hữu?' },
+  { key: 'q7', label: 'Trong 3–5 năm tới, anh/chị mong muốn xây dựng hình ảnh và vị thế của mình như thế nào trong lĩnh vực đang hoạt động?' }
 ];
 
 var LEAD_OPEN = ['NEW', 'AI_REVIEW', 'WAIT_DECISION', 'PENDING_INFO', 'QUALIFIED', 'PAY_CLAIMED', 'NURTURE'];
@@ -206,19 +208,34 @@ function handleLeadSubmit_(p) {
   if (isLeadSubmitRateLimited_()) {
     return { ok: false, code: 'RATE_LIMITED', error: 'Hệ thống đang nhận nhiều đăng ký, anh/chị vui lòng thử lại sau 1 phút.' };
   }
-  var name = String(p.name || '').trim().slice(0, 120);
+  var name = String(p.name || p.full_name || '').trim().slice(0, 120);
   var phone = normalizePhone_(p.phone);
   var email = normalizeEmail_(p.email);
   if (!name) return { ok: false, code: 'INVALID', error: 'Anh/chị vui lòng nhập họ tên.' };
   if (!phone && !email) return { ok: false, code: 'INVALID', error: 'Anh/chị vui lòng để lại số điện thoại hoặc email để chuyên gia liên hệ.' };
+  var crmFieldMap = {
+    q1: 'current_profession',
+    q2: 'desired_outcome',
+    q3: 'main_obstacle',
+    q4: 'previous_solutions',
+    q5: 'implementation_timeline',
+    q6: 'unique_strengths',
+    q7: 'future_vision'
+  };
   var answers = {};
-  LEAD_QUESTIONS.forEach(function (q) { answers[q.key] = String((p.answers && p.answers[q.key]) || '').trim().slice(0, 3000); });
+  LEAD_QUESTIONS.forEach(function (q) {
+    var val = (p.answers && p.answers[q.key] !== undefined && p.answers[q.key] !== '')
+      ? p.answers[q.key]
+      : (p[crmFieldMap[q.key]] || '');
+    answers[q.key] = String(val || '').trim().slice(0, 3000);
+  });
   if (!answers.q2 && !answers.q3) return { ok: false, code: 'INVALID', error: 'Anh/chị vui lòng chia sẻ điều muốn cải thiện hoặc trở ngại hiện tại.' };
   var source = String(p.source || '').trim().toUpperCase();
   if (!LEAD_SOURCES[source]) source = 'OTHER';
-  var service = LEAD_SERVICES[String(p.service || '').toUpperCase()] ? String(p.service).toUpperCase() : 'UNSURE';
-  var sal = String(p.salutation || '').trim().toLowerCase();
-  sal = (sal === 'anh' || sal === 'chị') ? sal : '';
+  var rawSvc = String(p.service || p.interested_service || '').trim().toUpperCase();
+  var service = LEAD_SERVICES[rawSvc] ? rawSvc : 'UNSURE';
+  var sal = String(p.salutation !== undefined ? p.salutation : (p.preferred_pronoun || '')).trim().toLowerCase();
+  sal = (sal === 'anh' || sal === 'chị' || sal === 'khác') ? sal : '';
 
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh/chị vui lòng bấm gửi lại.' };

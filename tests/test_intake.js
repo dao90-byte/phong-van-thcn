@@ -62,7 +62,7 @@ assert(getGatePolicy_('G1').mode === 'AUTO', 'GatePolicy G1 mặc định AUTO')
 
 // ==================== 1. Form công khai ====================
 var cfg = lead('config');
-assert(cfg.ok && cfg.data.questions.length === 5 && cfg.data.price_diagnosis === 2900000 && cfg.data.price_architecture === 29800000,
+assert(cfg.ok && cfg.data.questions.length === 7 && cfg.data.price_diagnosis === 2900000 && cfg.data.price_architecture === 29800000,
   'Cấu hình form: 5 câu hỏi + giá hai dịch vụ hiện trước khi gửi');
 
 var bad1 = lead('submit', '', { name: '', phone: '0901234567', answers: { q2: 'x' } });
@@ -275,6 +275,66 @@ assert(lead('nope').code === 'UNKNOWN_ACTION', 'Hành động lead không hỗ t
 var noLeadTab = resetGasMock();
 setupWorkbook();
 assert(buildLeadsSnapshot_().enabled === true, 'Workbook mới (setup) đã có tab Leads');
+
+// ==================== 8. Form 7 câu, CRM payload & dang-ky-validation.js ====================
+load('docs/dang-ky-validation.js');
+var V = IntakeValidation;
+var validData = {
+  full_name: 'Nguyễn Minh Quân',
+  preferred_pronoun: 'khác',
+  phone: '0912 345 678',
+  email: 'quan@example.com',
+  current_profession: 'Kiến trúc sư độc lập',
+  desired_outcome: 'Xây dựng định vị chuyên gia rõ ràng',
+  main_obstacle: 'Thiếu hệ thống nội dung và thông điệp nhất quán',
+  previous_solutions: 'Đăng bài tự phát trên Facebook',
+  implementation_timeline: 'Có thể bắt đầu ngay.',
+  unique_strengths: '12 năm thiết kế công trình xanh và tư duy hệ thống',
+  future_vision: 'Trở thành chuyên gia dẫn dắt tư duy kiến trúc bền vững tại Việt Nam',
+  interested_service: 'DIAGNOSTIC',
+  privacy_consent: true
+};
+assert(V.validateAll(validData).ok === true, 'IntakeValidation: dữ liệu hợp lệ đủ 7 câu pass toàn bộ');
+assert(!V.validateAll(Object.assign({}, validData, { full_name: '   ' })).ok, 'IntakeValidation: từ chối chuỗi chỉ chứa khoảng trắng');
+assert(!V.validateStep(0, Object.assign({}, validData, { phone: '', email: '' })).ok, 'IntakeValidation: bắt buộc ít nhất SĐT hoặc Email');
+assert(V.validateStep(0, Object.assign({}, validData, { phone: '', email: 'quan@example.com' })).ok, 'IntakeValidation: chỉ nhập Email vẫn hợp lệ');
+assert(V.validateStep(0, Object.assign({}, validData, { phone: '0912345678', email: '' })).ok, 'IntakeValidation: chỉ nhập SĐT vẫn hợp lệ');
+assert(!V.validateStep(0, Object.assign({}, validData, { email: 'sai-dinh-dang' })).ok, 'IntakeValidation: chặn Email sai định dạng');
+assert(!V.validateStep(0, Object.assign({}, validData, { phone: '123' })).ok, 'IntakeValidation: chặn SĐT quá ngắn');
+assert(!V.validateStep(1, Object.assign({}, validData, { implementation_timeline: '' })).ok, 'IntakeValidation: bắt buộc chọn mốc thời gian Q5');
+assert(!V.validateStep(2, Object.assign({}, validData, { unique_strengths: '' })).ok, 'IntakeValidation: bắt buộc Q6');
+assert(!V.validateStep(2, Object.assign({}, validData, { future_vision: '   ' })).ok, 'IntakeValidation: bắt buộc Q7');
+assert(!V.validateStep(3, Object.assign({}, validData, { interested_service: '' })).ok, 'IntakeValidation: bắt buộc chọn dịch vụ');
+assert(!V.validateStep(4, Object.assign({}, validData, { privacy_consent: false })).ok, 'IntakeValidation: bắt buộc đồng ý bảo mật');
+
+var crmPayload = V.buildCrmPayload(validData, 'WEBSITE', '');
+assert(crmPayload.full_name === 'Nguyễn Minh Quân' && crmPayload.preferred_pronoun === 'khác' &&
+  crmPayload.unique_strengths === validData.unique_strengths && crmPayload.future_vision === validData.future_vision &&
+  crmPayload.status === 'new' && crmPayload.answers.q6 === validData.unique_strengths && crmPayload.answers.q7 === validData.future_vision,
+  'buildCrmPayload tạo đúng object CRM chuẩn và trường tương thích Intake.gs');
+
+// Gửi thẳng CRM payload vào backend Intake.gs (không cần truyền trường cũ name/answers)
+var crmOnly = {
+  full_name: 'Lê Hoàng Anh',
+  preferred_pronoun: 'khác',
+  email: 'hoanganh@example.com',
+  current_profession: 'Chuyên gia đào tạo lãnh đạo',
+  desired_outcome: 'Chuẩn hóa hệ thống thương hiệu cá nhân',
+  main_obstacle: 'Chưa đóng gói được phương pháp riêng',
+  previous_solutions: 'Tự viết bài',
+  implementation_timeline: 'Trong vòng 1 tháng tới.',
+  unique_strengths: '15 năm đào tạo cấp quản lý',
+  future_vision: 'Xây dựng học viện lãnh đạo thực chiến',
+  interested_service: 'ARCHITECTURE',
+  privacy_consent: true,
+  source: 'WEBSITE'
+};
+var crmSub = lead('submit', '', crmOnly);
+var crmLead = readLeads_().filter(function (l) { return l.email === 'hoanganh@example.com'; })[0];
+assert(crmSub.ok && crmLead && crmLead.salutation === 'khác' &&
+  crmLead.answers.q6 === crmOnly.unique_strengths && crmLead.answers.q7 === crmOnly.future_vision &&
+  crmLead.service === 'ARCHITECTURE',
+  'Backend Intake.gs tiếp nhận chuẩn CRM payload (7 câu q1–q7, xưng hô khác, dịch vụ)');
 
 print('');
 print('==============================');
