@@ -1,62 +1,75 @@
 /* ==========================================================================
    ĐÀO THUẬN | PERSONAL BRAND ARCHITECTURE
-   Apple Porcelain Architectural Minimalism — OKLCH Color System
-   Modular floating sections · High-contrast luxury tier cards · Dignified craft
+   Apple Porcelain + Midnight Navy (80% Dark) + Champagne Gold — OKLCH System
+   Typography: Montserrat (Display) · Lora (Editorial Letter) · Be Vietnam Pro (UI)
    ========================================================================== */
 
 :root {
-  /* Apple Porcelain + Monolith Dark + Champagne Gold (OKLCH) */
-  --bg: oklch(0.976 0.004 255);              /* Serene Porcelain canvas */
-  --surface: oklch(1 0 0);                   /* Pure white module cards */
-  --surface-subtle: oklch(0.968 0.004 255);  /* Recessed input fill */
-  --surface-hover: oklch(0.955 0.006 255);   /* Subtle interactive surface */
-  --surface-warm: oklch(0.988 0.006 74);     /* Whisper champagne wash */
+  /* Apple Porcelain Canvas */
+  --bg: oklch(0.976 0.004 255);
+  --surface: oklch(1 0 0);
+  --surface-subtle: oklch(0.968 0.004 255);
+  --surface-warm: oklch(0.988 0.006 74);
 
-  --ink: oklch(0.21 0.018 252);              /* Monolith Deep Navy */
-  --ink-body: oklch(0.32 0.012 252);         /* Refined body text */
-  --ink-secondary: oklch(0.49 0.012 252);    /* Muted secondary */
-  --ink-muted: oklch(0.62 0.010 252);        /* Placeholder / caption */
+  /* Ink on Light */
+  --ink: oklch(0.20 0.024 254);
+  --ink-body: oklch(0.32 0.014 254);
+  --ink-secondary: oklch(0.49 0.012 254);
+  --ink-muted: oklch(0.62 0.010 254);
 
-  --monolith: oklch(0.185 0.022 252);        /* Signature Monolith Dark Navy */
-  --monolith-deep: oklch(0.155 0.020 252);   /* Deepest obsidian navy */
-  --monolith-surface: oklch(0.235 0.026 252);/* Elevated dark surface */
-  --monolith-ink: oklch(0.985 0.003 255);    /* Crisp porcelain on dark */
-  --monolith-muted: oklch(0.76 0.010 252);   /* Soft silver on dark */
+  /* Midnight Navy (80% đen / 20% deep royal navy) */
+  --navy-80: oklch(0.165 0.032 254);
+  --navy-85: oklch(0.132 0.026 254);
+  --navy-elevated: oklch(0.215 0.036 254);
+  --navy-sheen: oklch(0.285 0.052 252 / 0.48);
 
-  --gold: oklch(0.61 0.088 70);              /* Brushed Bronze-Gold (high contrast on white) */
-  --gold-bright: oklch(0.77 0.082 74);       /* Champagne Gold (luminous on dark) */
-  --gold-soft: oklch(0.75 0.080 74 / 0.14);  /* Subtle champagne halo */
-  --gold-border: oklch(0.68 0.082 72 / 0.34);
+  /* Ink on Midnight Navy */
+  --on-navy: oklch(0.985 0.003 255);
+  --on-navy-body: oklch(0.89 0.007 255);
+  --on-navy-muted: oklch(0.77 0.012 255);
 
+  /* Champagne & Bronze Gold */
+  --gold: oklch(0.60 0.088 70);
+  --gold-bright: oklch(0.80 0.082 75);
+  --gold-rich: oklch(0.71 0.092 69);
+  --gold-soft: oklch(0.78 0.082 74 / 0.16);
+  --gold-border: oklch(0.72 0.082 73 / 0.34);
+  --gold-border-dark: oklch(0.80 0.082 75 / 0.28);
+
+  /* Borders */
   --border: oklch(0.905 0.006 255);
   --border-subtle: oklch(0.935 0.005 255);
-  --border-strong: oklch(0.82 0.012 252);
+  --border-strong: oklch(0.82 0.012 254);
 
+  /* Semantic */
   --success: oklch(0.50 0.095 155);
   --success-bg: oklch(0.965 0.018 155);
   --error: oklch(0.54 0.165 25);
   --error-bg: oklch(0.975 0.016 25);
 
-  --font-display: 'Montserrat', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
-  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  /* Typography */
+  --font-display: 'Montserrat', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-editorial: 'Lora', Georgia, 'Times New Roman', serif;
 
+  /* Radii */
   --radius-xl: 24px;
   --radius-lg: 18px;
   --radius-md: 12px;
   --radius-pill: 999px;
 
+  /* Layered Elevation Shadows */
   --shadow-module:
-    0 1px 2px oklch(0.21 0.018 252 / 0.03),
-    0 10px 28px -10px oklch(0.21 0.018 252 / 0.06),
-    0 24px 48px -24px oklch(0.21 0.018 252 / 0.04);
-  --shadow-card:
-    0 1px 2px oklch(0.21 0.018 252 / 0.04),
-    0 8px 20px -10px oklch(0.21 0.018 252 / 0.07);
-  --shadow-dark:
-    0 2px 6px oklch(0.14 0.025 252 / 0.22),
-    0 22px 44px -18px oklch(0.14 0.03 252 / 0.38);
+    0 1px 2px oklch(0.18 0.024 254 / 0.03),
+    0 10px 28px -10px oklch(0.18 0.024 254 / 0.06),
+    0 24px 48px -24px oklch(0.18 0.024 254 / 0.04);
+  --shadow-navy:
+    0 2px 6px oklch(0.10 0.028 254 / 0.24),
+    0 20px 44px -18px oklch(0.10 0.032 254 / 0.42);
+  --shadow-navy-hover:
+    0 6px 14px oklch(0.10 0.028 254 / 0.28),
+    0 26px 54px -18px oklch(0.10 0.032 254 / 0.52);
 
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -73,8 +86,8 @@ body {
   min-height: 100vh;
   background-color: var(--bg);
   background-image:
-    radial-gradient(ellipse 75% 420px at 18% 0%, oklch(0.95 0.018 74 / 0.42), transparent 72%),
-    radial-gradient(ellipse 70% 440px at 86% 6%, oklch(0.94 0.014 252 / 0.38), transparent 72%);
+    radial-gradient(ellipse 75% 420px at 18% 0%, oklch(0.95 0.018 74 / 0.40), transparent 72%),
+    radial-gradient(ellipse 70% 440px at 86% 6%, oklch(0.935 0.016 254 / 0.42), transparent 72%);
   background-repeat: no-repeat;
   color: var(--ink-body);
   font-family: var(--font-body);
@@ -94,7 +107,7 @@ body {
 /* ==================== LAYOUT ==================== */
 .page-shell {
   min-height: 100vh;
-  padding: 40px 24px 104px;
+  padding: 36px 24px 104px;
 }
 
 .container {
@@ -113,8 +126,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 24px;
-  margin-bottom: 44px;
+  padding-bottom: 22px;
+  margin-bottom: 28px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -153,7 +166,7 @@ body {
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--surface);
-  transition: border-color var(--transition), background var(--transition), transform var(--transition);
+  transition: border-color var(--transition), background var(--transition);
   white-space: nowrap;
 }
 .brand-return-link:hover {
@@ -161,83 +174,155 @@ body {
   background: var(--surface-warm);
 }
 
-/* ==================== HERO ==================== */
+/* ==================== EXECUTIVE MIDNIGHT NAVY HERO SHOWCASE ==================== */
 .hero {
-  margin-bottom: 44px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 28px;
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(ellipse 80% 70% at 94% 4%, var(--navy-sheen), transparent 68%),
+    radial-gradient(ellipse 55% 55% at 6% 96%, oklch(0.32 0.048 74 / 0.15), transparent 72%),
+    linear-gradient(155deg, var(--navy-80) 0%, var(--navy-85) 100%);
+  border: 1px solid var(--gold-border-dark);
+  box-shadow: var(--shadow-navy);
+  color: var(--on-navy);
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent 5%, var(--gold-bright) 50%, transparent 95%);
+  opacity: 0.88;
+}
+
+.hero-inner {
+  position: relative;
+  padding: 46px 48px 40px;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
 }
 
 .hero-eyebrow-row {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
 }
 
 .hero-rule {
   width: 28px;
   height: 1.5px;
-  background: var(--gold);
+  background: var(--gold-bright);
   border-radius: 2px;
 }
 
 .hero-eyebrow {
   font-family: var(--font-display);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--gold-bright);
   margin: 0;
 }
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: 36px;
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.032em;
-  color: var(--ink);
-  margin: 0 0 28px;
-  max-width: 19ch;
+  line-height: 1.18;
+  letter-spacing: -0.028em;
+  color: var(--on-navy);
+  margin: 0 0 26px;
+  max-width: 21ch;
 }
 
+.hero-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, oklch(0.80 0.082 75 / 0.38), oklch(1 0 0 / 0.08) 65%, transparent);
+  margin-bottom: 26px;
+}
+
+/* Editorial Letter Typography (Lora — Dignified, Warm, Refined) */
 .hero-intro {
-  color: var(--ink-body);
-  font-size: 15.5px;
-  line-height: 1.76;
-  max-width: 66ch;
-  padding-left: 22px;
-  border-left: 2px solid var(--gold-border);
+  font-family: var(--font-editorial);
+  font-size: 16.5px;
+  font-weight: 400;
+  line-height: 1.84;
+  color: var(--on-navy-body);
+  max-width: 64ch;
 }
 
-.hero-intro p { margin: 0 0 13px; }
-.hero-intro p:first-child { color: var(--ink); font-weight: 500; }
-.hero-intro p:last-child { margin-bottom: 0; color: var(--ink); font-weight: 500; }
+.hero-intro p {
+  margin: 0 0 14px;
+}
+
+.hero-greeting {
+  color: var(--on-navy);
+  font-weight: 500;
+  font-style: italic;
+  font-size: 17.5px;
+  letter-spacing: 0.005em;
+}
+
+.hero-closing {
+  margin-bottom: 0 !important;
+  color: var(--on-navy);
+  font-weight: 500;
+}
+
+.hero-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid oklch(1 0 0 / 0.10);
+}
 
 .hero-meta {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  margin-top: 26px;
   padding: 8px 16px;
   border-radius: var(--radius-pill);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: 0 2px 8px oklch(0.21 0.018 252 / 0.04);
+  background: oklch(1 0 0 / 0.06);
+  border: 1px solid oklch(0.80 0.082 75 / 0.30);
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--ink-secondary);
+  color: var(--on-navy-body);
+  backdrop-filter: blur(8px);
 }
 
 .hero-meta__dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 0 3px var(--gold-soft);
+  background: var(--gold-bright);
+  box-shadow: 0 0 0 3px oklch(0.80 0.082 75 / 0.22);
+}
+
+.hero-sign-mark {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: var(--gold-bright);
+  opacity: 0.9;
 }
 
 /* ==================== MODULAR FORM ARCHITECTURE ==================== */
@@ -332,7 +417,7 @@ body {
   width: 100%;
   font-family: var(--font-body);
   font-size: 15px;
-  line-height: 1.6;
+  line-height: 1.62;
   color: var(--ink);
   background: var(--surface-subtle);
   border: 1px solid var(--border-subtle);
@@ -359,7 +444,7 @@ body {
 .field-textarea:focus {
   background: var(--surface);
   border-color: var(--ink);
-  box-shadow: 0 0 0 3.5px oklch(0.21 0.018 252 / 0.08);
+  box-shadow: 0 0 0 3.5px oklch(0.20 0.024 254 / 0.09);
 }
 
 .field-textarea {
@@ -420,7 +505,7 @@ body {
   background: var(--surface-subtle);
   cursor: pointer;
   user-select: none;
-  transition: background var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+  transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
 }
 
 .radio-card:hover {
@@ -469,7 +554,7 @@ body {
 .radio-card.is-selected {
   background: var(--surface);
   border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink), 0 6px 16px -8px oklch(0.21 0.018 252 / 0.16);
+  box-shadow: 0 0 0 1px var(--ink), 0 6px 16px -8px oklch(0.20 0.024 254 / 0.16);
 }
 
 .radio-card.is-selected .radio-dot {
@@ -479,15 +564,15 @@ body {
 .radio-card.is-selected .radio-dot::after { transform: scale(1); }
 
 .radio-card:focus-within {
-  box-shadow: 0 0 0 3px oklch(0.21 0.018 252 / 0.14);
+  box-shadow: 0 0 0 3px oklch(0.20 0.024 254 / 0.14);
 }
 
-/* ==================== SECTION 04: ARCHITECTURAL LUXURY SERVICE CARDS ==================== */
+/* ==================== SECTION 04: UNIFIED MIDNIGHT NAVY (80% ĐEN) SERVICE SUITE ==================== */
 .service-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   align-items: stretch;
 }
 
@@ -495,7 +580,7 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 28px 26px 24px;
+  padding: 30px 26px 26px;
   border-radius: 20px;
   cursor: pointer;
   user-select: none;
@@ -516,89 +601,60 @@ body {
 }
 
 .service-card:focus-within {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--gold-bright);
   outline-offset: 2px;
 }
 
-/* --- TIER 1: PORCELAIN ARCHITECTURAL LIGHT CARD (EXPERT DIAGNOSTIC) --- */
-.service-card--light {
-  background: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.986 0.004 255) 100%);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-card);
-  color: var(--ink);
-}
-
-.service-card--light::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 24px; right: 24px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--gold-border), transparent);
-  opacity: 0.7;
-  transition: opacity var(--transition), left var(--transition), right var(--transition);
-}
-
-.service-card--light:hover {
-  border-color: var(--gold-border);
-  box-shadow: 0 16px 34px -16px oklch(0.21 0.018 252 / 0.14);
-}
-
-.service-card--light.is-selected {
-  background: linear-gradient(180deg, oklch(1 0 0) 0%, oklch(0.988 0.008 74) 100%);
-  border-color: var(--gold);
-  box-shadow:
-    0 0 0 1px var(--gold),
-    0 18px 38px -16px oklch(0.61 0.088 70 / 0.24);
-}
-
-.service-card--light.is-selected::before {
-  left: 0; right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--gold), var(--gold-bright), var(--gold));
-  opacity: 1;
-}
-
-/* --- TIER 2: MONOLITH DARK FLAGSHIP CARD (EXPERT SYSTEM ARCHITECTURE) --- */
-.service-card--dark {
+/* --- UNIFIED MIDNIGHT NAVY (80% ĐEN) BASE FOR ALL 3 SERVICE CARDS --- */
+.service-card--navy {
   background:
-    radial-gradient(ellipse 90% 60% at 92% 0%, oklch(0.29 0.042 252 / 0.55), transparent 68%),
-    radial-gradient(ellipse 60% 45% at 0% 100%, oklch(0.32 0.045 72 / 0.14), transparent 70%),
-    linear-gradient(165deg, var(--monolith) 0%, var(--monolith-deep) 100%);
-  border: 1px solid oklch(0.77 0.082 74 / 0.26);
-  box-shadow: var(--shadow-dark);
-  color: var(--monolith-ink);
+    radial-gradient(ellipse 85% 58% at 92% 0%, oklch(0.275 0.052 252 / 0.52), transparent 68%),
+    radial-gradient(ellipse 55% 45% at 0% 100%, oklch(0.32 0.045 74 / 0.12), transparent 72%),
+    linear-gradient(162deg, var(--navy-80) 0%, var(--navy-85) 100%);
+  border: 1px solid oklch(0.80 0.082 75 / 0.24);
+  box-shadow: var(--shadow-navy);
+  color: var(--on-navy);
 }
 
-.service-card--dark::before {
+.service-card--navy::before {
   content: '';
   position: absolute;
-  top: 0; left: 24px; right: 24px;
+  top: 0; left: 22px; right: 22px;
   height: 2px;
-  background: linear-gradient(90deg, transparent, oklch(0.77 0.082 74 / 0.72), transparent);
-  transition: left var(--transition), right var(--transition);
+  background: linear-gradient(90deg, transparent, oklch(0.80 0.082 75 / 0.65), transparent);
+  transition: left var(--transition), right var(--transition), opacity var(--transition);
 }
 
-.service-card--dark:hover {
-  border-color: oklch(0.77 0.082 74 / 0.52);
-  box-shadow:
-    0 4px 10px oklch(0.14 0.025 252 / 0.26),
-    0 26px 50px -18px oklch(0.14 0.03 252 / 0.46);
+.service-card--navy:hover {
+  border-color: oklch(0.80 0.082 75 / 0.52);
+  box-shadow: var(--shadow-navy-hover);
 }
 
-.service-card--dark.is-selected {
+/* Subtle warmer gold radiance for the 6-week flagship card */
+.service-card--flagship {
+  background:
+    radial-gradient(ellipse 88% 62% at 94% 0%, oklch(0.32 0.055 74 / 0.22), transparent 66%),
+    radial-gradient(ellipse 72% 55% at 10% 100%, oklch(0.28 0.054 252 / 0.42), transparent 70%),
+    linear-gradient(162deg, oklch(0.172 0.033 254) 0%, var(--navy-85) 100%);
+  border-color: oklch(0.80 0.082 75 / 0.34);
+}
+
+/* Luminous Selected State (High clarity & unmistakable executive focus) */
+.service-card--navy.is-selected {
   border-color: var(--gold-bright);
   box-shadow:
     0 0 0 1.5px var(--gold-bright),
-    0 24px 52px -16px oklch(0.14 0.03 252 / 0.52);
+    0 14px 36px -12px oklch(0.75 0.088 74 / 0.34),
+    0 24px 50px -18px oklch(0.10 0.032 254 / 0.58);
 }
 
-.service-card--dark.is-selected::before {
+.service-card--navy.is-selected::before {
   left: 0; right: 0;
   height: 3px;
-  background: linear-gradient(90deg, var(--gold), var(--gold-bright), var(--gold));
+  background: linear-gradient(90deg, var(--gold-rich), var(--gold-bright), var(--gold-rich));
 }
 
-/* --- SHARED TYPOGRAPHY & ANATOMY INSIDE TIER CARDS --- */
+/* --- TYPOGRAPHY & DETAILS INSIDE MIDNIGHT NAVY CARDS --- */
 .service-card__top {
   display: flex;
   align-items: center;
@@ -613,12 +669,8 @@ body {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--gold);
-  line-height: 1.3;
-}
-
-.service-card--dark .service-card__eyebrow {
   color: var(--gold-bright);
+  line-height: 1.3;
 }
 
 .service-card__duration {
@@ -627,94 +679,75 @@ body {
   font-weight: 600;
   letter-spacing: 0.11em;
   text-transform: uppercase;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: var(--radius-pill);
+  color: var(--gold-bright);
+  background: oklch(0.80 0.082 75 / 0.12);
+  border: 1px solid oklch(0.80 0.082 75 / 0.30);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-.service-card--light .service-card__duration {
-  color: var(--ink-secondary);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border-subtle);
-}
-
-.service-card--dark .service-card__duration {
-  color: var(--gold-bright);
-  background: oklch(0.77 0.082 74 / 0.12);
-  border: 1px solid oklch(0.77 0.082 74 / 0.28);
-}
-
 .service-card__title {
   font-family: var(--font-display);
-  font-size: 17.5px;
+  font-size: 18px;
   font-weight: 700;
-  line-height: 1.32;
+  line-height: 1.34;
   letter-spacing: -0.015em;
+  color: var(--on-navy);
   margin: 0 0 18px;
-  min-height: 46px;
+  min-height: 48px;
 }
-
-.service-card--light .service-card__title { color: var(--ink); }
-.service-card--dark .service-card__title { color: var(--monolith-ink); }
 
 .service-card__price-row {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 7px;
   margin-bottom: 18px;
 }
 
 .service-card__price {
   font-family: var(--font-display);
-  font-size: 27px;
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  color: var(--on-navy);
 }
 
 .service-card__currency {
   font-family: var(--font-display);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: var(--gold-bright);
 }
-
-.service-card--light .service-card__price { color: var(--ink); }
-.service-card--light .service-card__currency { color: var(--ink-secondary); }
-.service-card--dark .service-card__price { color: var(--monolith-ink); }
-.service-card--dark .service-card__currency { color: var(--gold-bright); }
 
 .service-card__divider {
   height: 1px;
-  margin-bottom: 16px;
-}
-.service-card--light .service-card__divider {
-  background: linear-gradient(90deg, var(--border), transparent);
-}
-.service-card--dark .service-card__divider {
-  background: linear-gradient(90deg, oklch(1 0 0 / 0.16), transparent);
+  margin-bottom: 18px;
+  background: linear-gradient(90deg, oklch(0.80 0.082 75 / 0.32), oklch(1 0 0 / 0.08) 70%, transparent);
 }
 
 .service-card__desc {
-  font-size: 13.5px;
-  line-height: 1.62;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--on-navy-body);
   margin: 0 0 18px;
 }
-.service-card--light .service-card__desc { color: var(--ink-secondary); }
-.service-card--dark .service-card__desc { color: var(--monolith-muted); }
 
 .service-card__list {
   list-style: none;
   padding: 0;
-  margin: 0 0 24px;
+  margin: 0 0 26px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
   font-size: 13.5px;
-  line-height: 1.5;
+  line-height: 1.55;
+  color: oklch(0.94 0.004 255);
   flex: 1;
 }
 
@@ -727,104 +760,67 @@ body {
 .service-card__check {
   flex-shrink: 0;
   margin-top: 3px;
+  color: var(--gold-bright);
 }
 
-.service-card--light .service-card__check { color: var(--gold); }
-.service-card--light .service-card__list { color: var(--ink-body); }
-.service-card--dark .service-card__check { color: var(--gold-bright); }
-.service-card--dark .service-card__list { color: oklch(0.92 0.005 255); }
-
-/* --- BUILT-IN CTA BUTTONS ON SERVICE CARDS --- */
+/* --- FRIENDLY, INVITING CTA BUTTONS ON MIDNIGHT NAVY CARDS --- */
 .service-card__cta {
   margin-top: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 46px;
+  height: 48px;
   padding: 0 18px;
   border-radius: var(--radius-md);
   font-family: var(--font-display);
   font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  transition: background var(--transition), color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
-}
-
-/* Light card button */
-.service-card--light .service-card__cta {
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--ink);
-}
-.service-card--light:hover .service-card__cta {
-  border-color: var(--ink);
-  background: var(--surface-subtle);
-}
-.service-card--light.is-selected .service-card__cta {
-  background: var(--monolith);
-  border-color: var(--monolith);
-  color: var(--monolith-ink);
-  box-shadow: 0 8px 18px -8px oklch(0.18 0.025 252 / 0.45);
-}
-
-/* Dark flagship card button */
-.service-card--dark .service-card__cta {
-  border: 1px solid oklch(0.77 0.082 74 / 0.45);
-  background: oklch(1 0 0 / 0.07);
-  color: var(--monolith-ink);
+  letter-spacing: 0.05em;
+  border: 1px solid oklch(0.80 0.082 75 / 0.42);
+  background: oklch(1 0 0 / 0.08);
+  color: var(--on-navy);
   backdrop-filter: blur(8px);
-}
-.service-card--dark:hover .service-card__cta {
-  background: oklch(0.77 0.082 74 / 0.18);
-  border-color: var(--gold-bright);
-}
-.service-card--dark.is-selected .service-card__cta {
-  background: linear-gradient(135deg, var(--gold-bright), oklch(0.70 0.09 70));
-  border-color: var(--gold-bright);
-  color: var(--monolith-deep);
-  box-shadow: 0 8px 22px -6px oklch(0.77 0.082 74 / 0.45);
+  transition: background var(--transition), color var(--transition), border-color var(--transition), box-shadow var(--transition);
 }
 
-/* --- 3RD CARD: EXECUTIVE CONCIERGE CONSULTATION BAR --- */
+.service-card--navy:hover .service-card__cta {
+  background: oklch(0.80 0.082 75 / 0.20);
+  border-color: var(--gold-bright);
+}
+
+.service-card--navy.is-selected .service-card__cta {
+  background: linear-gradient(135deg, oklch(0.83 0.082 76), var(--gold-rich));
+  border-color: var(--gold-bright);
+  color: var(--navy-85);
+  font-weight: 700;
+  box-shadow: 0 8px 22px -6px oklch(0.80 0.082 75 / 0.48);
+}
+
+/* --- 3RD CARD: MIDNIGHT NAVY CONCIERGE CONSULTATION BAR --- */
 .service-card--wide {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 22px 26px;
+  padding: 24px 28px;
   border-radius: 18px;
-  background: linear-gradient(135deg, oklch(0.994 0.005 74) 0%, oklch(0.978 0.005 255) 100%);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-card);
+  background:
+    radial-gradient(ellipse 60% 120% at 100% 50%, oklch(0.30 0.05 74 / 0.18), transparent 70%),
+    linear-gradient(135deg, var(--navy-80) 0%, var(--navy-85) 100%);
 }
 
 .service-card--wide::before {
-  content: '';
-  position: absolute;
-  top: 14px; bottom: 14px; left: 0;
-  width: 3px;
+  top: 14px; bottom: 14px; left: 0; right: auto;
+  width: 3px; height: auto;
   border-radius: 0 3px 3px 0;
-  background: linear-gradient(180deg, var(--gold-bright), var(--gold));
-  opacity: 0.7;
-  transition: opacity var(--transition), top var(--transition), bottom var(--transition);
-}
-
-.service-card--wide:hover {
-  border-color: var(--gold-border);
-  box-shadow: 0 12px 28px -14px oklch(0.21 0.018 252 / 0.12);
-}
-
-.service-card--wide.is-selected {
-  background: linear-gradient(135deg, oklch(1 0 0) 0%, oklch(0.985 0.010 74) 100%);
-  border-color: var(--gold);
-  box-shadow:
-    0 0 0 1px var(--gold),
-    0 14px 30px -14px oklch(0.61 0.088 70 / 0.22);
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold-rich));
+  opacity: 0.85;
 }
 
 .service-card--wide.is-selected::before {
-  top: 0; bottom: 0;
+  top: 0; bottom: 0; left: 0; right: auto;
+  width: 4px; height: auto;
   border-radius: 0;
   opacity: 1;
 }
@@ -837,24 +833,23 @@ body {
 }
 
 .service-card__wide-emblem {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--gold-border);
-  color: var(--gold);
+  background: oklch(1 0 0 / 0.06);
+  border: 1px solid oklch(0.80 0.082 75 / 0.36);
+  color: var(--gold-bright);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px -4px oklch(0.61 0.088 70 / 0.18);
   transition: background var(--transition), color var(--transition), border-color var(--transition);
 }
 
 .service-card--wide.is-selected .service-card__wide-emblem {
-  background: var(--monolith);
-  border-color: var(--monolith);
-  color: var(--gold-bright);
+  background: linear-gradient(135deg, oklch(0.83 0.082 76), var(--gold-rich));
+  border-color: var(--gold-bright);
+  color: var(--navy-85);
 }
 
 .service-card__wide-copy { min-width: 0; }
@@ -863,54 +858,40 @@ body {
   font-family: var(--font-display);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--gold);
-  margin: 0 0 3px;
+  color: var(--gold-bright);
+  margin: 0 0 4px;
 }
 
 .service-card__wide-title {
   font-family: var(--font-display);
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
-  color: var(--ink);
-  margin: 0 0 3px;
+  color: var(--on-navy);
+  margin: 0 0 4px;
   line-height: 1.35;
 }
 
 .service-card__wide-sub {
   font-size: 13.5px;
-  color: var(--ink-secondary);
+  color: var(--on-navy-body);
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .service-card--wide .service-card__cta {
   width: auto;
-  min-width: 144px;
-  height: 42px;
+  min-width: 148px;
+  height: 44px;
   margin-top: 0;
-  padding: 0 20px;
+  padding: 0 22px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--ink);
   flex-shrink: 0;
 }
 
-.service-card--wide:hover .service-card__cta {
-  border-color: var(--ink);
-}
-
-.service-card--wide.is-selected .service-card__cta {
-  background: var(--monolith);
-  border-color: var(--monolith);
-  color: var(--monolith-ink);
-  box-shadow: 0 6px 16px -6px oklch(0.18 0.025 252 / 0.4);
-}
-
 .service-footer-note {
-  margin: 18px 0 0;
+  margin: 20px 0 0;
   padding-top: 16px;
   border-top: 1px solid var(--border-subtle);
   font-size: 13px;
@@ -957,8 +938,8 @@ body {
 }
 
 .consent-box input[type="checkbox"]:checked {
-  background: var(--monolith);
-  border-color: var(--monolith);
+  background: var(--navy-80);
+  border-color: var(--navy-80);
 }
 
 .consent-box input[type="checkbox"]:checked::after {
@@ -994,9 +975,9 @@ body {
   width: 100%;
   height: 56px;
   padding: 0 28px;
-  background: linear-gradient(180deg, var(--monolith-surface) 0%, var(--monolith) 100%);
-  color: var(--monolith-ink);
-  border: 1px solid oklch(0.32 0.025 252);
+  background: linear-gradient(180deg, var(--navy-elevated) 0%, var(--navy-80) 100%);
+  color: var(--on-navy);
+  border: 1px solid oklch(0.80 0.082 75 / 0.30);
   border-radius: var(--radius-lg);
   font-family: var(--font-display);
   font-size: 13px;
@@ -1004,13 +985,14 @@ body {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 10px 24px -10px oklch(0.18 0.025 252 / 0.45);
+  box-shadow: 0 10px 24px -10px oklch(0.14 0.03 254 / 0.48);
   transition: background var(--transition), transform var(--transition), box-shadow var(--transition), opacity var(--transition);
 }
 
 .btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, oklch(0.28 0.028 252) 0%, var(--monolith-deep) 100%);
-  box-shadow: 0 14px 30px -10px oklch(0.18 0.025 252 / 0.56);
+  background: linear-gradient(180deg, oklch(0.25 0.04 254) 0%, var(--navy-85) 100%);
+  border-color: var(--gold-bright);
+  box-shadow: 0 14px 30px -10px oklch(0.14 0.03 254 / 0.58);
   transform: translateY(-1px);
 }
 .btn:active:not(:disabled) { transform: translateY(0); }
@@ -1086,12 +1068,13 @@ body {
 }
 
 .success-body {
-  font-size: 15.5px;
-  line-height: 1.78;
+  font-family: var(--font-editorial);
+  font-size: 16px;
+  line-height: 1.84;
   color: var(--ink-body);
 }
 .success-body p { margin: 0 0 15px; }
-.success-body p:first-child { color: var(--ink); font-weight: 500; }
+.success-body p:first-child { color: var(--ink); font-weight: 500; font-style: italic; }
 .success-body p:last-child { margin-bottom: 0; }
 
 .success-sign {
@@ -1101,7 +1084,9 @@ body {
 }
 .success-sign__regards {
   margin: 0 0 4px;
-  font-size: 14.5px;
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: 15px;
   color: var(--ink-secondary);
 }
 .success-sign__name {
@@ -1109,7 +1094,7 @@ body {
   font-family: var(--font-display);
   font-size: 15.5px;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   color: var(--ink);
 }
 
@@ -1248,13 +1233,14 @@ body {
 
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 768px) {
-  .page-shell { padding: 28px 18px 80px; }
-  .brand-header { margin-bottom: 32px; padding-bottom: 18px; }
+  .page-shell { padding: 26px 18px 80px; }
+  .brand-header { margin-bottom: 22px; padding-bottom: 16px; }
   .brand-logo { height: 38px; }
   .brand-tag { display: none; }
-  .hero { margin-bottom: 32px; }
-  .hero-title { font-size: 32px; }
-  .hero-intro { padding-left: 16px; }
+  .hero { border-radius: 20px; margin-bottom: 22px; }
+  .hero-inner { padding: 34px 28px 30px; }
+  .hero-title { font-size: 30px; }
+  .hero-intro { font-size: 15.5px; }
   .form-section.form-module { padding: 30px 26px; border-radius: 20px; }
   .service-grid { grid-template-columns: 1fr; }
   .service-card__title { min-height: 0; }
@@ -1265,19 +1251,23 @@ body {
 }
 
 @media (max-width: 560px) {
-  .page-shell { padding: 22px 14px 68px; }
+  .page-shell { padding: 20px 14px 68px; }
   .brand-logo { height: 34px; }
-  .hero-title { font-size: 27px; }
-  .hero-intro { font-size: 15px; padding-left: 14px; }
+  .hero { border-radius: 18px; }
+  .hero-inner { padding: 28px 20px 24px; }
+  .hero-title { font-size: 25px; margin-bottom: 20px; }
+  .hero-intro { font-size: 15px; line-height: 1.78; }
+  .hero-footer { margin-top: 22px; padding-top: 18px; }
+  .hero-sign-mark { display: none; }
   #leadForm { gap: 18px; }
   .form-section.form-module { padding: 24px 18px; border-radius: 18px; }
   .section-head { padding-bottom: 16px; margin-bottom: 20px; }
   .section-heading { font-size: 19px; }
   .field-grid-2 { grid-template-columns: 1fr; gap: 20px; }
   .radio-group--inline { grid-template-columns: 1fr; }
-  .service-card { padding: 24px 20px 20px; }
-  .service-card__price { font-size: 24px; }
-  .service-card--wide { padding: 20px 18px; }
+  .service-card { padding: 24px 20px 22px; }
+  .service-card__price { font-size: 25px; }
+  .service-card--wide { padding: 22px 18px; }
   .success-screen { padding: 32px 20px; border-radius: 18px; }
   .success-title { font-size: 21px; }
   .field-input, .field-textarea { font-size: 16px; } /* Prevent iOS auto-zoom */

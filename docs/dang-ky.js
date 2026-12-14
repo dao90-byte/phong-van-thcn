@@ -89,16 +89,24 @@
 
   function renderHeroSection() {
     return '<section class="hero">' +
+      '<div class="hero-inner">' +
+      '<div class="hero-top">' +
       '<div class="hero-eyebrow-row"><span class="hero-rule" aria-hidden="true"></span><p class="hero-eyebrow">Kết nối cùng Đào Thuận</p></div>' +
+      '</div>' +
       '<h1 class="hero-title">Khởi đầu hành trình thương hiệu cá nhân</h1>' +
+      '<div class="hero-divider" aria-hidden="true"></div>' +
       '<div class="hero-intro">' +
-      '<p>Mến chào anh chị,</p>' +
+      '<p class="hero-greeting">Mến chào anh chị,</p>' +
       '<p>Đào Thuận rất vui khi anh chị ghé thăm và dành thời gian kết nối.</p>' +
       '<p>Một thương hiệu cá nhân có giá trị không chỉ bắt đầu từ cách chúng ta xuất hiện trước công chúng, mà còn từ việc thấu hiểu chính mình: năng lực, trải nghiệm, thế giới quan, những giá trị theo đuổi và con đường muốn xây dựng trong tương lai.</p>' +
       '<p>Thông qua một vài thông tin dưới đây, Thuận mong muốn hiểu hơn về anh chị, từ đó có sự chuẩn bị tốt nhất cho buổi trao đổi chuyên sâu nếu chúng ta có cơ hội đồng hành.</p>' +
-      '<p>Anh chị vui lòng dành vài phút hoàn thành biểu mẫu giúp Thuận nhé!</p>' +
+      '<p class="hero-closing">Anh chị vui lòng dành vài phút hoàn thành biểu mẫu giúp Thuận nhé!</p>' +
       '</div>' +
-      '<div class="hero-meta"><span class="hero-meta__dot" aria-hidden="true"></span>THỜI GIAN HOÀN THÀNH: 5–7 PHÚT</div>' +
+      '<div class="hero-footer">' +
+      '<span class="hero-meta hero-meta--full"><span class="hero-meta__dot" aria-hidden="true"></span>THỜI GIAN HOÀN THÀNH: 5–7 PHÚT</span>' +
+      '<span class="hero-sign-mark">ĐÀO THUẬN</span>' +
+      '</div>' +
+      '</div>' +
       '</section>';
   }
 
@@ -236,7 +244,7 @@
   }
 
   function renderSelectableServiceCard(opts) {
-    var tierCls = opts.dark ? ' service-card--dark' : ' service-card--light';
+    var tierCls = opts.flagship ? ' service-card--navy service-card--flagship' : ' service-card--navy';
     var checkSvg = '<svg class="service-card__check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
     return '<label class="service-card' + tierCls + '" for="' + esc(opts.id) + '">' +
       '<input type="radio" id="' + esc(opts.id) + '" name="interested_service" value="' + esc(opts.value) + '">' +
@@ -272,7 +280,7 @@
       renderSelectableServiceCard({
         id: 'svc_diagnostic',
         value: 'DIAGNOSTIC',
-        dark: false,
+        flagship: false,
         eyebrow: 'EXPERT DIAGNOSTIC',
         title: 'Chẩn đoán chuyên sâu 1:1',
         priceParts: priceDiag,
@@ -287,7 +295,7 @@
       renderSelectableServiceCard({
         id: 'svc_architecture',
         value: 'ARCHITECTURE',
-        dark: true,
+        flagship: true,
         eyebrow: 'EXPERT SYSTEM ARCHITECTURE',
         title: 'Đồng hành thiết kế hệ thống chuyên gia',
         priceParts: priceArch,
@@ -301,7 +309,7 @@
         ]
       }) +
       '</div>' +
-      '<label class="service-card service-card--wide" for="svc_unsure">' +
+      '<label class="service-card service-card--navy service-card--wide" for="svc_unsure">' +
       '<input type="radio" id="svc_unsure" name="interested_service" value="UNSURE">' +
       '<div class="service-card__wide-main">' +
       '<span class="service-card__wide-emblem" aria-hidden="true">' + compassSvg + '</span>' +
