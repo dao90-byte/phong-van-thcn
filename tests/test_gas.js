@@ -43,8 +43,8 @@ function callPost(action, token, payload) {
 // ==================== TEST 1: Setup v3 (3 vùng màu tab, idempotent, 14 Config) ====================
 var env = resetGasMock();
 var setupRes1 = setupWorkbook();
-var V32N = getSeedQuestionsV32_().length;
-assert(setupRes1.questionsAdded === 39 + V32N, 'setupWorkbook nạp đủ 39 câu MECE + ' + V32N + ' câu V3.2');
+var V32N = getSeedQuestionsV32_().length + getSeedQuestionsModuleD_().length;
+assert(setupRes1.questionsAdded === 39 + V32N, 'setupWorkbook nạp đủ 39 câu MECE + ' + V32N + ' câu V3.2 (gồm Module D)');
 assert(setupRes1.templatesAdded === 4, 'setupWorkbook nạp đủ 3 templates cũ + template v32');
 assert(setupRes1.configAdded === 14 + getSeedConfigV5_().length, 'setupWorkbook nạp đủ 14 mục Config cũ + Config v5, nhận: ' + setupRes1.configAdded);
 

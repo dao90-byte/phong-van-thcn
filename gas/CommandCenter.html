@@ -641,6 +641,7 @@
     .code-badge.c-A, .code-badge.c-I { background:var(--amber-bg); color:var(--amber); }
     .code-badge.c-R, .code-badge.c-U { background:#fef2f2; color:var(--red); }
     .code-badge.c-F1, .code-badge.c-V, .code-badge.c-O { background:var(--green-bg); color:var(--green); }
+    .desc-badge { display:inline-block; padding:1px 5px; border-radius:4px; font-size:10.5px; font-weight:600; background:#f5f5f4; color:#57534e; border:1px solid #d6d3d1; margin-left:3px; vertical-align:middle; }
     .ai-tag-row { margin-top:6px; font-size:12px; color:var(--ink2); }
     .ai-tag-row .pin-q { display:block; margin-top:3px; color:var(--amber); }
     /* Live Copilot */
@@ -3214,10 +3215,52 @@
       { title: 'Đi tiếp / Đóng', subs: ['S4-RECEIVED', 'S3-SELF', 'S3-DECLINED'] },
       { title: 'Hồ sơ v4', subs: ['LEGACY'] }
     ];
-    var STEP_LABELS = { brief: 'Brief', evidence: 'Bằng chứng', cases: 'Case study', synthesis: 'Tổng hợp 12 đầu ra', scoring: 'Chấm điểm', report: 'Viết báo cáo', qa: 'Kiểm tra chất lượng' };
+    var STEP_LABELS = { brief: 'Brief', evidence: 'Bằng chứng', cases: 'Case study', synthesis: 'Tổng hợp 12 đầu ra', scoring: 'Chấm điểm', module_d: 'Module D (Thế giới quan)', report: 'Viết báo cáo', qa: 'Kiểm tra chất lượng' };
     var STEP_STATUS = { pending: 'chờ', submitted: 'đang chạy', done: 'xong', failed: 'lỗi', skipped: 'bỏ qua' };
     var DECISION_LABELS = { PROCEED: 'Đi tiếp cùng chuyên gia', SELF: 'Tự triển khai', DEFER: 'Để sau', DECLINE: 'Không tiếp tục' };
     var AI_RUNNING = ['S3-BRIEF', 'S3-ANALYSIS'];
+    var MOD_D_LABELS = { unreviewed: 'Chưa xem xét', signal: 'Có tín hiệu', recommended: 'Đề xuất kích hoạt', active: 'Đã kích hoạt', not_needed: 'Không cần kích hoạt' };
+    var MOD_D_DESCRIPTORS = ['SELF-REPORTED', 'ASPIRATION', 'HYPOTHESIS', 'UNKNOWN'];
+    var MOD_D_DESC_LABELS = {
+      'SELF-REPORTED': 'Khách tự thuật (chưa xác minh độc lập)',
+      'ASPIRATION': 'Khát vọng / mong muốn (chưa phải kết quả)',
+      'HYPOTHESIS': 'Giả thuyết tương lai / tác động',
+      'UNKNOWN': 'Chưa đủ dữ liệu xác minh'
+    };
+    var MOD_D_SIGNALS = [
+      'Có quan điểm riêng về một vấn đề lớn trong lĩnh vực hoặc xã hội',
+      'Muốn thay đổi nhận thức, hành vi, tiêu chuẩn hoặc cách tiếp cận phổ biến',
+      'Muốn tạo ảnh hưởng đến nhiều nhóm đối tượng hoặc nhiều tầng lớp xã hội',
+      'Muốn kiến tạo trường phái, concept, mô hình, hệ sinh thái hoặc hướng tiếp cận mới',
+      'Muốn kết nối nhiều lĩnh vực (văn hóa, thiết kế, công nghệ, môi trường, kinh tế, chính sách...)',
+      'Có mục tiêu đóng góp dài hạn hoặc tạo di sản vượt khỏi lợi ích cá nhân'
+    ];
+    var MOD_D_LAYERS = [
+      { k: 'What', t: 'Khách đang thực sự tin hoặc muốn nói điều gì?' },
+      { k: 'Why', t: 'Tại sao khách có niềm tin hoặc quan điểm đó?' },
+      { k: 'Origin', t: 'Trải nghiệm, dữ liệu hoặc quá trình nào hình thành nó?' },
+      { k: 'Challenge', t: 'Điều gì có thể phản bác hoặc làm quan điểm đó không còn đúng?' },
+      { k: 'Action', t: 'Quan điểm này đang ảnh hưởng đến quyết định và hành động nào?' }
+    ];
+    var MOD_D_DIMS = [
+      { key: 'experience_depth', label: 'D1. Experience Depth' },
+      { key: 'worldview_clarity', label: 'D2. Worldview Clarity' },
+      { key: 'belief_coherence', label: 'D3. Belief Coherence' },
+      { key: 'vision_clarity', label: 'D4. Vision Clarity' },
+      { key: 'influence_logic', label: 'D5. Influence Logic' },
+      { key: 'execution_connection', label: 'D6. Execution Connection' }
+    ];
+    var MOD_D_GROUP_NAMES = {
+      'MD.D1': 'Nhóm D1 – Trải nghiệm hình thành thế giới quan (D-01)',
+      'MD.D2': 'Nhóm D2 – Thế giới quan & góc nhìn (D-02)',
+      'MD.D3': 'Nhóm D3 – Niềm tin, triết lý & nguyên tắc (D-03)',
+      'MD.D4': 'Nhóm D4 – Tầm nhìn tương lai & di sản (D-04)',
+      'MD.D5': 'Nhóm D5 – Chương trình thay đổi & ảnh hưởng (D-05)',
+      'MD.D6': 'Nhóm D6 – Khoảng cách tầm nhìn – hành động (D-06)'
+    };
+    function modDQuestions() {
+      return ((S.snap && S.snap.questions) || []).filter(function (q) { return String(q.group || '').indexOf('MD.') === 0; });
+    }
 
     function v5() { return (S.snap && S.snap.v5) || { enabled: false }; }
     function journeyOf(cid) { var v = v5(); return (v.enabled && v.journey && v.journey[cid]) || null; }
@@ -3716,6 +3759,23 @@
       });
       html += '</div>';
 
+      // Khối Module D – Personal Worldview & Vision Discovery (Stage 3 SOP V1.5)
+      var mdInfo = view.module_d || { status: j.module_d_status || 'unreviewed', rationale: j.module_d_rationale || '' };
+      var mdCur = mdInfo.status || 'unreviewed';
+      html += '<div class="panel"><div class="journey-strip"><div><div class="panel-title" style="margin:0;">Module D – Thế giới quan &amp; tầm nhìn (Stage 3 V1.5)</div>' +
+        '<div style="font-size:12px;color:var(--muted);">Nhánh bổ sung có điều kiện (D1–D18) · Chỉ chạy bước AI Module D khi chọn <b>Đã kích hoạt</b>.</div></div>' +
+        '<span class="tab-pill">' + esc(MOD_D_LABELS[mdCur] || mdCur) + '</span></div>' +
+        '<div class="btn-row" style="margin-top:8px;">' +
+        '<select id="mdStatusSel" class="inp" style="width:auto;">' +
+        Object.keys(MOD_D_LABELS).map(function (k) { return '<option value="' + k + '"' + (k === mdCur ? ' selected' : '') + '>' + esc(MOD_D_LABELS[k]) + '</option>'; }).join('') +
+        '</select>' +
+        '<input id="mdRatInp" class="inp" style="flex:1;min-width:220px;" value="' + esc(mdInfo.rationale || '') + '" placeholder="Tín hiệu / lý do kích hoạt hoặc không kích hoạt...">' +
+        '<button id="mdSaveBtn" class="btn btn-sec btn-sm" type="button">Lưu Module D</button></div>' +
+        '<details style="margin-top:8px;"><summary style="font-size:12px;color:var(--muted);cursor:pointer;">Xem 6 tín hiệu kích hoạt Module D &amp; quy tắc</summary>' +
+        '<ul style="margin:6px 0 0 18px;font-size:12px;color:var(--ink2);">' +
+        MOD_D_SIGNALS.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
+        '</ul><div style="font-size:11.5px;color:var(--muted);margin-top:4px;">Không kích hoạt chỉ vì ngôn ngữ lớn lao; khai thác Universal Core trước và xin phép khách trước khi đi sâu.</div></details></div>';
+
       // Báo cáo + G2
       var rep = view.report;
       if (rep) {
@@ -3731,6 +3791,18 @@
         }
         if ((rep.flags || []).length) {
           html += '<div style="margin-bottom:8px;">' + rep.flags.map(function (f) { return '<span class="v5chip warn" style="margin:0 4px 4px 0;" title="' + esc(f.detail) + '">⚑ ' + esc(f.flag) + '</span>'; }).join('') + '</div>';
+        }
+        var mdScores = view.module_d && view.module_d.data && view.module_d.data.module_d_scoring;
+        if (mdScores && mdScores.length) {
+          html += '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--subtle);">' +
+            '<div style="font-size:12px;font-weight:700;margin-bottom:4px;">Worldview &amp; Vision Profile (Module D — chấm riêng, không cộng vào điểm tổng 8 chiều)</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+            MOD_D_DIMS.map(function (dim) {
+              var s = mdScores.filter(function (x) { return x.key === dim.key; })[0];
+              if (!s) return '';
+              var val = (!s.score || s.score === 0) ? '[U]' : (s.score + '/5');
+              return '<span class="v5chip" title="' + esc(s.rationale || '') + '"><b>' + esc(dim.label) + ':</b> ' + esc(val) + ' (' + esc(s.confidence) + ')</span>';
+            }).join('') + '</div></div>';
         }
         if (rep.status !== 'sent' && j.substate === 'S3-REPORT-READY') {
           html += '<div class="btn-row" style="margin-bottom:10px;">' +
@@ -3833,6 +3905,15 @@
       });
       var cr = document.getElementById('copyReportBtn');
       if (cr) cr.addEventListener('click', function () { copyInstant(view.report.content, 'Đã copy báo cáo', cr); });
+      var mdBtn = document.getElementById('mdSaveBtn');
+      if (mdBtn) mdBtn.addEventListener('click', function () {
+        var st = document.getElementById('mdStatusSel').value;
+        var rat = document.getElementById('mdRatInp').value.trim();
+        v5Call('ccSetModuleD', { client_id: cid, status: st, rationale: rat }, function () {
+          showToast('Đã lưu trạng thái Module D');
+          afterV5Change(cid);
+        }, mdBtn, 'Đang lưu...');
+      });
     }
 
     // ---------- Tab Bằng chứng ----------
@@ -3853,7 +3934,8 @@
       if (list.length) {
         html += '<table class="ev-table"><thead><tr><th>Mã</th><th>Loại</th><th>Dữ kiện</th><th>Nguồn</th><th>Tin cậy</th><th>Việc tiếp</th></tr></thead><tbody>' +
           list.map(function (e) {
-            return '<tr><td><b>' + esc(e.evidence_id) + '</b></td><td><span class="code-badge c-' + esc(e.code) + '" title="' + esc(codeNames[e.code] || '') + '">' + esc(e.code) + '</span></td>' +
+            return '<tr><td><b>' + esc(e.evidence_id) + '</b></td><td><span class="code-badge c-' + esc(e.code) + '" title="' + esc(codeNames[e.code] || '') + '">' + esc(e.code) + '</span>' +
+              (e.descriptor ? ('<span class="desc-badge" title="' + esc(MOD_D_DESC_LABELS[e.descriptor] || '') + '">' + esc(e.descriptor) + '</span>') : '') + '</td>' +
               '<td>' + esc(e.claim) + (e.missing ? ('<div style="color:var(--muted);font-size:11.5px;">Thiếu: ' + esc(e.missing) + '</div>') : '') + '</td>' +
               '<td>' + esc(e.source_ref || e.source) + (e.origin === 'human' ? ' <span class="tab-pill">tay</span>' : '') + '</td><td>' + esc(e.confidence) + '</td><td>' + esc(e.next_action) + '</td></tr>';
           }).join('') + '</tbody></table>';
@@ -3863,7 +3945,9 @@
       html += '</div><div class="panel"><div class="panel-title">Thêm dữ kiện</div>' +
         '<textarea id="evClaim" class="inp" style="min-height:56px;" placeholder="Dữ kiện (một câu, giữ nguyên ý khách)..."></textarea>' +
         '<div class="btn-row" style="margin-top:8px;"><select id="evCode" class="inp" style="width:auto;">' + codes.map(function (c) { return '<option value="' + c + '">' + c + ' – ' + esc(codeNames[c]) + '</option>'; }).join('') + '</select>' +
-        '<input id="evRef" class="inp" style="width:160px;" placeholder="Nguồn (VD: Q07, Buổi 1)">' +
+        '<select id="evDesc" class="inp" style="width:auto;" title="Thuộc tính mô tả bổ sung (Module D)"><option value="">Thuộc tính (tùy chọn)</option>' +
+        MOD_D_DESCRIPTORS.map(function (d) { return '<option value="' + d + '">' + d + ' – ' + esc(MOD_D_DESC_LABELS[d]) + '</option>'; }).join('') + '</select>' +
+        '<input id="evRef" class="inp" style="width:160px;" placeholder="Nguồn (VD: Q07, D1, Buổi 1)">' +
         '<select id="evConf" class="inp" style="width:auto;"><option>Trung bình</option><option>Cao</option><option>Thấp</option></select>' +
         '<button id="evSaveBtn" class="btn btn-primary btn-sm" type="button">Thêm</button></div></div>';
       body.innerHTML = html;
@@ -3872,6 +3956,7 @@
         var claim = document.getElementById('evClaim').value.trim();
         if (!claim) { showToast('Nhập nội dung dữ kiện'); return; }
         v5Call('ccSaveEvidence', { client_id: cid, claim: claim, code: document.getElementById('evCode').value,
+          descriptor: document.getElementById('evDesc').value,
           source: 'Nhà tư vấn', source_ref: document.getElementById('evRef').value.trim(), confidence: document.getElementById('evConf').value,
           next_action: 'Giữ nguyên' }, function () { showToast('Đã thêm dữ kiện'); delete S.ai[cid]; loadAiView(cid, true); }, b, 'Đang lưu...');
       });
@@ -3932,8 +4017,11 @@
       var targetMin = isV32 ? (COP_TARGET_MIN[ctx.stageNum] || 0) : 90;
 
       var qs = ctx.resolved.questions.filter(function (q) { return q.stage === ctx.stageNum; });
+      var modDQs = modDQuestions();
+      var jInfo = journeyOf(cid);
+      var mdStatus = (jInfo && jInfo.module_d_status) || 'unreviewed';
       var askedCount = qs.filter(function (q) { return st.asked['q:' + q.code]; }).length;
-      var curQ = qs.filter(function (q) { return q.code === st.cur; })[0] || null;
+      var curQ = qs.concat(modDQs).filter(function (q) { return q.code === st.cur; })[0] || null;
 
       var html = '<div class="panel"><div class="cop-top">' +
         '<div><div class="journey-stage">Live Copilot · ' + esc(stName(ctx)) + '</div>' +
@@ -3985,6 +4073,37 @@
           return '<label class="cop-q' + (st.asked[k] ? ' asked' : '') + '"><input type="checkbox" data-cop-ask="' + k + '"' + (st.asked[k] ? ' checked' : '') + '><span class="cop-qtext">' + (i + 1) + '. ' + esc(p) + '</span></label>';
         }).join('') +
         '<div class="btn-row" style="margin-top:6px;"><button class="btn btn-sec btn-sm" id="copPinReset" type="button">Bắt đầu chuỗi mới</button></div></details></div>';
+
+      if (v.enabled && modDQs.length && (ctx.stageNum <= 3 || !isV32)) {
+        var modDOpen = st.modDOpen !== undefined ? st.modDOpen : (mdStatus === 'active' || mdStatus === 'recommended');
+        html += '<div class="panel"><div class="journey-strip" style="margin-bottom:6px;">' +
+          '<div><b>Module D – Thế giới quan &amp; tầm nhìn</b> <span class="tab-pill">' + esc(MOD_D_LABELS[mdStatus] || mdStatus) + '</span></div>' +
+          '<div class="btn-row"><select id="copModDStatus" class="inp" style="width:auto;padding:3px 6px;font-size:12px;">' +
+          Object.keys(MOD_D_LABELS).map(function (k) { return '<option value="' + k + '"' + (k === mdStatus ? ' selected' : '') + '>' + esc(MOD_D_LABELS[k]) + '</option>'; }).join('') +
+          '</select>' +
+          (mdStatus !== 'active' ? '<button class="btn btn-primary btn-sm" id="copModDActivate" type="button">Kích hoạt</button>' : '') +
+          '</div></div>' +
+          '<details id="copModDDetails"' + (modDOpen ? ' open' : '') + '><summary class="panel-title" style="cursor:pointer;">Câu hỏi bổ sung Module D (D1–D18) · Chọn theo tín hiệu</summary>' +
+          '<div style="font-size:12px;color:var(--muted);margin:4px 0 8px;">Khai thác Universal Core trước · Chọn theo tín hiệu, không ép hỏi đủ 18 câu · Xin phép khách trước khi đi sâu.</div>';
+        var lastMdGroup = '';
+        modDQs.forEach(function (q) {
+          if (q.group !== lastMdGroup) {
+            lastMdGroup = q.group;
+            html += '<div class="cop-sec-title">' + esc(MOD_D_GROUP_NAMES[q.group] || q.group) + '</div>';
+          }
+          var k = 'q:' + q.code;
+          html += '<div class="cop-q' + (st.asked[k] ? ' asked' : '') + (st.cur === q.code ? ' cur' : '') + '" data-cop-cur="' + esc(q.code) + '">' +
+            '<input type="checkbox" data-cop-ask="' + esc(k) + '"' + (st.asked[k] ? ' checked' : '') + ' title="Đánh dấu đã hỏi">' +
+            '<span><div class="cop-qtext"><b>' + esc(q.code) + '</b> ' + esc(interpolateVars(q.question_live, client)) + '</div>' +
+            '<div class="cop-qmeta">' + esc(q.output || '') + ' · hỏi trực tiếp có điều kiện</div></span></div>';
+        });
+        html += '</details>' +
+          '<details style="margin-top:8px;"><summary style="font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer;">Đào sâu 5 lớp Module D (What / Why / Origin / Challenge / Action) &amp; Truy vấn đối lập</summary>' +
+          '<div style="font-size:12px;color:var(--ink2);margin-top:6px;">' +
+          MOD_D_LAYERS.map(function (l) { return '<div><b>' + esc(l.k) + ':</b> ' + esc(l.t) + '</div>'; }).join('') +
+          '<div style="margin-top:6px;color:var(--muted);">Truy vấn đối lập: kiểm tra giới hạn &amp; mâu thuẫn (công nghệ vs tài nguyên, bảo tồn vs đổi mới, đồng tình lời nói vs dấu hiệu thay đổi thật). Không dẫn dắt hay gán hệ tư tưởng khách chưa xác nhận.</div>' +
+          '</div></details></div>';
+      }
       html += '</div>';
 
       // ----- Cột phải: ghi nhanh -----
@@ -3999,6 +4118,9 @@
       }
       html += '<div class="cop-tags"><button class="cop-tag' + (!st.tag ? ' active' : '') + '" data-cop-tag="" type="button">Chưa phân loại</button>' +
         COP_CODES.map(function (c) { return '<button class="cop-tag' + (st.tag === c ? ' active' : '') + '" data-cop-tag="' + c + '" type="button" title="' + esc(COP_CODE_NAMES[c]) + '">' + c + '</button>'; }).join('') + '</div>' +
+        '<div class="cop-tags" style="margin-top:-2px;"><span style="font-size:11px;color:var(--muted);align-self:center;margin-right:2px;">Module D:</span>' +
+        '<button class="cop-tag' + (!st.desc ? ' active' : '') + '" data-cop-desc="" type="button" style="font-size:11px;padding:2px 6px;">Không gắn</button>' +
+        MOD_D_DESCRIPTORS.map(function (d) { return '<button class="cop-tag' + (st.desc === d ? ' active' : '') + '" data-cop-desc="' + d + '" type="button" style="font-size:11px;padding:2px 6px;" title="' + esc(MOD_D_DESC_LABELS[d]) + '">' + d + '</button>'; }).join('') + '</div>' +
         '<textarea id="copNote" class="inp" style="min-height:96px;" placeholder="Ghi nhanh điều khách vừa nói... (⌘/Ctrl + Enter để lưu)"></textarea>' +
         '<div class="form-foot"><label class="switch" style="font-size:12px;" title="Sau mỗi lần lưu, AI gắn mã V3.2 và gợi ý câu hỏi ghim bằng chứng nếu ghi chú còn chung chung"><input type="checkbox" id="copAutoTag"' + (st.autoTag && v.enabled ? ' checked' : '') + (v.enabled ? '' : ' disabled') + '> AI gợi ý hỏi tiếp</label>' +
         '<button id="copSaveBtn" class="btn btn-primary" type="button">Lưu ghi chú</button></div></div>';
@@ -4016,13 +4138,14 @@
         var map = S.noteTags[cid] || {};
         var ai = map[n.created_at + '|' + String(n.note || '').slice(0, 40)];
         var evId = evClaims[String(n.note || '').trim()];
+        var descHint = st.desc || (ai && ai.descriptor) || '';
         html += '<div class="cop-note"><div class="note-head"><span>' +
           (COP_CODES.indexOf(tag) !== -1 ? ('<span class="code-badge c-' + esc(tag) + '">' + esc(tag) + '</span> ') : (tag !== 'RAW' ? ('<span class="ntag">[' + esc(tag) + ']</span> ') : '')) +
           '<span class="q-code">' + esc(n.code === 'RAW' ? 'Chung' : n.code) + '</span></span><span class="note-time">' + esc(n.created_at ? fmtLocal(n.created_at) : '') + '</span></div>' +
           '<div>' + linkifyEsc(n.note) + '</div>' + noteTagHtml(n) +
           (v.enabled ? ('<div class="btn-row" style="margin-top:4px;">' + (evId
             ? ('<span class="tab-pill">Đã vào Bằng chứng ' + esc(evId) + '</span>')
-            : ('<button class="btn btn-sec btn-sm" data-cop-ev="' + i + '" type="button">→ Bằng chứng' + (ai || COP_CODES.indexOf(tag) !== -1 ? (' [' + esc(COP_CODES.indexOf(tag) !== -1 ? tag : ai.code) + ']') : '') + '</button>')) + '</div>') : '') +
+            : ('<button class="btn btn-sec btn-sm" data-cop-ev="' + i + '" type="button">→ Bằng chứng' + (ai || COP_CODES.indexOf(tag) !== -1 ? (' [' + esc(COP_CODES.indexOf(tag) !== -1 ? tag : ai.code) + ']') : '') + (descHint ? (' · ' + esc(descHint)) : '') + '</button>')) + '</div>') : '') +
           '</div>';
       });
       html += '</div></div></div>';
@@ -4084,6 +4207,24 @@
       if (cc) cc.addEventListener('click', function () { st.cur = ''; rerender(); });
       var pd = document.getElementById('copPinDetails');
       if (pd) pd.addEventListener('toggle', function () { st.pinOpen = pd.open; copSave(cid); });
+      var mdd = document.getElementById('copModDDetails');
+      if (mdd) mdd.addEventListener('toggle', function () { st.modDOpen = mdd.open; copSave(cid); });
+      var mds = document.getElementById('copModDStatus');
+      if (mds) mds.addEventListener('change', function () {
+        v5Call('ccSetModuleD', { client_id: cid, status: mds.value }, function () {
+          showToast('Đã cập nhật trạng thái Module D');
+          afterV5Change(cid);
+        });
+      });
+      var mda = document.getElementById('copModDActivate');
+      if (mda) mda.addEventListener('click', function () {
+        st.modDOpen = true;
+        copSave(cid);
+        v5Call('ccSetModuleD', { client_id: cid, status: 'active' }, function () {
+          showToast('Đã kích hoạt Module D');
+          afterV5Change(cid);
+        }, mda, 'Đang bật...');
+      });
       document.getElementById('copPinReset').addEventListener('click', function () {
         for (var i = 0; i < COP_PINNING.length; i++) delete st.asked['pin:' + i];
         st.pinOpen = true;
@@ -4094,6 +4235,15 @@
           st.tag = b.getAttribute('data-cop-tag');
           copSave(cid);
           Array.prototype.forEach.call(body.querySelectorAll('[data-cop-tag]'), function (x) { x.classList.toggle('active', x === b); });
+          var ta = document.getElementById('copNote');
+          if (ta) ta.focus();
+        });
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('[data-cop-desc]'), function (b) {
+        b.addEventListener('click', function () {
+          st.desc = b.getAttribute('data-cop-desc');
+          copSave(cid);
+          Array.prototype.forEach.call(body.querySelectorAll('[data-cop-desc]'), function (x) { x.classList.toggle('active', x === b); });
           var ta = document.getElementById('copNote');
           if (ta) ta.focus();
         });
@@ -4117,9 +4267,10 @@
           var ai = map[n.created_at + '|' + String(n.note || '').slice(0, 40)];
           var tag = String(n.tag || '').toUpperCase();
           var code = COP_CODES.indexOf(tag) !== -1 ? tag : (ai ? ai.code : 'F2');
+          var desc = st.desc || (ai && ai.descriptor) || '';
           var conf = ai ? ai.confidence : (code === 'F1' ? 'Cao' : 'Trung bình');
           var next = ['A', 'I', 'U'].indexOf(code) !== -1 || (ai && ai.needs_pinning) ? 'Cần xác minh' : 'Giữ nguyên';
-          v5Call('ccSaveEvidence', { client_id: cid, claim: n.note, code: code, source: 'Buổi gặp', confidence: conf, next_action: next,
+          v5Call('ccSaveEvidence', { client_id: cid, claim: n.note, code: code, descriptor: desc, source: 'Buổi gặp', confidence: conf, next_action: next,
             source_ref: (n.code && n.code !== 'RAW' ? (n.code + ' · ') : '') + stName(ctx),
             missing: ai && ai.needs_pinning ? ai.pinning_question : '' }, function (rec) {
             showToast('Đã thêm vào Bằng chứng ' + (rec && rec.evidence_id ? rec.evidence_id : ''));
@@ -4209,7 +4360,9 @@
       if (!map) return '';
       var it = map[n.created_at + '|' + String(n.note || '').slice(0, 40)];
       if (!it) return '';
-      return '<div class="ai-tag-row">AI: <span class="code-badge c-' + esc(it.code) + '">' + esc(it.code) + '</span> · tin cậy ' + esc(it.confidence) +
+      return '<div class="ai-tag-row">AI: <span class="code-badge c-' + esc(it.code) + '">' + esc(it.code) + '</span>' +
+        (it.descriptor ? ('<span class="desc-badge">' + esc(it.descriptor) + '</span>') : '') +
+        ' · tin cậy ' + esc(it.confidence) +
         (it.needs_pinning ? ('<span class="pin-q">↳ Hỏi tiếp: ' + esc(it.pinning_question) + '</span>') : '') + '</div>';
     }
 

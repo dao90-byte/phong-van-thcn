@@ -41,8 +41,9 @@ function setupWorkbook() {
   var qAdded = seedMissingRows_(TABS.QUESTIONS, getSeedQuestions_(), 'code');
   var tAdded = seedMissingRows_(TABS.TEMPLATES, getSeedTemplates_(), 'template_id');
   var cAdded = seedMissingRows_(TABS.CONFIG, getSeedConfig_(), 'key');
-  // v5: bộ câu V3.2, template v32, cấu hình AI, pipeline AI, chính sách Gate
+  // v5: bộ câu V3.2 (gồm Module D), template v32, cấu hình AI, pipeline AI, chính sách Gate
   qAdded += seedMissingRows_(TABS.QUESTIONS, getSeedQuestionsV32_(), 'code');
+  qAdded += seedMissingRows_(TABS.QUESTIONS, getSeedQuestionsModuleD_(), 'code');
   tAdded += seedMissingRows_(TABS.TEMPLATES, getSeedTemplatesV5_(), 'template_id');
   var v32Upgraded = upgradeV32TemplateRow_();
   cAdded += seedMissingRows_(TABS.CONFIG, getSeedConfigV5_(), 'key');

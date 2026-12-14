@@ -70,8 +70,8 @@ assert(sub(legacy.client_id) === 'LEGACY', 'Khách template cũ → hành trình
 ['Journey', 'Jobs', 'AiRuns', 'AiSteps', 'Evidence', 'Artifacts', 'Gates', 'Pipelines', 'GatePolicy'].forEach(function (t) {
   assert(Boolean(env.ss.getSheetByName(t)), 'Tạo tab ' + t);
 });
-assert(getPipelineSteps_('S3_DIAGNOSIS').length === 6 && getPipelineSteps_('S3_BRIEF').length === 1 && getPipelineSteps_('LIVE_TAG').length === 1,
-  'Seed Pipelines: S3_DIAGNOSIS 6 bước, S3_BRIEF 1 bước, LIVE_TAG 1 bước');
+assert(getPipelineSteps_('S3_DIAGNOSIS').length === 7 && getPipelineSteps_('S3_BRIEF').length === 1 && getPipelineSteps_('LIVE_TAG').length === 1,
+  'Seed Pipelines: S3_DIAGNOSIS 7 bước (gồm module_d), S3_BRIEF 1 bước, LIVE_TAG 1 bước');
 assert(setupWorkbook().pipelinesAdded === 0, 'Seed Pipelines idempotent (khóa ghép pipeline_id/step_key)');
 var schemaOk = getPipelineSteps_('S3_DIAGNOSIS').every(function (s) {
   return s.schema && s.schema.type === 'object' && s.schema.additionalProperties === false && s.model === 'claude-opus-5-5';
@@ -135,13 +135,20 @@ var mailsBefore = env.sentEmails.length;
 tickAll(6);
 var runD = readAiRuns_(cid).filter(function (r) { return r.pipeline === 'S3_DIAGNOSIS'; })[0];
 assert(runD && runD.status === 'done', 'Pipeline S3_DIAGNOSIS chạy xong 6 bước');
-assert(readAiSteps_(runD.run_id).every(function (s) { return s.status === 'done'; }), 'Mọi bước done');
+var runDSteps = readAiSteps_(runD.run_id);
+assert(runDSteps.every(function (s) { return s.status === 'done' || s.status === 'skipped'; }) &&
+  runDSteps.filter(function (s) { return s.step_key === 'module_d'; })[0].status === 'skipped' &&
+  runDSteps.filter(function (s) { return s.step_key !== 'module_d'; }).every(function (s) { return s.status === 'done'; }),
+  'Khách chưa bật Module D: bước module_d tự skipped, 6 bước còn lại done');
 var evs = readEvidence_(cid).filter(function (e) { return e.status === 'active'; });
 assert(evs.length >= 2 && evs[0].evidence_id === 'E-001' && V5_EVIDENCE_CODES.indexOf(evs[0].code) !== -1,
   'Evidence Log đánh số E-001… với mã V3.2');
 var rep = getLatestArtifact_(cid, 'report');
-assert(rep && rep.status === 'draft' && rep.content.indexOf('## 1. Executive Summary') === 0 && rep.content.indexOf('Bảng điểm sẵn sàng') !== -1,
-  'Báo cáo 8 phần + bảng điểm 8 chiều (bản nháp)');
+assert(rep && rep.status === 'draft' && rep.content.indexOf('## 1. Executive Summary') === 0 &&
+  rep.content.indexOf('Bảng điểm sẵn sàng') !== -1 &&
+  rep.content.indexOf('Worldview & Vision Synthesis') === -1 &&
+  rep.content.indexOf('Worldview & Vision Diagnostic Profile') === -1,
+  'Báo cáo 8 phần + bảng điểm 8 chiều (bản nháp, không lẫn Module D khi chưa bật)');
 var repData = JSON.parse(rep.data_json);
 assert(typeof repData.weighted === 'number' && repData.weighted > 0 && repData.weighted <= 5, 'Điểm tổng có trọng số tính trong code');
 assert(sub(cid) === 'S3-REPORT-READY', 'Báo cáo xong → chờ G2 (ONE_TAP mặc định)');
@@ -377,6 +384,137 @@ var inst2 = installOrchestratorTrigger();
 assert(inst1.installed && !inst2.installed && isOrchestratorInstalled_(), 'Bật động cơ mỗi phút (không tạo trùng trigger)');
 env.propsStore.THCN_TICK_RUNNING = String(Date.now());
 assert(runOrchestrator_(1000).skipped === 'running', 'Hai nhịp không chạy chồng nhau');
+
+// ==================== 8. Stage 3 V1.5 — Module D (Personal Worldview & Vision Discovery) ====================
+env = resetGasMock();
+setupWorkbook();
+setAdminPin_('246810');
+setConfig('ai_mode', 'mock');
+
+// 8.1 Seed 18 câu D1–D18 + cache STATIC_BUNDLE < 95KB + không lọt ra cổng khách
+var mdSeed = getSeedQuestionsModuleD_();
+assert(mdSeed.length === 18 && mdSeed[0].code === 'D1' && mdSeed[17].code === 'D18' &&
+  mdSeed.every(function (q) { return q.mode === 'live' && q.stage === 2 && q.group.indexOf('MD.D') === 0; }),
+  'Module D seed đủ 18 câu D1–D18 (6 nhóm MD.D1..MD.D6, mode live, Buổi 1)');
+var bundleCheck = getStaticBundle_();
+var mdGroups = {};
+bundleCheck.questions.filter(function (q) { return q.group.indexOf('MD.') === 0; }).forEach(function (q) { mdGroups[q.group] = true; });
+assert(Object.keys(mdGroups).length === 6 && JSON.stringify(bundleCheck).length < 95000,
+  'STATIC_BUNDLE chứa đủ 6 nhóm Module D và nhỏ hơn 95.000 bytes (' + JSON.stringify(bundleCheck).length + ')');
+assert(setupWorkbook().questionsAdded === 0, 'Seed Module D idempotent');
+
+var mdClient = ccCreateClient({ name: 'Trần Minh Triết', field: 'Kiến trúc & Đô thị', salutation: 'anh', email: 'triet@example.com' });
+var mdCid = mdClient.client_id;
+var mdTok = mdClient.token;
+var mdSess = callPost('getSession', mdTok, {});
+assert(!mdSess.data.questions.some(function (q) { return /^D\d+$/.test(q.code); }),
+  'Câu hỏi Module D (D1–D18) không lọt ra cổng tự điền của khách');
+
+// 8.2 Trạng thái Module D qua ccSetModuleD + snapshot + từ chối trạng thái sai
+var badMd = callAdmin('ccSetModuleD', { client_id: mdCid, status: 'invalid_state' });
+assert(!badMd.ok, 'Từ chối trạng thái Module D không hợp lệ');
+var setSig = callAdmin('ccSetModuleD', { client_id: mdCid, status: 'recommended', rationale: 'Muốn thay đổi tiêu chuẩn thiết kế đô thị' });
+assert(setSig.ok && setSig.data.journey.module_d_status === 'recommended' &&
+  ccLoadSnapshot().v5.journey[mdCid].module_d_status === 'recommended',
+  'ccSetModuleD cập nhật trạng thái & lý do vào Journey + snapshot');
+
+// 8.3 Tự gợi ý Module D khi chạy S3_BRIEF nếu đang unreviewed
+var mdBriefClient = ccCreateClient({ name: 'Phạm Hải Đăng', field: 'Giáo dục', salutation: 'anh' });
+callPost('saveConsent', mdBriefClient.token, { consent_version: 'v1.0' });
+callPost('setBranch', mdBriefClient.token, { branch: 'A' });
+answerStage(mdBriefClient.token, 1, 'Chuẩn bị');
+callPost('submitStage', mdBriefClient.token, { stage: 1 });
+tickAll(4);
+assert(getJourney_(mdBriefClient.client_id).module_d_status === 'signal' &&
+  getLatestArtifact_(mdBriefClient.client_id, 'brief').content.indexOf('Đánh giá tín hiệu Module D') !== -1,
+  'S3_BRIEF tự đánh giá tín hiệu Module D khi đang unreviewed (không tự bật active)');
+
+// 8.4 Thuộc tính mô tả (descriptor) lưu cùng mã gốc [F1..U]
+var descEv = callAdmin('ccSaveEvidence', {
+  client_id: mdCid, claim: 'Muốn xây dựng hệ sinh thái thiết kế bền vững trong 10 năm tới',
+  code: 'G', descriptor: 'ASPIRATION', source: 'Buổi 1', source_ref: 'D10', confidence: 'Trung bình', next_action: 'Cần xác minh'
+});
+assert(descEv.ok && descEv.data.descriptor === 'ASPIRATION' &&
+  readEvidence_(mdCid).some(function (e) { return e.evidence_id === descEv.data.evidence_id && e.code === 'G' && e.descriptor === 'ASPIRATION'; }),
+  'ccSaveEvidence lưu thuộc tính mô tả ASPIRATION cùng mã gốc G');
+var aiRepEv = replaceAiEvidence_(mdCid, 'RUN-TEST', [
+  { claim: 'Trải nghiệm năm 2018 thay đổi cách nhìn', code: 'F2', descriptor: 'SELF-REPORTED', source: 'Client', source_ref: 'D1', confidence: 'Trung bình', missing: '', next_action: 'Giữ nguyên' },
+  { claim: 'Chưa rõ đối tác triển khai', code: 'U', descriptor: 'UNKNOWN', source: 'Quan sát', source_ref: 'D16', confidence: 'Thấp', missing: 'Hỏi thêm', next_action: 'Cần xác minh' }
+]);
+assert(aiRepEv.length === 2 && aiRepEv[0].descriptor === 'SELF-REPORTED' && aiRepEv[1].descriptor === 'UNKNOWN',
+  'replaceAiEvidence_ lưu đúng descriptor Module D');
+
+// 8.5 Kích hoạt Module D → Dossier + S3_DIAGNOSIS (mock) + Báo cáo có phần riêng & 6 chiều tách biệt
+callAdmin('ccSetModuleD', { client_id: mdCid, status: 'active', rationale: 'Có tầm nhìn thay đổi ngành rõ ràng' });
+ccSaveResponse({ client_id: mdCid, round: 'R1', stage: 2, code: 'D1', answer: 'Năm 2019 chuyển hướng sang kiến trúc xanh sau dự án tại Đà Nẵng.' });
+var mdDos = buildAiDossier_(mdCid, false);
+assert(mdDos.text.indexOf('Module D (Thế giới quan & tầm nhìn): Đã kích hoạt') !== -1 &&
+  mdDos.text.indexOf('[D1]') !== -1 && mdDos.text.indexOf('D18') === -1,
+  'buildAiDossier_ đưa trạng thái & câu D1 đã trả lời vào hồ sơ, không liệt kê D2–D18 chưa hỏi là "thiếu"');
+
+callAdmin('ccJourneyEvent', { client_id: mdCid, event: 'RUN_DIAGNOSIS' });
+tickAll(6);
+var mdRun = readAiRuns_(mdCid).filter(function (r) { return r.pipeline === 'S3_DIAGNOSIS'; })[0];
+var mdSteps = readAiSteps_(mdRun.run_id);
+assert(mdRun.status === 'done' && mdSteps.filter(function (s) { return s.step_key === 'module_d'; })[0].status === 'done',
+  'Khi Module D active: bước module_d chạy xong (không skipped)');
+var mdRep = getLatestArtifact_(mdCid, 'report');
+var mdRepData = JSON.parse(mdRep.data_json);
+var pureWeighted = computeWeightedScore_(mdRepData.scoring);
+assert(mdRep.content.indexOf('## 1. Executive Summary') === 0 &&
+  mdRep.content.indexOf('## Worldview & Vision Synthesis (Module D)') !== -1 &&
+  mdRep.content.indexOf('## Bảng điểm sẵn sàng thương hiệu') !== -1 &&
+  mdRep.content.indexOf('## Worldview & Vision Diagnostic Profile (Module D — chấm riêng)') !== -1 &&
+  mdRep.content.indexOf('[U] Chưa đủ dữ liệu') !== -1 &&
+  mdRepData.weighted === pureWeighted &&
+  mdRepData.module_d && mdRepData.module_d.module_d_scoring.length === 6,
+  'Báo cáo khi bật Module D có Worldview & Vision Synthesis + 6 chiều riêng ([U] cho điểm 0) và không cộng vào điểm tổng 8 chiều');
+var mdView = callAdmin('ccGetAiView', { client_id: mdCid });
+assert(mdView.ok && mdView.data.module_d && mdView.data.module_d.status === 'active' &&
+  mdView.data.module_d.data && mdView.data.module_d.data.d07_thought_leadership_hypothesis,
+  'ccGetAiView trả trạng thái & dữ liệu Module D');
+
+// 8.6 Claude Batch API thật (mock UrlFetchApp) với Module D active: synthesis + module_d chạy song song, report nhận kết quả module_d
+setConfig('ai_mode', 'live');
+env.propsStore[PROP_KEYS.ANTHROPIC_API_KEY] = 'sk-ant-test';
+var mdLive = ccCreateClient({ name: 'Nguyễn Văn Tầm', field: 'Giáo dục sáng tạo', salutation: 'anh' });
+callAdmin('ccSetModuleD', { client_id: mdLive.client_id, status: 'active', rationale: 'Tư tưởng cải cách phương pháp học' });
+var mdApi = { batches: {}, seq: 0, posts: [] };
+var mdFakeCtx = { client: { salutation: 'anh' }, displayName: 'Nguyễn Văn Tầm', answered: [{ code: 'D1', answer: 'Trải nghiệm dạy học vùng cao' }] };
+__urlFetchHandler = function (url, opts) {
+  if (/\/messages\/batches$/.test(url) && opts.method === 'post') {
+    var body = JSON.parse(opts.payload);
+    mdApi.posts.push(body);
+    var bid = 'mdbatch_' + (++mdApi.seq);
+    mdApi.batches[bid] = body.requests.map(function (r) { return r.custom_id; });
+    return { body: { id: bid, processing_status: 'in_progress' } };
+  }
+  var m = url.match(/\/messages\/batches\/(mdbatch_\d+)$/);
+  if (m) return { body: { id: m[1], processing_status: 'ended', results_url: 'https://api.anthropic.com/v1/messages/batches/' + m[1] + '/results' } };
+  var r = url.match(/\/messages\/batches\/(mdbatch_\d+)\/results$/);
+  if (r) return { body: mdApi.batches[r[1]].map(function (k) {
+    return JSON.stringify({ custom_id: k, result: { type: 'succeeded', message: {
+      type: 'message', role: 'assistant', stop_reason: 'end_turn',
+      content: [{ type: 'text', text: JSON.stringify(mockStepOutput_(k, mdFakeCtx, {})) }],
+      usage: { input_tokens: 500, output_tokens: 300, cache_read_input_tokens: 1000, cache_creation_input_tokens: 0 }
+    } } });
+  }).join('\n') };
+  return { code: 404, body: { error: { message: 'not found' } } };
+};
+callAdmin('ccJourneyEvent', { client_id: mdLive.client_id, event: 'RUN_DIAGNOSIS' });
+tickAll(20);
+var mdLiveRun = readAiRuns_(mdLive.client_id).filter(function (r) { return r.pipeline === 'S3_DIAGNOSIS'; })[0];
+var hasParallelModD = mdApi.posts.some(function (b) {
+  var ids = b.requests.map(function (r) { return r.custom_id; });
+  return ids.indexOf('synthesis') !== -1 && ids.indexOf('module_d') !== -1;
+});
+var mdReportBatch = mdApi.posts.filter(function (b) { return b.requests.some(function (r) { return r.custom_id === 'report'; }); })[0];
+var mdReportReq = mdReportBatch && mdReportBatch.requests.filter(function (r) { return r.custom_id === 'report'; })[0];
+var mdReportPromptText = mdReportReq ? JSON.stringify(mdReportReq.params.messages) : '';
+assert(mdLiveRun.status === 'done' && hasParallelModD &&
+  mdReportPromptText.indexOf('d07_thought_leadership_hypothesis') !== -1 &&
+  mdReportPromptText.indexOf('activation_rationale') !== -1,
+  'Batch API thật: synthesis & module_d chạy song song cùng batch và report nhận kết quả module_d');
 
 print('');
 print('==============================');

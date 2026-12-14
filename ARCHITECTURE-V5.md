@@ -2,7 +2,7 @@
 
 > **Trạng thái:** BẢN NHÁP CHỜ ANH/CHỊ DUYỆT. Chưa sửa dòng code nào.
 > **Ngày:** 07/12/2026 · **Nền hiện tại:** v4.2 (nhánh `feat/v4.2-ux-salutation-autosave`)
-> **Nguồn nghiệp vụ:** bộ tài liệu `system file/PERSONAL BRAND'S SYSTEM/`, gồm COS-MA-01 A.2; Stage 1–2 V1.1.3; Stage 3 V1.4; Stage 4 V1.3; Stage 5 V1.3.4; Stage 6 V1.7; Stage 7 V1.5; Stage 8 V1.4; Stage 9 V1.4; Interview & Diagnostic V3.2; Bản đồ thực chiến V3.0.
+> **Nguồn nghiệp vụ:** bộ tài liệu `system file/PERSONAL BRAND'S SYSTEM/`, gồm COS-MA-01 A.2; Stage 1–2 V1.1.3; Stage 3 V1.5 (`COS-BP-S3-SOP-01`, `S3-REL-2026-003`, `CHG-S3-MODD-01`, 14/12/2026); Stage 4 V1.3; Stage 5 V1.3.4; Stage 6 V1.7; Stage 7 V1.5; Stage 8 V1.4; Stage 9 V1.4; Interview & Diagnostic System V3.2 (`IDS-REL-2026-001`, gồm Module D); Bản đồ thực chiến V3.0.
 > **Chỉ đạo của Founder (07/12/2026):** bỏ qua các điều cấm trong COS (AI không được quyết Gate, phải chạy thử thủ công trước khi tự động, chưa duyệt nhà cung cấp AI…). Founder là người phê duyệt cao nhất. COS vẫn là **khung nghiệp vụ** (Stage, Gate, ID, biểu mẫu, mã dữ liệu); riêng phần "cấm" được thay bằng **chính sách tự động có thể bật/tắt** (mục 5).
 > **Quan hệ với `ARCHITECTURE-AI.md`:** tài liệu này là kiến trúc tổng. `ARCHITECTURE-AI.md` trở thành đặc tả chi tiết cho **Lớp AI** (động cơ nhiều bước, AiRuns/AiSteps, hết giờ UrlFetch, chi phí), với danh sách bước thay bằng mục 9 dưới đây.
 
@@ -121,7 +121,7 @@ Mỗi dòng cho biết: khách làm gì, hệ thống tự làm gì, AI làm gì
 | **1. Tiếp nhận lead** (S1–2 V1.1.3) | Điền form 5 câu tiền thẩm định (`/dang-ky`) | Tạo **Lead_ID**, ghi nguồn (6 mã nguồn từ `?src=`), gộp trùng theo SĐT/email, gửi mail cảm ơn ngay | Tóm tắt lead thành 3 dòng | — | *(Stage 1 không có Gate)* |
 | **2. Thẩm định** (S1–2) | Trả lời câu bổ sung nếu bị "Pending Information" | Hỏi bổ sung tự động, nhắc sau 48h | Chấm 4 tiêu chí × 0–2 (Problem Fit, Significance, Readiness, Feasibility) → Qualified 6–8 / Nurture 4–5 / Disqualified 0–3, kèm lý do | Bấm duyệt ca 4–5 điểm hoặc ca AI không chắc | **G1** · Tự động khi điểm ≥6 hoặc ≤3 và AI tự tin; còn lại 1 chạm |
 | ↳ Chốt buổi chẩn đoán | Đặt lịch (Google Calendar), chuyển khoản 2.900.000đ qua VietQR | Gửi link đặt lịch + mã QR. Xác nhận tiền tự động qua webhook SePay. Tạo **Client_ID**, mở Pre-work | — | — | tự động |
-| **3. Chẩn đoán** (S3 V1.4 + V3.2) | Pre-work A/B (câu 1–4) trên cổng; dự buổi 1 (câu 5–15), VoC, buổi 2 (câu 16–25 + Module A/B/C) | Nhắc Pre-work, gửi lịch, tạo thư mục Drive, nhận bản ghi buổi gặp | **Pre-call Brief** (kiểm tra trước buổi gặp, danh sách câu cần xác minh) → **Live Copilot** gắn mã ngay trong buổi → **Evidence Log** → 10 lớp phân tích → Priority Matrix P1/P2/P3 → chấm 8 chiều → **Báo cáo 8 phần** | Dẫn buổi gặp (Copilot nhắc câu, lời mở đầu V1.4). Đọc báo cáo rồi bấm **Gửi khách** | **G2** · 1 chạm (báo cáo là thứ khách thấy) |
+| **3. Chẩn đoán** (S3 V1.5 + V3.2) | Pre-work A/B (câu 1–4) trên cổng; dự buổi 1 (câu 5–15 + Module D nếu kích hoạt), VoC, buổi 2 (câu 16–25 + Module A/B/C) | Nhắc Pre-work, gửi lịch, tạo thư mục Drive, nhận bản ghi buổi gặp | **Pre-call Brief** (kiểm tra trước buổi gặp, gợi ý tín hiệu Module D, danh sách câu cần xác minh) → **Live Copilot** gắn mã + thuộc tính mô tả ngay trong buổi → **Evidence Log** → 10 lớp phân tích (+ nhánh Module D khi kích hoạt) → Priority Matrix P1/P2/P3 → chấm 8 chiều (+ 6 chiều riêng Module D nếu bật) → **Báo cáo 8 phần** | Dẫn buổi gặp (Copilot nhắc câu, lời mở đầu V1.5, quyết định kích hoạt Module D theo tín hiệu). Đọc báo cáo rồi bấm **Gửi khách** | **G2** · 1 chạm (báo cáo là thứ khách thấy) |
 | ↳ Khách chọn hướng | Chọn trên cổng: Tự triển khai / Tư vấn trọng tâm / Đồng hành DWY; rồi Proceed / Defer / Decline | Ghi Client Decision; Defer → hẹn nhắc; Decline → sang Stage 9 rút gọn | — | — | tự động |
 | **4. Thiết kế giải pháp** (S4 V1.3) | — | Tạo bản Solution Blueprint từ mẫu | Đánh giá đủ điều kiện M1–M5 (E1/E2, MHC-01…05), chọn Primary/Supporting, viết Blueprint, Acceptance Matrix, timeline, rủi ro | Đọc Blueprint, sửa nếu cần, bấm **Duyệt** | **G3** · 1 chạm |
 | **5. Báo giá & ký** (S5 V1.3.4) | Xem báo giá trên cổng, bấm **Đồng ý**, ký (gõ họ tên + OTP email), thanh toán đợt 1 | Tính giá theo công thức S5 §5 (giá sàn, biên lợi nhuận), tạo Báo giá + SOW + Hợp đồng (Google Docs → PDF), gửi, nhắc hạn hiệu lực. Ký xong và nhận đợt 1 → tạo **Project_ID** | Soạn Proposal/SOW, chia mốc thanh toán, rà mâu thuẫn giữa 3 tài liệu | Chốt giá (sửa 1 ô), bấm **Gửi báo giá** | **G4** · 1 chạm để gửi; tự chuyển Stage khi khách ký + tiền về |
@@ -259,7 +259,7 @@ Mỗi Job có `attempts`, `last_error`, thử lại với thời gian chờ tăn
 | 19 | Tóm tắt check-in + phát hiện cơ hội | 9 | — | Haiku 5.5 |
 
 ### 9.2. Tri thức nền (Knowledge Pack)
-- Ghép các tài liệu nguồn (V3.2, Stage 3 V1.4, Stage 4 V1.3, Bản đồ V3.0, hướng dẫn giọng thương hiệu) thành **một Google Doc tri thức**, cộng thêm **phần hướng dẫn (instructions) của Custom GPT "Solo Brand VSE"** để giữ đúng phong cách AI anh/chị đã tinh chỉnh.
+- Ghép các tài liệu nguồn (V3.2 gồm Module D, Stage 3 V1.5, Stage 4 V1.3, Bản đồ V3.0, hướng dẫn giọng thương hiệu) thành **một Google Doc tri thức**, cộng thêm **phần hướng dẫn (instructions) của Custom GPT "Solo Brand VSE"** để giữ đúng phong cách AI anh/chị đã tinh chỉnh.
 - Đưa vào phần đầu prompt và **cache** lại (prompt caching), nên các lần gọi sau rẻ và nhanh hơn.
 
 ### 9.3. Chất lượng
@@ -307,6 +307,11 @@ Mỗi Job có `attempts`, `last_error`, thử lại với thời gian chờ tăn
 > - **Live Copilot** là một tab trong hồ sơ khách (chưa tách màn riêng): đồng hồ buổi, câu cần hỏi từ Pre-call Brief, câu hỏi của phần đang mở + câu đào sâu, chuỗi 7 câu ghim bằng chứng, ghi nhanh với 9 mã V3.2, AI gợi ý hỏi tiếp sau mỗi lần lưu, đẩy ghi chú sang Evidence Log một chạm. Trạng thái tick/đồng hồ lưu trên trình duyệt của chuyên gia.
 > - **Docs/PDF**: báo cáo và Brief xuất ra Google Docs + PDF trong thư mục `THCN_AI_Data` (chưa tách thư mục từng khách, chưa dùng file mẫu). Tự xuất khi duyệt G2; email gửi khách đính kèm PDF. Khách tự lưu PDF trên cổng bằng nút In / Lưu PDF, nên không cần chia sẻ file Drive.
 > - Tab đã tạo: `Pipelines`, `GatePolicy`, `Journey`, `Gates`, `Jobs`, `Evidence`, `Artifacts`, `AiRuns`, `AiSteps`. Văn bản > 45.000 ký tự (báo cáo dài) tự lưu sang Drive (`THCN_AI_Data`), ô chỉ giữ `drive:<id>`.
+> - **Cập nhật Stage 3 V1.5 & V3.2 Module D (14/12/2026)**:
+>   - Thêm **18 câu hỏi Module D (`D1`–`D18`, 6 nhóm `MD.D1`–`MD.D6`)** ở chế độ hỏi trực tiếp có điều kiện (`mode: 'live'`, không nằm trong `template v32` nên khách không thấy trên cổng và không bị tính là thiếu khi chưa kích hoạt).
+>   - Tab `Journey` thêm `module_d_status` (`unreviewed` / `signal` / `recommended` / `active` / `not_needed`) và `module_d_rationale`. Tab `Evidence` thêm `descriptor` (`SELF-REPORTED`, `ASPIRATION`, `HYPOTHESIS`, `UNKNOWN`) bổ sung cho 9 mã `[F1..U]`.
+>   - `S3_BRIEF` tự đánh giá tín hiệu Module D (`module_d_assessment`); `S3_DIAGNOSIS` thêm bước `module_d` (chỉ chạy khi `module_d_status === 'active'`, ngược lại tự `skipped` không tốn chi phí AI), xuất 7 bản đồ `D-01`..`D-07`, tiểu mục *Worldview & Vision Synthesis* và bảng điểm **6 chiều riêng** (`Experience Depth`..`Execution Connection`, thang 1–5 hoặc `[U]`) tách biệt tuyệt đối khỏi điểm tổng 8 chiều V3.2.
+>   - Trung tâm Điều khiển (`CommandCenter.html` / `docs/admin.html`) bổ sung điều khiển Module D ở tab **AI & Báo cáo**, thuộc tính mô tả ở **Bằng chứng**, và 18 câu `D1`–`D18` + 5 lớp đào sâu (`What / Why / Origin / Challenge / Action`) trong **Live Copilot**.
 
 ### 10.2. ID
 - *Phase 0+1 giữ `client_id` dạng `C001`; hàm `nextSeqId_` (dạng `PREFIX-YYMM-NNNN`) đã có sẵn cho Lead/Project ở Phase 2–3.*
@@ -398,7 +403,7 @@ Mỗi phase phát hành qua `release.sh` (test → kiểm danh xưng → nhánh 
 |---|---|
 | COS-MA-01 V1.1 A.2 | Máy trạng thái, Gate G1–G9 (G5 bỏ trống), vòng đời ID, Handoff Envelope |
 | CJ-S1S2-01 V1.1.3 | `/dang-ky`, mã nguồn, trạng thái lead, rubric Qualification, bảng giá |
-| COS-BP-S3-SOP-01 V1.4 + V3.2 | Ngân hàng câu, lời mở đầu, Evidence Pinning, 9 mã, 10 lớp phân tích, Priority Matrix, Báo cáo 8 phần, G2 |
+| COS-BP-S3-SOP-01 V1.5 + V3.2 (`IDS-REL-2026-001`) | Ngân hàng câu (37 câu + 18 câu Module D), lời mở đầu, Evidence Pinning, 9 mã + 4 thuộc tính mô tả, 10 lớp phân tích, Priority Matrix, Báo cáo 8 phần, Module D (D-01..D-07 & 6 chiều riêng), G2 |
 | COS-BP-S4-SOP-01 V1.3 | M1–M5, E1/E2, MHC-01…05, Blueprint 10 phần, G3 |
 | COS-BP-S5-SOP-01 V1.3.4 + Forms V1.1 | Công thức giá, mốc thanh toán, Proposal/SOW/MSA, CDR, G4 |
 | COS-BP-S6…S9 | Checklist onboarding G6.1–6.8, work item và nghiệm thu, closeout G8, follow-up G9 |
@@ -406,5 +411,5 @@ Mỗi phase phát hành qua `release.sh` (test → kiểm danh xưng → nhánh 
 | Bản đồ V3.0 | Nội dung Playbook, Module A/B/C, nhịp vận hành, KPI theo mô hình |
 
 ## Phụ lục B. Việc dọn bộ tài liệu nguồn (không chặn việc xây)
-- Register V1.7 vẫn ghi Stage 3 là V1.3, trong khi V1.4 đã phát hành ngày 05/12/2026 → cần ra Register V1.8.
+- Register V1.7 đã được cập nhật nội dung ngày 14/12/2026 để đồng bộ Stage 3 V1.5 (`S3-REL-2026-003`, `CHG-S3-MODD-01`) và Interview & Diagnostic System V3.2 (`IDS-REL-2026-001`). Lưu ý nhỏ còn mở trong COS-MA-01: nhãn nội bộ `3.2.1` trong thân file V3.2 cần chuẩn hóa về `V3.2` theo Document Control.
 - README nhắc tới `Dao_Thuan_Master_Context_3.0.md` và `Visual_Communication_Guideline_v1.0.docx` nhưng thư mục chưa có. Cả hai cần cho Knowledge Pack (giọng thương hiệu, hình ảnh báo cáo).

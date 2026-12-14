@@ -31,7 +31,9 @@ function buildV5Snapshot_(clients) {
     journey[cid] = {
       cos_stage: j.cos_stage, stage_name: COS_STAGE_NAMES[j.cos_stage] || '', substate: j.substate,
       label: meta.label || j.substate, waiting: meta.waiting || '', autopilot: j.autopilot,
-      client_decision: j.client_decision, updated_at: j.updated_at, note: j.note
+      client_decision: j.client_decision, updated_at: j.updated_at, note: j.note,
+      module_d_status: j.module_d_status || 'unreviewed',
+      module_d_rationale: j.module_d_rationale || ''
     };
   });
   return {
@@ -111,6 +113,15 @@ function ccSetAutopilot(input) {
   });
 }
 
+function ccSetModuleD(input) {
+  var c = requireClient_(input);
+  var status = String(input.status || '').trim();
+  var rationale = input.rationale === undefined ? undefined : String(input.rationale || '');
+  return withScriptLock_(function () {
+    return { journey: setModuleD_(c.client_id, status, rationale) };
+  });
+}
+
 function ccTagLiveNotes(input) {
   var c = requireClient_(input);
   var notes = Array.isArray(input.notes) ? input.notes.slice(0, 40) : [];
@@ -160,6 +171,7 @@ function dispatchAdminV5_(action, payload) {
     case 'ccUndoGate': return ccUndoGate(payload);
     case 'ccRecordClientDecision': return ccRecordClientDecision(payload);
     case 'ccSetAutopilot': return ccSetAutopilot(payload);
+    case 'ccSetModuleD': return ccSetModuleD(payload);
     case 'ccTagLiveNotes': return ccTagLiveNotes(payload);
     case 'ccRunTickNow': return ccRunTickNow();
     case 'ccRetryJob': return ccRetryJob(payload);
