@@ -303,7 +303,7 @@
         num: '03.',
         name: 'INNER CLARITY',
         en: 'THE ARCHITECTURE OF THE MIND',
-        vi: 'Tâm trí và sự sáng rõ nội tại',
+        vi: 'Thanh lọc tâm trí, sáng tỏ nội tâm',
         desc: 'Rèn luyện khả năng quan sát bản thân, quản trị cảm xúc, giải phóng sự rối nhiễu và tổ chức tư duy.'
       },
       {
@@ -328,9 +328,11 @@
       '<div class="service-card__top service-card__top--inline">' +
       '<span class="service-card__eyebrow">03 · PRIVATE ADVISORY</span>' +
       '</div>' +
+      '<div class="service-card__brand-block service-card__brand-block--private">' +
       '<h3 class="service-card__title service-card__title--lifecraft">LIFECRAFT</h3>' +
       '<p class="service-card__subtitle-en">The Art of Designing Your Life</p>' +
       '<p class="service-card__tagline">Kiến tạo cuộc đời có chủ đích.</p>' +
+      '</div>' +
       '</div>' +
       '<div class="service-card__private-price-wrap">' +
       '<span class="service-card__price-caption">Mức đầu tư dự kiến</span>' +
