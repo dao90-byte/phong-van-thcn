@@ -35,7 +35,7 @@ function getSeedQuestionsV32Core_(S1, S2, S3) {
     // ===== PHIÊN 1: PRE-WORK A/B (V3.2 §13) =====
     v32Q_('Q01A', S1, 'PW', 1, 'self', 'A', 'Hồ sơ dữ liệu nền',
       'Đội ngũ đã tổng hợp sẵn một số link kênh cá nhân và bài viết công khai của anh/chị. Anh/chị kiểm tra giúp xem đã đủ chưa, hoặc có dấu ấn uy tín nào riêng tư muốn bổ sung thêm không?',
-      'Anh/chị dán giúp các link kênh cá nhân, website, bài viết hoặc phỏng vấn công khai tiêu biểu nhất. Có dấu ấn uy tín nào (giải thưởng, chứng nhận, dự án lớn) chưa xuất hiện công khai mà anh/chị muốn bổ sung không?',
+      'Anh/chị cung cấp các link kênh cá nhân, website, bài viết hoặc phỏng vấn công khai tiêu biểu nhất. Có dấu ấn uy tín nào (giải thưởng, chứng nhận, dự án lớn) chưa xuất hiện công khai mà anh/chị muốn bổ sung không?',
       'Ngoài ra, có khách hàng cũ nào sẵn sàng xác nhận chất lượng làm việc của anh/chị khi cần không?',
       'Pre-session Audit: gom nguồn công khai + nguồn xác minh độc lập.', ['Link nào phản ánh đúng nhất năng lực hiện tại?'], 0, false),
     v32Q_('Q01B', S1, 'PW', 1, 'self', 'B', 'Hồ sơ dữ liệu nền',

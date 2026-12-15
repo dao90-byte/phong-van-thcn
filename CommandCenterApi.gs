@@ -367,7 +367,7 @@ function ccCreateClient(input) {
   var baseUrl = getClientAppBaseUrl_();
   var token = generateSecureToken_(24);
   var defaultIntro = String((input && input.intro) || '').trim() ||
-    'Chào anh/chị, đây là bảng chuẩn bị dữ kiện trước buổi làm việc xây dựng thương hiệu cá nhân trong lĩnh vực {field}. Anh/chị có thể gõ hoặc dùng micro trên bàn phím điện thoại để trả lời tự nhiên nhất.';
+    'Chào mừng anh/chị!\n\nThuận rất vui được đồng hành cùng anh/chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\nAnh/chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
 
   var record;
   var lock = LockService.getScriptLock();
