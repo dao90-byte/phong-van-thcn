@@ -260,7 +260,7 @@ function handleLeadSubmit_(p) {
       if (!dup.phone && phone) patch.phone = phone;
       var reopen = ['NURTURE', 'DISQUALIFIED', 'PENDING_INFO', 'NEW'].indexOf(dup.status) !== -1;
       if (reopen) patch.status = leadReviewStatus_();
-      updateLead_(dup.lead_id, patch, 'Đăng ký lại từ ' + source + (reopen ? ' → thẩm định lại' : ''));
+      updateLead_(dup.lead_id, patch, 'Đăng ký lại từ ' + source + (reopen ? ' → thẩm định lại' : '') + (name !== dup.name ? ', lần này ghi tên ' + name : ''));
       if (reopen && !isAiPaused_()) enqueueJob_(dup.lead_id, 'lead_qualify', { lead_id: dup.lead_id }, 0);
       notifyConsultantLead_(dup, 'Lead đăng ký lại', name + ' vừa gửi form lần nữa (' + LEAD_SOURCES[source] + ').');
       logEvent_('INFO', 'LEAD_DUPLICATE', dup.lead_id, '', source);
@@ -732,14 +732,34 @@ function notifyConsultantLead_(lead, subject, body) {
 }
 
 // ==================== TRUNG TÂM (admin) ====================
+/**
+ * Lần đăng ký lại gần nhất mà chuyên gia chưa xử lý (rỗng nếu không có). Form gửi trùng SĐT/email được gộp vào hồ sơ cũ,
+ * nên phải báo riêng: nếu không, hồ sơ đã duyệt vẫn nằm im và chuyên gia không biết có người vừa đăng ký.
+ */
+function leadResubmit_(history) {
+  for (var i = (history || []).length - 1; i >= 0; i--) {
+    var note = String(history[i].note || '');
+    if (note.indexOf('Đăng ký lại từ ') === 0) {
+      return { at: String(history[i].at || ''), name: (note.match(/, lần này ghi tên (.+)$/) || [])[1] || '' };
+    }
+    if (/^(G1 |Hoàn tác|Đã xem|Đã nhận )/.test(note)) break;
+  }
+  return { at: '', name: '' };
+}
+
 function buildLeadsSnapshot_() {
   try {
     if (!getActiveSpreadsheet_().getSheetByName(TABS.LEADS)) return { enabled: false, items: [] };
   } catch (e) {
     return { enabled: false, items: [] };
   }
-  var items = readLeads_().sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); }).slice(0, 300).map(function (l) {
+  var items = readLeads_().map(function (l) {
+    l.resubmit = leadResubmit_(l.history);
+    l.sort_at = l.resubmit.at || l.created_at;
+    return l;
+  }).sort(function (a, b) { return String(b.sort_at).localeCompare(String(a.sort_at)); }).slice(0, 300).map(function (l) {
     return {
+      resubmitted_at: l.resubmit.at, resubmitted_name: l.resubmit.name,
       lead_id: l.lead_id, name: l.name, salutation: l.salutation, phone: l.phone, email: l.email, field: l.field,
       source: l.source, source_label: LEAD_SOURCES[l.source] || l.source, source_note: l.source_note,
       service: l.service, service_label: LEAD_SERVICES[l.service] || '', answers: l.answers, extra_answers: l.extra_answers,
@@ -797,6 +817,15 @@ function ccLeadDecide(input) {
 function ccLeadUndo(input) {
   var l = requireLead_(input);
   return withScriptLock_(function () { return undoLeadDecision_(l.lead_id); });
+}
+
+/** Chuyên gia đã đọc lần đăng ký lại: bỏ khỏi danh sách cần duyệt, giữ nguyên trạng thái hồ sơ. */
+function ccLeadSeen(input) {
+  var l = requireLead_(input);
+  return withScriptLock_(function () {
+    updateLead_(l.lead_id, {}, 'Đã xem lần đăng ký lại');
+    return { lead_id: l.lead_id };
+  });
 }
 
 function ccLeadMarkPaid(input) {

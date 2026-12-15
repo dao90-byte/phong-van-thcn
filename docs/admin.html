@@ -106,6 +106,8 @@
     .btn-gold:hover:not(:disabled) { background: oklch(0.88 0.07 78); }
     .btn-onnavy { background: transparent; border-color: oklch(1 0 0 / 0.24); color: var(--on-navy); }
     .btn-onnavy:hover:not(:disabled) { background: oklch(1 0 0 / 0.08); }
+    .btn-danger { background: var(--error); color: var(--on-navy); }
+    .btn-danger:hover:not(:disabled) { background: color-mix(in oklch, var(--error), black 12%); }
     .btn-sm { min-height: 38px; padding: 7px 14px; font-size: 14px; border-radius: 10px; }
 
     /* ===== Khối tối: một việc nên làm trước ===== */
@@ -181,6 +183,15 @@
     .dots i.done { background: var(--gold-rich); }
     .dots i.now { background: var(--navy-80); }
     .client-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) 132px; }
+    .pick-row { grid-template-columns: 20px minmax(0, 1fr) auto; }
+    .pick-row.client-row { grid-template-columns: 20px minmax(0, 1.2fr) minmax(0, 1.5fr) 132px; }
+    .pick-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--navy-80); }
+    .pick-row:has(input:checked) { background: var(--surface-warm); }
+    .pick-bar { position: sticky; bottom: 18px; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 18px; padding: 14px 18px; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-module); }
+    .pick-count { font-weight: 600; color: var(--ink); }
+    .del-list { display: grid; gap: 12px; max-height: 34vh; overflow-y: auto; margin: 18px 0; padding: 16px 18px; border-radius: var(--radius-md); background: var(--bg); }
+    .note--new { margin-bottom: 18px; }
+    .note--new > span { flex: 1 1 280px; }
 
     /* ===== Hỏi – đáp: lời khách là trọng tâm ===== */
     .qa { padding: 24px; }
@@ -304,6 +315,9 @@
       .line-item { padding: 16px 20px; }
       .client-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
       .client-row .cr-step { grid-column: 1 / -1; grid-row: 2; }
+      .pick-row.client-row { grid-template-columns: 20px minmax(0, 1fr) auto; }
+      .pick-row.client-row .cr-step { grid-column: 2 / -1; }
+      .pick-bar { bottom: calc(82px + env(safe-area-inset-bottom)); }
       .qa-a, .qa-foot { margin-left: 0; }
       .track li { font-size: 13px; line-height: 1.4; padding-right: 6px; }
       .tabs { gap: 24px; }
@@ -380,6 +394,8 @@
       cid: '', tab: 'overview', st: 1, round: 'R1', leadId: '',
       filter: 'all', search: '', leadFilter: '', ansFilter: 'all', editing: '',
       guard: false,          // đang gõ dở ở biểu mẫu chưa lưu
+      pick: null,            // đang chọn để xóa: { mã: true }
+      rev: 0, loadedMs: 0, polling: false,
       liveDrafts: {}, reportDrafts: {}, noteDrafts: {}, reportEdit: '', reportPreview: false,
       view: {}, viewLoading: {}, cop: {}, openAnswer: '', loadError: '',
       voice: { activeCode: '', rec: null, baseText: '', finalText: '', usedByKey: {}, blocked: false }
@@ -480,6 +496,7 @@
     }
 
     function callServer(fnName, args, onOk, onErr) {
+      if (fnName !== 'ccLoadSnapshot') S.rev++; // dữ liệu nền lấy trước lúc này coi như cũ
       function fail(e) {
         if (onErr) onErr(e);
         else showToast('Chưa thực hiện được: ' + (e && e.message ? e.message : String(e)));
@@ -547,14 +564,39 @@
     }
     function isTyping() {
       var a = document.activeElement;
-      return S.guard || hasPendingLiveWork() || Boolean(S.voice.activeCode) ||
+      return S.guard || Boolean(S.pick) || !$('overlay').classList.contains('hidden') || hasPendingLiveWork() || Boolean(S.voice.activeCode) ||
         Boolean(a && $('view').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.id !== 'searchInput');
     }
     function setSnapshot(snap) {
       if (!snap || snap.error) { S.loadError = (snap && snap.error) || 'Không đọc được dữ liệu từ Google Sheet.'; return; }
       S.snap = snap;
+      S.rev++;
+      S.loadedMs = Date.now();
       S.loadError = '';
       saveCachedSnapshot();
+    }
+    function leadKey(l) { return l.lead_id + '|' + l.status + '|' + (l.resubmitted_at || ''); }
+    /**
+     * Tự lấy dữ liệu mới mỗi phút khi trang đang mở. Không đụng tới màn hình nếu không có gì đổi,
+     * bỏ kết quả nếu trong lúc chờ anh chị vừa lưu hoặc vừa tải lại.
+     */
+    function poll() {
+      if (!S.snap || document.hidden || S.polling || hasPendingLiveWork() || (isStandaloneWebMode() && !getStoredAdminPin())) return;
+      S.polling = true;
+      var rev = S.rev;
+      callServer('ccLoadSnapshot', [], function (snap) {
+        S.polling = false;
+        if (rev !== S.rev || !snap || snap.error || !S.snap) return;
+        function sig(x) { return JSON.stringify(Object.assign({}, x, { loadedAt: '' })); }
+        var changed = sig(snap) !== sig(S.snap), known = {};
+        leads().forEach(function (l) { known[leadKey(l)] = true; });
+        setSnapshot(snap);
+        if (!changed) { renderNav(); return; }
+        if (isTyping()) renderNav(); else render(true);
+        var fresh = leads().filter(function (l) { return !known[leadKey(l)] && leadTurn(l) === 'me'; });
+        if (fresh.length > 1) showToast('Có ' + fresh.length + ' đăng ký cần xem');
+        else if (fresh.length) showToast(fresh[0].status === 'PAY_CLAIMED' ? fresh[0].name + ' báo đã chuyển khoản' : fresh[0].resubmitted_at ? fresh[0].name + ' vừa đăng ký lại' : 'Có đăng ký mới: ' + fresh[0].name);
+      }, function () { S.polling = false; });
     }
 
     // ==================== 3. DỮ LIỆU KHÁCH ====================
@@ -725,6 +767,7 @@
     }
 
     function leadTurn(l) {
+      if (l.resubmitted_at) return 'me';
       if (has(['WAIT_DECISION', 'PAY_CLAIMED'], l.status)) return 'me';
       if (l.status === 'NURTURE' && l.review_at && Date.parse(l.review_at) <= Date.now()) return 'me';
       if (has(['CONVERTED', 'DISQUALIFIED'], l.status)) return 'done';
@@ -737,6 +780,10 @@
       leads().forEach(function (l) {
         if (leadTurn(l) !== 'me') return;
         var pay = l.status === 'PAY_CLAIMED', re = l.status === 'NURTURE';
+        if (l.resubmitted_at && !pay) {
+          out.push({ p: 1, title: l.name + ' vừa đăng ký lại', text: 'Gửi form lúc ' + fmtTime(l.resubmitted_at) + '.', btn: { label: 'Xem đăng ký', act: 'lead', arg: l.lead_id } });
+          return;
+        }
         out.push({
           p: pay ? 0 : re ? 4 : 1, who: l.name,
           title: pay ? 'Kiểm tra tiền của ' + l.name : re ? 'Xem lại đăng ký của ' + l.name : 'Duyệt đăng ký của ' + l.name,
@@ -1034,6 +1081,7 @@
       function run() {
         flushAll();
         S.guard = false;
+        S.pick = null;
         change();
         closeModal();
         if (isStandaloneWebMode() && window.location.hash !== hashOf()) { try { history.pushState(null, '', hashOf()); } catch (e) {} }
@@ -1122,6 +1170,54 @@
       return html + '</div>';
     }
 
+    // ---------- Chọn để xóa (dùng chung cho Đăng ký mới và Khách hàng) ----------
+    var PICK_BTN = '<button class="btn btn-sec" data-act="pick-start" type="button">Chọn để xóa</button>';
+    function rowOpen(actName, id, cls) {
+      return S.pick ? '<label class="line-item row-btn pick-row ' + cls + '"><input type="checkbox" data-pick="' + esc(id) + '"' + (S.pick[id] ? ' checked' : '') + '>'
+        : '<button class="line-item row-btn ' + cls + '" data-act="' + actName + '" data-arg="' + esc(id) + '" type="button">';
+    }
+    function rowClose() { return S.pick ? '</label>' : '</button>'; }
+    function pickedIds() { return Object.keys(S.pick || {}); }
+    function pickBar() { return S.pick ? '<div id="pickBar" class="pick-bar">' + pickBarInner() + '</div>' : ''; }
+    function pickBarInner() {
+      var n = pickedIds().length, boxes = document.querySelectorAll('[data-pick]').length, what = S.scr === 'leads' ? 'đăng ký' : 'khách';
+      return '<span class="pick-count">' + (n ? 'Đã chọn ' + n + ' ' + what : 'Chọn ' + what + ' cần xóa') + '</span><div class="row">' +
+        '<button class="btn btn-sec btn-sm" data-act="pick-stop" type="button">Thôi</button>' +
+        '<button class="btn btn-sec btn-sm" data-act="pick-all" type="button">' + (n && n === boxes ? 'Bỏ chọn tất cả' : 'Chọn tất cả') + '</button>' +
+        '<button class="btn btn-danger btn-sm" data-act="pick-delete" type="button"' + (n ? '' : ' disabled') + '>Xóa' + (n ? ' ' + n + ' ' + what : '') + '</button></div>';
+    }
+    /** Hỏi lại trước khi xóa, ghi rõ từng người và những gì sẽ mất. kind: client | lead */
+    function openDelete(kind, ids) {
+      var isLead = kind === 'lead', what = isLead ? 'đăng ký' : 'khách';
+      var rows = ids.map(function (id) {
+        if (isLead) {
+          var l = leadOf(id);
+          return l && [l.name, (LEAD_TEXT[l.status] || l.status_label) + '. Đăng ký ' + fmtTime(l.created_at).split(' ngày ')[1] + '.'];
+        }
+        var c = clientOf(id), n = c ? responsesOf(id).filter(function (r) { return String(r.answer || '').trim(); }).length : 0;
+        return c && [c.name, (c.field || 'Chưa ghi lĩnh vực') + '. ' + (n ? 'Đã trả lời ' + n + ' câu.' : 'Chưa trả lời câu nào.')];
+      }).filter(Boolean);
+      if (!rows.length) return;
+      var kept = isLead && ids.some(function (id) { return (leadOf(id) || {}).client_id; });
+      openModal('<h2>Xóa ' + (rows.length > 1 ? rows.length + ' ' + what : what + ' này') + '?</h2>' +
+        '<div class="del-list">' + rows.map(function (r) { return '<div><div class="li-title">' + esc(r[0]) + '</div><div class="li-sub">' + esc(r[1]) + '</div></div>'; }).join('') + '</div>' +
+        '<p>' + (isLead ? 'Thông tin đăng ký bị xóa, link riêng của người này ngừng hoạt động.' + (kept ? ' Hồ sơ trong mục Khách hàng vẫn giữ nguyên.' : '')
+          : 'Đăng ký, câu trả lời, ghi chú và báo cáo đều bị xóa. Link của khách ngừng hoạt động.') + ' Không hoàn tác được trên trang này.</p>' +
+        '<p class="li-sub" style="margin-top:10px">Hệ thống lưu một bản dự phòng trong Google Drive, thư mục THCN_Khach_da_xoa.</p>' +
+        '<div class="form-foot"><button class="btn btn-sec" data-act="close-modal" type="button">Không xóa</button><button class="btn btn-danger" data-act="delete-ok" type="button">Xóa ' + (rows.length > 1 ? rows.length + ' ' : '') + what + '</button></div>');
+      S.del = { kind: kind, ids: ids, note: rows.length > 1 ? 'Đã xóa ' + rows.length + ' ' + what : 'Đã xóa ' + (isLead ? 'đăng ký của ' : '') + rows[0][0] };
+    }
+    /** Bỏ bản nháp và việc lưu đang chờ của khách đã xóa, để không ghi ngược lên máy chủ. */
+    function forgetClient(cid) {
+      Object.keys(autosave.timers).forEach(function (k) { if (k.indexOf(cid + ':') === 0) { clearTimeout(autosave.timers[k]); delete autosave.timers[k]; } });
+      [[LS_LIVE_DRAFTS, S.liveDrafts], [LS_REPORT_DRAFTS, S.reportDrafts]].forEach(function (x) {
+        Object.keys(x[1]).forEach(function (k) { if (k === cid || k.indexOf(cid + ':') === 0) delete x[1][k]; });
+        lsSet(x[0], x[1]);
+      });
+      delete S.noteDrafts[cid];
+      delete S.view[cid];
+    }
+
     // ---------- Đăng ký mới ----------
     function screenLeads() {
       var all = leads(), n = { me: 0, client: 0, done: 0 };
@@ -1129,17 +1225,17 @@
       var cur = S.leadFilter || (n.me || !all.length ? 'me' : (n.client ? 'client' : 'done'));
       var shown = all.filter(function (l) { return leadTurn(l) === cur; });
       var html = '<div class="page"><div class="page-head"><div><h1 class="page-title">Đăng ký mới</h1><p class="page-sub">Người điền form đăng ký. Anh chị đọc rồi chọn cách trả lời.</p></div>' +
-        '<div class="row"><button class="btn btn-sec" data-act="lead-link" type="button">Link đăng ký</button><button class="btn btn-sec" data-act="lead-add" type="button">Nhập tay</button></div></div>';
+        '<div class="row">' + (S.pick ? '' : (all.length ? PICK_BTN : '') + '<button class="btn btn-sec" data-act="lead-link" type="button">Link đăng ký</button><button class="btn btn-sec" data-act="lead-add" type="button">Nhập tay</button>') + '</div></div>';
       if (!v5().enabled || !v5().leads || !v5().leads.enabled) return html + '<div class="card"><div class="empty"><strong>Chưa có bảng đăng ký</strong>Mở Google Sheet, menu Tư vấn THCN, mục Quản trị hệ thống, chọn Nâng cấp lên v5.</div></div></div>';
       html += segHtml('lead-filter', [['me', 'Cần duyệt', n.me], ['client', 'Chờ khách', n.client], ['done', 'Đã xong', n.done]], cur, 'Lọc đăng ký');
       if (!shown.length) {
         return html + '<div class="card section"><div class="empty"><strong>' + (cur === 'me' ? 'Không có đăng ký nào cần duyệt' : 'Chưa có đăng ký nào ở nhóm này') + '</strong>' + (all.length ? '' : 'Bấm Link đăng ký để lấy link gửi cho người quan tâm.') + '</div></div></div>';
       }
       return html + '<div class="card section">' + shown.map(function (l) {
-        return '<button class="line-item row-btn" data-act="lead" data-arg="' + esc(l.lead_id) + '" type="button"><span><span class="li-title">' + esc(l.name) + '</span><br><span class="li-sub">' +
+        return rowOpen('lead', l.lead_id, '') + '<span><span class="li-title">' + esc(l.name) + '</span><br><span class="li-sub">' +
           esc(((l.answers || {}).q1 || l.service_label || l.source_label || '').slice(0, 110)) + '</span></span>' +
-          '<span class="turn ' + (cur === 'me' ? 'me' : cur === 'done' && l.status === 'CONVERTED' ? 'done' : '') + '">' + esc(LEAD_TEXT[l.status] || l.status_label) + '</span></button>';
-      }).join('') + '</div></div>';
+          '<span class="turn ' + (cur === 'me' ? 'me' : cur === 'done' && l.status === 'CONVERTED' ? 'done' : '') + '">' + esc(l.resubmitted_at && l.status !== 'PAY_CLAIMED' ? 'Vừa đăng ký lại' : LEAD_TEXT[l.status] || l.status_label) + '</span>' + rowClose();
+      }).join('') + '</div>' + pickBar() + '</div>';
     }
 
     var LEAD_CHOICES = [
@@ -1152,7 +1248,11 @@
       var l = leadOf(S.leadId), L = v5().leads;
       var sal = l.salutation ? cap(l.salutation) + ' ' : '';
       var html = '<div class="page"><button class="back" data-act="screen" data-arg="leads" type="button">‹ Đăng ký mới</button>' +
-        '<div class="page-head"><div><h1 class="page-title">' + esc(sal + l.name) + '</h1><p class="page-sub">' + esc(LEAD_TEXT[l.status] || l.status_label) + '. Đăng ký lúc ' + esc(fmtTime(l.created_at)) + '.</p></div></div>';
+        '<div class="page-head"><div><h1 class="page-title">' + esc(sal + l.name) + '</h1><p class="page-sub">' + esc(LEAD_TEXT[l.status] || l.status_label) + '. Đăng ký lúc ' + esc(fmtTime(l.created_at)) + '.</p></div>' + btnHtml({ label: 'Xóa đăng ký', act: 'delete-lead', arg: l.lead_id }, 'btn-sec btn-sm') + '</div>';
+      if (l.resubmitted_at) {
+        html += '<div class="note note--new row row--between"><span><strong>Vừa đăng ký lại lúc ' + esc(fmtTime(l.resubmitted_at)) + (l.resubmitted_name ? ', ghi tên ' + esc(l.resubmitted_name) : '') + '.</strong> Trùng số điện thoại hoặc email nên được gộp vào đây. Phần mới nằm sau chữ [Bổ sung] trong câu trả lời.</span>' +
+          (l.status === 'WAIT_DECISION' ? '' : btnHtml({ label: 'Đã xem', act: 'lead-seen', arg: l.lead_id }, 'btn-sec btn-sm')) + '</div>';
+      }
 
       var canUndo = l.undo_until && Date.parse(l.undo_until) > Date.now() && has(['QUALIFIED', 'NURTURE', 'DISQUALIFIED', 'PENDING_INFO'], l.status);
       if (l.status === 'QUALIFIED' || l.status === 'PAY_CLAIMED') {
@@ -1195,10 +1295,10 @@
       var rows = clients().map(function (c) { return { c: c, s: stepOf(c) }; });
       var n = { me: 0, client: 0, done: 0 };
       rows.forEach(function (r) { n[r.s.turn === 'ai' ? 'client' : r.s.turn]++; });
-      return '<div class="page page--wide"><div class="page-head"><h1 class="page-title">Khách hàng</h1><button class="btn btn-primary" data-act="client-add" type="button">Thêm khách</button></div>' +
+      return '<div class="page page--wide"><div class="page-head"><h1 class="page-title">Khách hàng</h1>' + (S.pick ? '' : '<div class="row">' + (rows.length ? PICK_BTN : '') + '<button class="btn btn-primary" data-act="client-add" type="button">Thêm khách</button></div>') + '</div>' +
         (rows.length ? '<div class="row row--between"><div>' + segHtml('client-filter', [['all', 'Tất cả', rows.length], ['me', 'Tới lượt anh chị', n.me], ['client', 'Chờ khách', n.client], ['done', 'Đã xong', n.done]], S.filter, 'Lọc khách hàng') + '</div>' +
         '<input id="searchInput" class="inp inp--auto" type="search" placeholder="Tìm theo tên, lĩnh vực" aria-label="Tìm khách" value="' + esc(S.search) + '"></div>' : '') +
-        '<div id="clientList" class="card section">' + clientRows() + '</div></div>';
+        '<div id="clientList" class="card section">' + clientRows() + '</div>' + pickBar() + '</div>';
     }
     function clientRows() {
       var q = S.search.trim().toLowerCase();
@@ -1210,16 +1310,16 @@
       if (!rows.length) return '<div class="empty"><strong>Không tìm thấy khách nào</strong>Thử từ khóa khác hoặc chọn Tất cả.</div>';
       return rows.sort(function (a, b) { return a.s.p - b.s.p || String(a.c.name).localeCompare(String(b.c.name), 'vi'); }).map(function (r) {
         var dots = isV32Client(r.c) ? '<span class="dots" aria-hidden="true">' + PHASES.map(function (x, i) { return '<i class="' + (i < r.s.phase ? 'done' : i === r.s.phase ? 'now' : '') + '"></i>'; }).join('') + '</span><br>' : '';
-        return '<button class="line-item client-row row-btn" data-act="client" data-arg="' + esc(r.c.client_id) + '" type="button"><span><span class="li-title">' + esc(r.c.name) + '</span><br><span class="li-sub">' + esc(r.c.field || 'Chưa ghi lĩnh vực') + '</span></span>' +
+        return rowOpen('client', r.c.client_id, 'client-row') + '<span><span class="li-title">' + esc(r.c.name) + '</span><br><span class="li-sub">' + esc(r.c.field || 'Chưa ghi lĩnh vực') + '</span></span>' +
           '<span class="cr-step">' + dots + '<span class="li-sub">' + esc(r.s.title) + '</span></span>' +
-          (r.s.turn === 'client' && isOverdue(r.c.deadline) ? '<span class="turn late">Quá hạn</span>' : turnHtml(r.s.turn)) + '</button>';
+          (r.s.turn === 'client' && isOverdue(r.c.deadline) ? '<span class="turn late">Quá hạn</span>' : turnHtml(r.s.turn)) + rowClose();
       }).join('');
     }
 
     function screenClient() {
       var c = clientOf(S.cid), s = stepOf(c);
       var html = '<div class="page page--wide"><button class="back" data-act="screen" data-arg="clients" type="button">‹ Khách hàng</button>' +
-        '<div class="page-head" style="margin-bottom:20px"><div><h1 class="page-title">' + esc(c.name) + '</h1><p class="page-sub">' + esc(c.field || 'Chưa ghi lĩnh vực') + '</p></div></div>' +
+        '<div class="page-head" style="margin-bottom:20px"><div><h1 class="page-title">' + esc(c.name) + '</h1><p class="page-sub">' + esc(c.field || 'Chưa ghi lĩnh vực') + '</p></div>' + btnHtml({ label: 'Xóa khách', act: 'delete-client', arg: c.client_id }, 'btn-sec btn-sm') + '</div>' +
         '<div class="tabs" role="tablist">' + TABS.map(function (t) {
           var on = t[0] === S.tab;
           return '<button type="button" role="tab" data-tab="' + t[0] + '" data-act="tab" data-arg="' + esc(c.client_id) + '|' + t[0] + '|" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '">' + t[1] + '</button>';
@@ -1590,8 +1690,34 @@
       lead: function (b, a) { nav(function () { S.scr = 'lead'; S.leadId = a; }); },
       tab: function (b, a) { var p = a.split('|'); nav(function () { enterClient(p[0], normTab(p[1]), parseInt(p[2], 10)); }); },
       part: function (b, a) { nav(function () { S.st = parseInt(a, 10); S.round = 'R1'; S.editing = ''; S.ansFilter = 'all'; S.openAnswer = ''; }); },
-      'client-filter': function (b, a) { S.filter = a; render(true); },
-      'lead-filter': function (b, a) { S.leadFilter = a; render(true); },
+      'client-filter': function (b, a) { S.filter = a; if (S.pick) S.pick = {}; render(true); },
+      'lead-filter': function (b, a) { S.leadFilter = a; if (S.pick) S.pick = {}; render(true); },
+      'pick-start': function () { S.pick = {}; render(true); },
+      'pick-stop': function () { S.pick = null; render(true); },
+      'pick-all': function () {
+        var boxes = Array.prototype.slice.call(document.querySelectorAll('[data-pick]')), on = pickedIds().length !== boxes.length;
+        S.pick = {};
+        boxes.forEach(function (x) { x.checked = on; if (on) S.pick[x.getAttribute('data-pick')] = true; });
+        $('pickBar').innerHTML = pickBarInner();
+      },
+      'pick-delete': function () { openDelete(S.scr === 'leads' ? 'lead' : 'client', pickedIds()); },
+      'delete-client': function (b, a) { openDelete('client', [a]); },
+      'delete-lead': function (b, a) { openDelete('lead', [a]); },
+      'delete-ok': function (b) {
+        var d = S.del, isLead = d.kind === 'lead';
+        act('ccDeleteRecords', isLead ? { lead_ids: d.ids } : { client_ids: d.ids }, b, function (r) {
+          ((r && r.client_ids) || []).forEach(forgetClient);
+          var keep = function (key, gone) { return function (x) { return !has(gone, x[key]); }; };
+          S.snap.clients = clients().filter(keep('client_id', (r && r.client_ids) || []));
+          if (v5().leads && v5().leads.items) v5().leads.items = v5().leads.items.filter(keep('lead_id', (r && r.lead_ids) || []));
+          saveCachedSnapshot();
+          S.guard = false;
+          closeModal();
+          nav(function () { S.scr = isLead ? 'leads' : 'clients'; });
+          afterChange(d.note);
+        });
+      },
+      'lead-seen': function (b, a) { act('ccLeadSeen', { lead_id: a }, b, function () { afterChange('Đã đánh dấu đã xem', null, true); }); },
       'ans-filter': function (b, a) { S.ansFilter = a; render(true); },
       'close-modal': closeModal,
       'confirm-ok': function () { var run = S.confirm; closeModal(); if (run) run(); },
@@ -1905,7 +2031,7 @@
       });
       document.addEventListener('input', function (e) {
         var t = e.target;
-        if (t.id === 'searchInput') { S.search = t.value; $('clientList').innerHTML = clientRows(); return; }
+        if (t.id === 'searchInput') { S.search = t.value; if (S.pick) S.pick = {}; $('clientList').innerHTML = clientRows(); if (S.pick) $('pickBar').innerHTML = pickBarInner(); return; }
         if (t.hasAttribute('data-live')) { scheduleAutosave(t.getAttribute('data-live'), t.value); return; }
         if (t.hasAttribute('data-manual')) { S.liveDrafts[draftKey(t.getAttribute('data-manual'))] = t.value; lsSet(LS_LIVE_DRAFTS, S.liveDrafts); return; }
         if (has(['noteTa', 'noteKind', 'noteAttach'], t.id)) { S.noteDrafts[S.cid] = { text: $('noteTa').value, kind: $('noteKind').value, free: !$('noteAttach').checked }; return; }
@@ -1914,6 +2040,11 @@
       });
       document.addEventListener('change', function (e) {
         var t = e.target;
+        if (t.hasAttribute('data-pick') && S.pick) {
+          if (t.checked) S.pick[t.getAttribute('data-pick')] = true; else delete S.pick[t.getAttribute('data-pick')];
+          $('pickBar').innerHTML = pickBarInner();
+          return;
+        }
         if (t.name === 'outcome' || t.name === 'gate') {
           Array.prototype.forEach.call(t.form.querySelectorAll('.choice'), function (c) { c.classList.toggle('on', c.contains(t)); });
           if (t.name === 'gate') {
@@ -1947,7 +2078,9 @@
         if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
         else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
       });
-      window.addEventListener('popstate', function () { if (!S.snap) return; flushAll(); S.guard = false; closeModal(); if (!readHash()) S.scr = 'today'; render(); });
+      window.addEventListener('popstate', function () { if (!S.snap) return; flushAll(); S.guard = false; S.pick = null; closeModal(); if (!readHash()) S.scr = 'today'; render(); });
+      setInterval(poll, 60000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - S.loadedMs > 15000) poll(); });
       window.addEventListener('beforeunload', function (e) {
         if (!hasPendingLiveWork() && !S.guard) return;
         e.preventDefault();

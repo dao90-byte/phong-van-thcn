@@ -65,6 +65,7 @@
         return max;
       },
       getMaxRows: function () { return Math.max(grid.length, 200); },
+      deleteRows: function (row, n) { grid.splice(row - 1, n || 1); },
       setFrozenRows: function (n) { frozenRows = n; },
       getFrozenRows: function () { return frozenRows; },
       getProtections: function () { return protections; },

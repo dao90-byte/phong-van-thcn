@@ -384,6 +384,23 @@ function applyPlainTextToRowRange_(rowRange, headers, plainCols) {
   }
 }
 
+/** Xóa mọi dòng khớp điều kiện trong một tab (từ dưới lên, gộp các dòng liền nhau). Trả về số dòng đã xóa. */
+function deleteRowsWhere_(sheetName, matchFn) {
+  var sheet = getActiveSpreadsheet_().getSheetByName(sheetName);
+  if (!sheet) return 0;
+  var idx = readTabAsObjects_(sheetName).filter(matchFn).map(function (r) { return r._rowIndex; });
+  if (!idx.length) return 0;
+  // Google Sheets không cho xóa hết các dòng không cố định: luôn chừa sẵn dòng trống ở cuối
+  if (sheet.getMaxRows() - idx.length < 3) sheet.insertRowsAfter(sheet.getMaxRows(), 10);
+  for (var end = idx.length - 1; end >= 0;) {
+    var start = end;
+    while (start > 0 && idx[start - 1] === idx[start] - 1) start--;
+    sheet.deleteRows(idx[start], end - start + 1);
+    end = start - 1;
+  }
+  return idx.length;
+}
+
 function appendRowByHeader_(sheetName, recordObj) {
   return upsertRowByHeader_(sheetName, recordObj, null);
 }

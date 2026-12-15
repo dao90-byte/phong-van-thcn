@@ -67,7 +67,7 @@ function yymm_() {
 /** ID tăng dần dạng PREFIX-YYMM-NNNN dựa trên cột idCol của tab. */
 function nextSeqId_(tabName, idCol, prefix, width) {
   var base = prefix + '-' + yymm_() + '-';
-  var max = 0;
+  var max = idFloor_(base);
   readTabAsObjects_(tabName).forEach(function (r) {
     var id = String(r[idCol] || '');
     if (id.indexOf(base) === 0) {

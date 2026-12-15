@@ -27,6 +27,9 @@ Tài liệu bàn giao nhanh để tiếp tục phát triển và vận hành d�
 - **4 màn hình, mỗi màn một việc** (từ 15/12/2026): Hôm nay (việc cần làm, việc đầu tiên nổi bật), Đăng ký mới, Khách hàng, Hệ thống. Hồ sơ khách có 5 tab: Tổng quan (đang ở bước nào, bấm gì tiếp), Câu trả lời (đọc, sửa tại chỗ, duyệt phần), Buổi gặp (từng câu một, tự lưu, giọng nói, ghi nhanh, đồng hồ), Báo cáo (viết, xem như khách, duyệt gửi, thu hồi), Hồ sơ.
 - **Trang khách trả lời theo nhịp buổi gặp** (từ 15/12/2026, `viewQuestion` trong `docs/index.html`): dãy số câu của phần đang làm, "Câu N", khách bấm để nói hoặc gõ, rồi "Câu hỏi bổ sung" tối đa 1 lần khi câu trả lời ngắn hoặc chung chung (`Logic.buildFollowUpQuestion`, theo quy tắc, không dùng AI). Rà lại câu đã trả lời thì không hỏi thêm. "Tạm nghỉ" lưu và đưa về trang phần đang làm (thay nút "Tổng quan" cũ).
 - **AI tạm ngừng** (`Config` → `ai_paused`, mặc định `TRUE`): chuyên gia duyệt và thao tác toàn bộ; bật lại ở màn Hệ thống. Trạng thái mới `S3-WRITE` (chờ viết báo cáo); API mới `ccSaveReportDraft`, `ccSetAiPaused`.
+- **Tự cập nhật trên Trung tâm**: trang đang mở tự lấy dữ liệu mỗi phút và khi quay lại tab (`poll` trong `CommandCenter.html`); không vẽ lại khi đang gõ, đang chọn để xóa hoặc đang mở hộp thoại.
+- **Đăng ký lại**: form trùng số điện thoại hoặc email vẫn gộp vào hồ sơ cũ, nhưng `leadResubmit_` đưa hồ sơ về nhóm Cần duyệt tới khi chuyên gia quyết định hoặc bấm Đã xem (`ccLeadSeen`).
+- **Xóa khách và đăng ký** (`ccDeleteRecords`): xóa từng người hoặc chọn nhiều người; xóa khách thì xóa mọi dòng liên quan và đăng ký nguồn. Trước khi xóa luôn ghi tệp JSON vào thư mục Drive `THCN_Khach_da_xoa`, ghi lỗi thì không xóa gì. Mã đã xóa không cấp lại (`THCN_ID_FLOOR` trong Script Properties).
 - Bản xuất cho AI (đọc trước, đánh giá) không còn trên Trung tâm; vẫn có trong `ExportEngine.gs`.
 
 ## 4. Lệnh kiểm thử & phát hành cục bộ (macOS)
@@ -38,6 +41,7 @@ Máy dùng `jsc` tích hợp sẵn của macOS và `python3` (không cần `node
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_v5.js
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_intake.js
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_ai_paused.js
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_delete.js
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_client_logic.js
 
 # Kiểm tra danh xưng (phải trả về 0 kết quả)
