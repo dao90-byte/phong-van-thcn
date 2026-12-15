@@ -190,37 +190,11 @@ var PROP_KEYS = {
 };
 
 var STAGE_TITLES = {
-  1: 'Giai đoạn 1',
-  2: 'Giai đoạn 2',
-  3: 'Giai đoạn 3',
-  4: 'Giai đoạn 4'
-};
-
-var STAGE_CHECKLIST_LABELS = {
-  1: [
-    'Tách bạch rõ Sự thật [F] và Giả định [A]',
-    'Đủ bằng chứng cứng (Hard Proof) cho năng lực lõi (1.2.x, 1.3.x)',
-    'Làm rõ Khoảng trống định vị (1.4.x) và Ranh giới/Vùng cấm (1.1.4)',
-    'Chốt KPI ưu tiên duy nhất (1.1.3) và Quỹ thời gian thực tế (1.1.5)'
-  ],
-  2: [
-    'Đã tách bạch sự thật và giả định cần kiểm chứng thị trường',
-    'Đã tìm thấy "Mỏ neo khác biệt" (Năng lực lõi + Nỗi đau + Góc nhìn)',
-    'Đã khớp nối rõ ràng với dòng tiền / sản phẩm / quy trình chốt đơn',
-    'Kế hoạch vừa sức vận hành theo quỹ thời gian câu 1.1.5'
-  ],
-  3: [
-    'Trụ cột nội dung gắn trực tiếp với nỗi đau & góc nhìn khác biệt',
-    'Kho Case study 3C và câu chuyện đủ độ chân thực, không vượt vùng cấm',
-    'Trải nghiệm thử (Lead Magnet) dẫn mượt về sản phẩm cốt lõi',
-    'Định dạng & kênh phân phối vừa sức quỹ thời gian 1.1.5'
-  ],
-  4: [
-    'Đo lường được chất lượng nhận diện (tỷ lệ đúng tệp mục tiêu)',
-    'Khoanh vùng được điểm nghẽn chuyển đổi ở khâu chốt sales',
-    'Đã tái phân bổ nguồn lực theo nguyên lý 80/20',
-    'Có bước tiến rõ về tài sản trí tuệ (IP) / tầm ảnh hưởng ngành'
-  ]
+  1: 'Chuẩn bị trước buổi gặp',
+  2: 'Buổi 1 – Con người & năng lực',
+  3: 'Buổi 2 – Khách hàng, định vị & kinh doanh',
+  4: 'Buổi 3 – Nội dung & tài sản',
+  5: 'Buổi 4 – Rà soát tăng trưởng & dẫn dắt tư tưởng'
 };
 
 var STAGE_CHECKLIST_LABELS_V32 = {
@@ -255,6 +229,8 @@ var STAGE_CHECKLIST_LABELS_V32 = {
     'Có bước tiến rõ về tài sản trí tuệ (IP) & kiểm chứng dẫn dắt tư tưởng (Q35–Q37)'
   ]
 };
+
+var STAGE_CHECKLIST_LABELS = STAGE_CHECKLIST_LABELS_V32;
 
 function getActiveSpreadsheet_() {
   return SpreadsheetApp.getActiveSpreadsheet();
@@ -699,7 +675,7 @@ function normalizeClient_(raw) {
     token: String(raw.token || '').trim(),
     name: String(raw.name || '').trim(),
     field: String(raw.field || '').trim(),
-    template: String(raw.template || 'chuan').trim(),
+    template: String(raw.template || 'v32').trim(),
     include: parsePipeList_(raw.include),
     exclude: parsePipeList_(raw.exclude),
     branch: String(raw.branch || '').trim().toUpperCase(),
@@ -730,7 +706,7 @@ function resolveClientQuestions_(client, bundle, options) {
   var includeLive = !!opts.includeLive;
   var stageFilter = opts.stageFilter ? parseInt(opts.stageFilter, 10) : null;
 
-  var tpl = bundle.templates[client.template] || bundle.templates['chuan'] || { codes: [], default_branch: '' };
+  var tpl = bundle.templates[client.template] || bundle.templates['v32'] || { codes: [], default_branch: '' };
   var codeSet = {};
   tpl.codes.forEach(function (c) { codeSet[c] = true; });
   client.include.forEach(function (c) { codeSet[c] = true; });

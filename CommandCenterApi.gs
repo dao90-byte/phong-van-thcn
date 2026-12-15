@@ -12,7 +12,8 @@ var CC_CONFIG_KEYS = [
   'prompt_preread_s1', 'prompt_eval_s1',
   'prompt_preread_s2', 'prompt_eval_s2',
   'prompt_preread_s3', 'prompt_eval_s3',
-  'prompt_preread_s4', 'prompt_eval_s4'
+  'prompt_preread_s4', 'prompt_eval_s4',
+  'prompt_preread_s5', 'prompt_eval_s5'
 ];
 
 function serializeClientForUi_(c, baseUrl) {
@@ -358,7 +359,7 @@ function ccCreateClient(input) {
 
   var bundle = getStaticBundle_();
   var defaultTpl = String(bundle.config.default_template || '').trim();
-  if (!defaultTpl || !bundle.templates[defaultTpl]) defaultTpl = 'chuan';
+  if (!defaultTpl || !bundle.templates[defaultTpl]) defaultTpl = 'v32';
   var templateId = String((input && input.template) || defaultTpl).trim();
   var tpl = bundle.templates[templateId];
   if (!tpl) throw new Error('Template không tồn tại: ' + templateId);

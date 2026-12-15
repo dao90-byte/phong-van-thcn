@@ -2637,9 +2637,13 @@
       return safe.split(/\r?\n/).map(function (l) { return '> ' + l; }).join('\n');
     }
 
+    function isV32Client(client) {
+      return Boolean(client && String(client.template || 'v32').trim().indexOf('v32') === 0);
+    }
+
     function resolveQuestions(client, stageFilter, includeLive) {
       var tpls = (S.snap && S.snap.templates) || {};
-      var tpl = tpls[client.template] || tpls['chuan'] || { codes: [], default_branch: '' };
+      var tpl = tpls[client.template] || tpls['v32'] || { codes: [], default_branch: '' };
       var codeSet = {};
       (tpl.codes || []).forEach(function (c) { codeSet[c] = true; });
       (client.include || []).forEach(function (c) { codeSet[c] = true; });
@@ -2678,7 +2682,7 @@
     }
 
     function checklistLabelsFor(client, stageNum) {
-      if (client && client.template === 'v32') {
+      if (isV32Client(client)) {
         var v32Map = (S.snap && S.snap.checklistLabelsV32) || STAGE_CHECKLIST_LABELS_V32_FALLBACK;
         return v32Map[stageNum] || v32Map[2] || [];
       }
@@ -2870,7 +2874,7 @@
       var today = new Date().toISOString().slice(0, 10);
       var submittedLabel = (ctx.currentReview && ctx.currentReview.submitted_at) ? ctx.currentReview.submitted_at : 'Chưa bấm nộp (đang nháp)';
       var interpClient = anonymize ? { name: client.client_id, field: client.field } : client;
-      var isV32 = client.template === 'v32';
+      var isV32 = isV32Client(client);
 
       var lines = [
         '# HỒ SƠ PHỎNG VẤN – ' + displayName,
@@ -2900,13 +2904,8 @@
           lines.push('*(Chưa lưu tóm tắt chốt của phần trước.)*');
           lines.push('');
         }
-        var anchorCodes;
-        if (isV32) {
-          var q03Code = resolveV32AnchorCode(ctx.allClientResponses, ctx.resolved.effectiveBranch, 'Q03A', 'Q03B');
-          anchorCodes = ctx.stageNum >= 3 ? [q03Code, 'Q15'] : [q03Code];
-        } else {
-          anchorCodes = ['1.1.3', '1.1.5'];
-        }
+        var q03Code = resolveV32AnchorCode(ctx.allClientResponses, ctx.resolved.effectiveBranch, 'Q03A', 'Q03B');
+        var anchorCodes = ctx.stageNum >= 3 ? [q03Code, 'Q15'] : [q03Code];
         lines.push('## Dữ kiện neo từ các phần trước (để đối chiếu tính khả thi)');
         anchorCodes.forEach(function (ac) {
           var ans = ctx.allClientResponses[ac];
@@ -3178,37 +3177,26 @@
       document.getElementById('printClientTitle').textContent = 'HỒ SƠ CHIẾN LƯỢC THƯƠNG HIỆU CÁ NHÂN – ' + (client.name || client.client_id);
       document.getElementById('printClientSub').textContent = (client.field || 'Chưa rõ lĩnh vực') + ' · Mã ' + client.client_id + ' · Xuất ngày ' + new Date().toISOString().slice(0, 10);
 
-      var isV32 = client.template === 'v32';
-      var anchorItems = [];
-      if (isV32) {
-        var q03Code = resolveV32AnchorCode(byCode, client.branch, 'Q03A', 'Q03B');
-        var q11Val = byCode['Q11'] ? byCode['Q11'].answer.trim() : '';
-        var q13Val = byCode['Q13'] ? byCode['Q13'].answer.trim() : '';
-        var boundVal = '';
-        var boundCode = 'Q11 / Q13';
-        if (q11Val && q13Val) {
-          boundVal = 'Nguyên tắc: ' + q11Val + '\nRanh giới: ' + q13Val;
-        } else if (q11Val) {
-          boundVal = q11Val;
-          boundCode = 'Q11';
-        } else if (q13Val) {
-          boundVal = q13Val;
-          boundCode = 'Q13';
-        }
-        anchorItems = [
-          { code: 'Q15', label: 'Mục tiêu & KPI 6–12 tháng', val: byCode['Q15'] ? byCode['Q15'].answer.trim() : '' },
-          { code: q03Code, label: 'Quỹ thời gian & Mức sẵn sàng', val: byCode[q03Code] ? byCode[q03Code].answer.trim() : '' },
-          { code: boundCode, label: 'Nguyên tắc & Ranh giới riêng tư', val: boundVal },
-          { code: 'Q22', label: 'Tuyên bố Định vị', val: byCode['Q22'] ? byCode['Q22'].answer.trim() : '' }
-        ];
-      } else {
-        anchorItems = [
-          { code: '1.1.3', label: 'KPI ưu tiên số 1', val: byCode['1.1.3'] ? byCode['1.1.3'].answer.trim() : '' },
-          { code: '1.1.5', label: 'Quỹ thời gian & Đội ngũ', val: byCode['1.1.5'] ? byCode['1.1.5'].answer.trim() : '' },
-          { code: '1.1.4', label: 'Ranh giới & Vùng cấm', val: byCode['1.1.4'] ? byCode['1.1.4'].answer.trim() : '' },
-          { code: '2.2.3', label: 'Tuyên bố Định vị', val: byCode['2.2.3'] ? byCode['2.2.3'].answer.trim() : '' }
-        ];
+      var q03Code = resolveV32AnchorCode(byCode, client.branch, 'Q03A', 'Q03B');
+      var q11Val = byCode['Q11'] ? byCode['Q11'].answer.trim() : '';
+      var q13Val = byCode['Q13'] ? byCode['Q13'].answer.trim() : '';
+      var boundVal = '';
+      var boundCode = 'Q11 / Q13';
+      if (q11Val && q13Val) {
+        boundVal = 'Nguyên tắc: ' + q11Val + '\nRanh giới: ' + q13Val;
+      } else if (q11Val) {
+        boundVal = q11Val;
+        boundCode = 'Q11';
+      } else if (q13Val) {
+        boundVal = q13Val;
+        boundCode = 'Q13';
       }
+      var anchorItems = [
+        { code: 'Q15', label: 'Mục tiêu & KPI 6–12 tháng', val: byCode['Q15'] ? byCode['Q15'].answer.trim() : '' },
+        { code: q03Code, label: 'Quỹ thời gian & Mức sẵn sàng', val: byCode[q03Code] ? byCode[q03Code].answer.trim() : '' },
+        { code: boundCode, label: 'Nguyên tắc & Ranh giới riêng tư', val: boundVal },
+        { code: 'Q22', label: 'Tuyên bố Định vị', val: byCode['Q22'] ? byCode['Q22'].answer.trim() : '' }
+      ];
 
       document.getElementById('strategyAnchors').innerHTML = anchorItems.map(function (a) {
         return '<div class="anchor-card">' +
@@ -3301,10 +3289,10 @@
       document.getElementById('totalClientCount').textContent = S.summaries.length;
       var tpls = snap.templates || {};
       var TPL_SHORT = {
-        v32: 'V3.2 — Bộ chẩn đoán chuẩn (mặc định)',
-        'chuyen-gia-co-KD': 'MECE — Chuyên gia đã có kinh doanh',
-        chuan: 'MECE — Bộ chuẩn đầy đủ',
-        'tinh-gon': 'MECE — Bộ tinh gọn'
+        v32: 'V3.2 — Universal Core (mặc định)',
+        'v32-solo': 'V3.2 + Module A — Solopreneur (+A1–A8)',
+        'v32-sme': 'V3.2 + Module B — Founder SME (+B1–B10)',
+        'v32-platform': 'V3.2 + Module C — Platform Founder (+C1–C12)'
       };
       document.getElementById('newTemplate').innerHTML = Object.keys(tpls).map(function (id) {
         var t = tpls[id];
@@ -4264,7 +4252,7 @@
       if (v.enabled && !view) loadAiView(cid);
       var tKey = copTimerKey(ctx);
       var timer = st.timers[tKey] || { acc: 0, start: 0 };
-      var isV32 = client.template === 'v32';
+      var isV32 = isV32Client(client);
       var targetMin = isV32 ? (COP_TARGET_MIN[ctx.stageNum] || 0) : 90;
 
       var qs = ctx.resolved.questions;
@@ -4502,7 +4490,7 @@
           st.timers[tKey] = t;
           copSave(cid);
           timerBtn.textContent = t.start ? 'Tạm dừng' : (copElapsed(t) ? 'Chạy tiếp' : 'Bắt đầu buổi');
-          var targetMin = client.template === 'v32' ? (COP_TARGET_MIN[ctx.stageNum] || 0) : 90;
+          var targetMin = isV32Client(client) ? (COP_TARGET_MIN[ctx.stageNum] || 0) : 90;
           copTick(cid, tKey, targetMin);
         });
       }
@@ -5584,7 +5572,7 @@
               var ctx = computeClientStageContext(c, S.selectedStage, S.selectedRound);
               var slot = document.getElementById('liveAiBriefSlot');
               if (slot) {
-                slot.innerHTML = buildAiBriefHtml(view, ctx, copState(cid), c.template === 'v32');
+                slot.innerHTML = buildAiBriefHtml(view, ctx, copState(cid), isV32Client(c));
                 Array.prototype.forEach.call(slot.querySelectorAll('[data-cop-ask]'), function (cb) {
                   cb.addEventListener('change', function () {
                     var k = cb.getAttribute('data-cop-ask');

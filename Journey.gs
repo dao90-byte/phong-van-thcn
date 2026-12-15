@@ -148,7 +148,7 @@ function setJourney_(clientId, patch) {
 }
 
 function isV32Client_(client) {
-  return client && client.template === 'v32';
+  return Boolean(client && String(client.template || 'v32').trim().indexOf('v32') === 0);
 }
 
 function isModuleDActive_(clientId) {

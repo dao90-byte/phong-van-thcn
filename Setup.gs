@@ -37,15 +37,17 @@ function setupWorkbook() {
     summary.push(tabName + (created ? ' (tạo mới)' : ' (đã kiểm tra)'));
   });
 
-  // Nạp dữ liệu mẫu còn thiếu (không ghi đè câu hỏi/prompt đã tùy biến)
-  var qAdded = seedMissingRows_(TABS.QUESTIONS, getSeedQuestions_(), 'code');
-  var tAdded = seedMissingRows_(TABS.TEMPLATES, getSeedTemplates_(), 'template_id');
-  var cAdded = seedMissingRows_(TABS.CONFIG, getSeedConfig_(), 'key');
-  // v5: bộ câu V3.2 (gồm Module D), template v32, cấu hình AI, pipeline AI, chính sách Gate
+  // Nạp dữ liệu chuẩn Interview & Diagnostic System V3.2 (Universal Core + Modules A/B/C/D)
+  // Không nạp bộ 39 câu MECE cũ; giữ nguyên các dòng đã tùy biến trong Sheet.
+  var qAdded = 0;
   qAdded += seedMissingRows_(TABS.QUESTIONS, getSeedQuestionsV32_(), 'code');
+  qAdded += seedMissingRows_(TABS.QUESTIONS, getSeedQuestionsModuleA_(), 'code');
+  qAdded += seedMissingRows_(TABS.QUESTIONS, getSeedQuestionsModuleB_(), 'code');
+  qAdded += seedMissingRows_(TABS.QUESTIONS, getSeedQuestionsModuleC_(), 'code');
   qAdded += seedMissingRows_(TABS.QUESTIONS, getSeedQuestionsModuleD_(), 'code');
-  tAdded += seedMissingRows_(TABS.TEMPLATES, getSeedTemplatesV5_(), 'template_id');
+  var tAdded = seedMissingRows_(TABS.TEMPLATES, getSeedTemplatesV5_(), 'template_id');
   var v32Upgraded = upgradeV32TemplateRow_();
+  var cAdded = seedMissingRows_(TABS.CONFIG, getSeedConfig_(), 'key');
   cAdded += seedMissingRows_(TABS.CONFIG, getSeedConfigV5_(), 'key');
   var pAdded = seedMissingRowsBy_(TABS.PIPELINES, getSeedPipelinesV5_(), function (r) {
     return String(r.pipeline_id || '').trim() + '/' + String(r.step_key || '').trim();

@@ -314,6 +314,165 @@ function getSeedQuestionsV32Growth_() {
 }
 
 /**
+ * Specialized Module A – Solopreneur (V3.2 §20): 8 câu A1–A8 gắn vào Buổi 2 (Stage 3).
+ * Dùng cho chuyên gia, freelancer, consultant, coach, người làm nghề độc lập.
+ */
+function getSeedQuestionsModuleA_() {
+  var S3 = V32_PORTAL_STAGE.SESSION2;
+  function maQ(code, order, output, qText, hint, goal) {
+    return v32Q_(code, S3, 'MA', order, 'hybrid', '', output, qText, qText, hint || '', goal || '', [], 15, false);
+  }
+  return [
+    maQ('A1', 201, 'Mô hình doanh thu Solopreneur',
+      'Hiện tại, thu nhập của anh/chị đến từ những nguồn nào và nguồn nào chiếm tỷ trọng lớn nhất?',
+      'Ghi nhanh các nguồn thu và tỷ trọng ước tính (ví dụ: tư vấn 1-1 chiếm 70%, đào tạo 30%).',
+      'Xác định cấu trúc thu nhập thực tế của Solopreneur.'),
+    maQ('A2', 202, 'Bản đồ phụ thuộc Founder',
+      'Nếu không trực tiếp làm việc trong một tháng, nguồn thu nào vẫn tiếp tục hoạt động?',
+      'Nếu mọi nguồn thu đều dừng lại, ghi rõ thực trạng để thiết kế lộ trình giảm phụ thuộc.',
+      'Đo mức độ phụ thuộc vào thời gian trực tiếp của Founder.'),
+    maQ('A3', 203, 'Năng lực thương mại hóa cao nhất',
+      'Công việc nào khách hàng sẵn sàng trả tiền cao nhất vì họ tin vào năng lực riêng của anh/chị?',
+      'Nêu rõ loại đầu việc, mức phí trung bình và lý do khách chấp nhận mức phí đó.',
+      'Tìm điểm định giá cao nhất gắn với năng lực cốt lõi.'),
+    maQ('A4', 204, 'Chuẩn hóa quy trình bàn giao',
+      'Phần nào trong quy trình cung cấp dịch vụ đang lặp lại nhiều nhất?',
+      'Ví dụ: khâu chẩn đoán ban đầu, tài liệu hướng dẫn, biểu mẫu hoặc câu hỏi thường gặp.',
+      'Xác định phần có thể chuẩn hóa thành SOP/checklist.'),
+    maQ('A5', 205, 'Đóng gói sản phẩm số & tài sản',
+      'Có phần nào có thể chuyển thành tài liệu, khóa học, công cụ hoặc sản phẩm số không?',
+      'Nêu ý tưởng cụ thể giúp tách thời gian khỏi doanh thu.',
+      'Khả năng đóng gói chuyên môn thành tài sản lặp lại.'),
+    maQ('A6', 206, 'Cơ chế định giá chuyên môn',
+      'Mức giá hiện tại được xác định dựa trên chi phí, giá trị, thị trường hay thói quen?',
+      'Chia sẻ cách anh/chị đang báo giá và lần gần nhất điều chỉnh giá.',
+      'Chẩn đoán nền tảng định giá và dư địa tối ưu biên lợi nhuận.'),
+    maQ('A7', 207, 'Phân bổ quỹ thời gian',
+      'Tỷ lệ thời gian dành cho chuyên môn, bán hàng, quản trị và nội dung hiện nay là bao nhiêu?',
+      'Ước lượng % tổng thời gian làm việc mỗi tuần cho 4 nhóm việc trên.',
+      'Nhận diện mất cân đối nguồn lực và rủi ro quá tải.'),
+    maQ('A8', 208, 'Đòn bẩy tăng trưởng 50%',
+      'Nếu tăng doanh thu 50% mà không tăng tương ứng số giờ làm việc, anh/chị sẽ thay đổi điều gì?',
+      'Ví dụ: tăng giá, chọn tệp khách cao hơn, đóng gói dịch vụ hoặc thuê hỗ trợ.',
+      'Kiểm tra tư duy đòn bẩy và khả năng mở rộng của Solopreneur.')
+  ];
+}
+
+/**
+ * Specialized Module B – Founder SME (V3.2 §21): 10 câu B1–B10 gắn vào Buổi 2 (Stage 3).
+ * Dùng cho nhà sáng lập hoặc chủ doanh nghiệp vừa và nhỏ.
+ */
+function getSeedQuestionsModuleB_() {
+  var S3 = V32_PORTAL_STAGE.SESSION2;
+  function mbQ(code, order, output, qText, hint, goal) {
+    return v32Q_(code, S3, 'MB', order, 'hybrid', '', output, qText, qText, hint || '', goal || '', [], 15, false);
+  }
+  return [
+    mbQ('B1', 211, 'Bài toán & khách hàng SME',
+      'Doanh nghiệp đang giải quyết vấn đề gì và nhóm khách hàng chủ lực hiện tại là ai?',
+      'Mô tả ngắn gọn ngành, quy mô khách hàng và bài toán chính doanh nghiệp đang xử lý.',
+      'Gắn định vị Founder với thị trường cốt lõi của doanh nghiệp.'),
+    mbQ('B2', 212, 'Cơ cấu doanh thu SME',
+      'Doanh thu hiện đến từ những nhóm sản phẩm, dịch vụ hoặc phân khúc nào?',
+      'Ước tính tỷ trọng từng nhóm sản phẩm/dịch vụ chủ lực.',
+      'Xác định động lực doanh thu chính của SME.'),
+    mbQ('B3', 213, 'Bản đồ nguồn khách hàng',
+      'Ba nguồn khách hàng lớn nhất hiện nay là gì?',
+      'Ví dụ: giới thiệu, mối quan hệ Founder, quảng cáo, đối tác hay tìm kiếm tự nhiên.',
+      'Bản đồ nguồn khách và mức độ phụ thuộc vào từng kênh.'),
+    mbQ('B4', 214, 'Động lực lựa chọn của khách',
+      'Khách hàng chọn doanh nghiệp vì thương hiệu, sản phẩm, giá, quan hệ hay uy tín của Founder?',
+      'Nếu có nhiều yếu tố, xếp thứ tự từ mạnh nhất đến yếu nhất.',
+      'Phân tách vai trò uy tín Founder với thương hiệu công ty.'),
+    mbQ('B5', 215, 'Bản đồ phụ thuộc Founder',
+      'Nếu Founder không xuất hiện trong hoạt động bán hàng, doanh nghiệp có tiếp tục chốt được khách không?',
+      'Ghi rõ tỷ lệ đơn hàng đội ngũ tự chốt được so với đơn cần Founder trực tiếp tham gia.',
+      'Đo mức độ phụ thuộc bán hàng vào Founder.'),
+    mbQ('B6', 216, 'Brand Relationship Map – Founder',
+      'Đâu là phần chuyên môn hoặc quan điểm mà Founder cần đại diện trước công chúng?',
+      'Xác định lãnh địa phát ngôn chiến lược của cá nhân Founder.',
+      'Phân vai nội dung cho thương hiệu cá nhân Founder.'),
+    mbQ('B7', 217, 'Brand Relationship Map – Doanh nghiệp',
+      'Đâu là nội dung nên thuộc về thương hiệu doanh nghiệp thay vì thương hiệu cá nhân?',
+      'Ví dụ: thông số kỹ thuật, chính sách hậu mãi, thông báo sản phẩm hoặc tuyển dụng đại trà.',
+      'Tách ranh giới nội dung Founder Brand vs Corporate Brand.'),
+    mbQ('B8', 218, 'Mục tiêu chiến lược THCN SME',
+      'Founder muốn thương hiệu cá nhân hỗ trợ mục tiêu nào: bán hàng, tuyển dụng, đối tác, gọi vốn hay xây dựng uy tín ngành?',
+      'Chọn tối đa 1–2 ưu tiên hàng đầu trong 6–12 tháng tới.',
+      'Gắn KPI thương hiệu cá nhân với mục tiêu tăng trưởng tổ chức.'),
+    mbQ('B9', 219, 'Năng lực đáp ứng vận hành',
+      'Doanh nghiệp có đủ năng lực phục vụ nếu lượng khách hàng tăng đáng kể không?',
+      'Nêu rõ điểm nghẽn có thể xảy ra trước tiên nếu nhu cầu tăng gấp đôi.',
+      'Đánh giá rủi ro quá tải vận hành khi thương hiệu kéo thêm nhu cầu.'),
+    mbQ('B10', 220, 'Rủi ro tách rời hình ảnh',
+      'Có rủi ro nào nếu hình ảnh Founder và hình ảnh doanh nghiệp bị tách rời hoặc mâu thuẫn?',
+      'Ví dụ: rủi ro uy tín cá nhân ảnh hưởng công ty, hoặc khách chỉ tin Founder không tin đội ngũ.',
+      'Quản trị rủi ro gắn kết giữa Founder Brand và Corporate Brand.')
+  ];
+}
+
+/**
+ * Specialized Module C – Platform Founder (V3.2 §22): 12 câu C1–C12 gắn vào Buổi 2 (Stage 3).
+ * Dùng cho nhà sáng lập nền tảng, cộng đồng, marketplace, SaaS hoặc sản phẩm công nghệ nhiều nhóm người dùng.
+ */
+function getSeedQuestionsModuleC_() {
+  var S3 = V32_PORTAL_STAGE.SESSION2;
+  function mcQ(code, order, output, qText, hint, goal) {
+    return v32Q_(code, S3, 'MC', order, 'hybrid', '', output, qText, qText, hint || '', goal || '', [], 15, false);
+  }
+  return [
+    mcQ('C1', 221, 'User Segment Map',
+      'Nền tảng đang phục vụ những nhóm người dùng nào?',
+      'Liệt kê rõ từng phía người dùng (ví dụ: người mua, người bán, nhà cung cấp, cộng tác viên).',
+      'Xác định bản đồ các nhóm người dùng trong hệ sinh thái.'),
+    mcQ('C2', 222, 'Problem–Solution Map',
+      'Với từng nhóm, vấn đề quan trọng nhất mà nền tảng giải quyết là gì?',
+      'Ghi rõ nỗi đau cốt lõi của từng nhóm người dùng chính.',
+      'Gắn giá trị cốt lõi nền tảng với từng phân khúc.'),
+    mcQ('C3', 223, 'Giải pháp thay thế hiện tại',
+      'Người dùng hiện đang giải quyết vấn đề đó bằng cách nào nếu không có nền tảng?',
+      'Ví dụ: làm thủ công, dùng Excel, nhóm Zalo hay thuê dịch vụ ngoài.',
+      'Hiểu điểm chuẩn cạnh tranh thực tế trước khi chuyển đổi.'),
+    mcQ('C4', 224, 'Động lực chuyển đổi nền tảng',
+      'Vì sao họ chuyển từ giải pháp cũ sang nền tảng của anh/chị?',
+      'Nêu lợi ích vượt trội đã được người dùng xác nhận khi chuyển sang.',
+      'Xác định lý do chuyển đổi thực tế (switching trigger).'),
+    mcQ('C5', 225, 'Activation Hypothesis',
+      'Hành động đầu tiên nào cho thấy người dùng đã thực sự nhận được giá trị?',
+      'Xác định "Aha moment" đo lường được trên sản phẩm.',
+      'Chốt chỉ số kích hoạt cốt lõi (Activation).'),
+    mcQ('C6', 226, 'Tỷ lệ kích hoạt thực tế',
+      'Tỷ lệ người đăng ký thực hiện hành động giá trị đầu tiên là bao nhiêu?',
+      'Ghi con số thực tế từ dữ liệu sản phẩm hoặc ghi [chưa đo] nếu chưa có.',
+      'Đo hiệu quả Activation bằng dữ liệu cứng.'),
+    mcQ('C7', 227, 'Retention Hypothesis',
+      'Người dùng có quay lại không? Tần suất và lý do quay lại?',
+      'Nêu số liệu retention (tuần/tháng) và động lực khiến họ tiếp tục dùng.',
+      'Đánh giá Product-Market Fit qua hành vi quay lại.'),
+    mcQ('C8', 228, 'Ecosystem Value vs Payer',
+      'Nhóm người dùng nào có khả năng trả tiền và nhóm nào tạo giá trị cho hệ sinh thái?',
+      'Phân tách rõ bên trả phí và bên tạo thanh khoản/nội dung.',
+      'Thiết kế cấu trúc hệ sinh thái bền vững.'),
+    mcQ('C9', 229, 'Monetization Hypothesis',
+      'Nền tảng kiếm tiền theo cách nào? Đâu là giả thuyết doanh thu quan trọng nhất?',
+      'Ví dụ: subscription, phí giao dịch, freemium, B2B license.',
+      'Làm rõ mô hình doanh thu và giả thuyết cần kiểm chứng.'),
+    mcQ('C10', 230, 'Hiệu ứng mạng lưới',
+      'Có dấu hiệu nào cho thấy giá trị nền tảng tăng lên khi số lượng người tham gia tăng?',
+      'Nêu bằng chứng thực tế về hiệu ứng mạng lưới hoặc giới thiệu tự nhiên.',
+      'Đánh giá lợi thế bảo vệ dài hạn (Network Effect).'),
+    mcQ('C11', 231, 'Rào cản tăng trưởng nền tảng',
+      'Rào cản lớn nhất khiến người dùng chưa tham gia hoặc chưa quay lại là gì?',
+      'Ví dụ: thiếu niềm tin ban đầu, chi phí chuyển đổi, trải nghiệm phức tạp hay thiếu nguồn cung.',
+      'Xác định nút thắt lớn nhất của tăng trưởng nền tảng.'),
+    mcQ('C12', 232, 'Founder Narrative',
+      'Founder cần xuất hiện với vai trò nào: chuyên gia, người kiến tạo hệ sinh thái, người dẫn dắt ngành hay người xây dựng niềm tin?',
+      'Gắn vai trò xuất hiện của Founder với giai đoạn hiện tại của nền tảng.',
+      'Định hình vai trò thương hiệu cá nhân Founder trong tăng trưởng nền tảng.')
+  ];
+}
+
+/**
  * Specialized Module D – Personal Worldview & Vision Discovery (V3.2 §22A, Stage 3 SOP V1.5).
  * 18 câu D1–D18 (hỏi trực tiếp có điều kiện khi có tín hiệu phù hợp; không thuộc template v32 mặc định).
  */
@@ -387,14 +546,40 @@ function getSeedQuestionsModuleD_() {
 }
 
 function getSeedTemplatesV5_() {
-  var codes = getSeedQuestionsV32_().map(function (q) { return q.code; });
-  return [{
-    template_id: 'v32',
-    default_branch: '',
-    codes: codes.join('|'),
-    description: 'COS v5 – Bộ chẩn đoán V3.2 (Pre-work A/B · Buổi 1 · Buổi 2 · Buổi 3 · Buổi 4). Khách tự chọn nhánh A/B ở đầu.',
-    stage_titles: V32_STAGE_TITLES
-  }];
+  var coreCodes = getSeedQuestionsV32_().map(function (q) { return q.code; });
+  var modACodes = getSeedQuestionsModuleA_().map(function (q) { return q.code; });
+  var modBCodes = getSeedQuestionsModuleB_().map(function (q) { return q.code; });
+  var modCCodes = getSeedQuestionsModuleC_().map(function (q) { return q.code; });
+  return [
+    {
+      template_id: 'v32',
+      default_branch: '',
+      codes: coreCodes.join('|'),
+      description: 'V3.2 Universal Core — Bộ chẩn đoán chuẩn 37 câu gốc (Pre-work A/B · Buổi 1 · Buổi 2 · Buổi 3 · Buổi 4). Tự chọn nhánh A/B ở đầu.',
+      stage_titles: V32_STAGE_TITLES
+    },
+    {
+      template_id: 'v32-solo',
+      default_branch: '',
+      codes: coreCodes.concat(modACodes).join('|'),
+      description: 'V3.2 + Module A (Solopreneur) — Dành cho chuyên gia, consultant, coach, người làm nghề độc lập (+8 câu A1–A8).',
+      stage_titles: V32_STAGE_TITLES
+    },
+    {
+      template_id: 'v32-sme',
+      default_branch: 'A',
+      codes: coreCodes.concat(modBCodes).join('|'),
+      description: 'V3.2 + Module B (Founder SME) — Dành cho chủ doanh nghiệp vừa và nhỏ (+10 câu B1–B10, cố định nhánh A).',
+      stage_titles: V32_STAGE_TITLES
+    },
+    {
+      template_id: 'v32-platform',
+      default_branch: 'A',
+      codes: coreCodes.concat(modCCodes).join('|'),
+      description: 'V3.2 + Module C (Platform Founder) — Dành cho nhà sáng lập sản phẩm/nền tảng/SaaS/cộng đồng (+12 câu C1–C12, cố định nhánh A).',
+      stage_titles: V32_STAGE_TITLES
+    }
+  ];
 }
 
 function getSeedConfigV5_() {
