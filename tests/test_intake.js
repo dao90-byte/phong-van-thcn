@@ -62,8 +62,8 @@ assert(getGatePolicy_('G1').mode === 'AUTO', 'GatePolicy G1 mặc định AUTO')
 
 // ==================== 1. Form công khai ====================
 var cfg = lead('config');
-assert(cfg.ok && cfg.data.questions.length === 7 && cfg.data.price_diagnosis === 2900000 && cfg.data.price_architecture === 29800000,
-  'Cấu hình form: 5 câu hỏi + giá hai dịch vụ hiện trước khi gửi');
+assert(cfg.ok && cfg.data.questions.length === 7 && cfg.data.price_diagnosis === 2900000 && cfg.data.price_architecture === 29800000 && cfg.data.price_personal === 500000000,
+  'Cấu hình form: 7 câu hỏi + giá 3 giải pháp đồng hành hiện trước khi gửi');
 
 var bad1 = lead('submit', '', { name: '', phone: '0901234567', answers: { q2: 'x' } });
 var bad2 = lead('submit', '', { name: 'A', answers: { q2: 'x' } });
@@ -306,6 +306,7 @@ assert(!V.validateStep(0, Object.assign({}, validData, { phone: '123' })).ok, 'I
 assert(!V.validateStep(1, Object.assign({}, validData, { implementation_timeline: '' })).ok, 'IntakeValidation: bắt buộc chọn mốc thời gian Q5');
 assert(!V.validateStep(2, Object.assign({}, validData, { unique_strengths: '' })).ok, 'IntakeValidation: bắt buộc Q6');
 assert(!V.validateStep(2, Object.assign({}, validData, { future_vision: '   ' })).ok, 'IntakeValidation: bắt buộc Q7');
+assert(V.validateStep(3, Object.assign({}, validData, { interested_service: 'PERSONAL' })).ok, 'IntakeValidation: chấp nhận gói PERSONAL (Personal Architecture)');
 assert(!V.validateStep(3, Object.assign({}, validData, { interested_service: '' })).ok, 'IntakeValidation: bắt buộc chọn dịch vụ');
 assert(!V.validateStep(4, Object.assign({}, validData, { privacy_consent: false })).ok, 'IntakeValidation: bắt buộc đồng ý bảo mật');
 
@@ -344,18 +345,20 @@ setupWorkbook();
 setAdminPin_('246810');
 setConfig('ai_mode', 'mock');
 
-assert(LEAD_SERVICES.DIAGNOSTIC === 'Expert Diagnostic – Chẩn đoán chuyên sâu 1:1 (90 phút)' &&
-  LEAD_SERVICES.ARCHITECTURE === 'Expert System Architecture – Đồng hành thiết kế hệ thống (6 tuần)' &&
-  LEAD_SERVICES.UNSURE === 'Tư vấn định hướng / Cần được tư vấn lựa chọn',
-  'LEAD_SERVICES khớp bộ chuẩn CJ-S1S2-01 V1.1.3 (DIAGNOSTIC, ARCHITECTURE, UNSURE)');
+assert(LEAD_SERVICES.DIAGNOSTIC === 'Expert Diagnostic – Chẩn đoán chiến lược chuyên gia (90 phút 1:1)' &&
+  LEAD_SERVICES.ARCHITECTURE === 'Expert System Architecture – Thiết kế hệ thống chuyên gia (6 tuần)' &&
+  LEAD_SERVICES.PERSONAL === 'Personal Architecture – Kiến tạo hệ thống phát triển con người toàn diện (Private Advisory)' &&
+  LEAD_SERVICES.UNSURE === 'Tôi muốn được tư vấn để lựa chọn hình thức phù hợp',
+  'LEAD_SERVICES khớp bộ 4 lựa chọn giải pháp đồng hành (DIAGNOSTIC, ARCHITECTURE, PERSONAL, UNSURE)');
 
 var cfgAligned = lead('config');
 var svcMap = {};
 (cfgAligned.data.services || []).forEach(function (s) { svcMap[s.key] = s.label; });
 assert(svcMap.DIAGNOSTIC === LEAD_SERVICES.DIAGNOSTIC &&
   svcMap.ARCHITECTURE === LEAD_SERVICES.ARCHITECTURE &&
+  svcMap.PERSONAL === LEAD_SERVICES.PERSONAL &&
   svcMap.UNSURE === LEAD_SERVICES.UNSURE,
-  'lead:config trả về đủ 3 nhãn dịch vụ chuẩn hóa');
+  'lead:config trả về đủ 4 nhãn dịch vụ chuẩn hóa');
 assert(LEAD_QUESTIONS.some(function (q) { return q.key === 'q6'; }) &&
   LEAD_QUESTIONS.some(function (q) { return q.key === 'q7'; }),
   'LEAD_QUESTIONS chứa đủ q6 và q7');

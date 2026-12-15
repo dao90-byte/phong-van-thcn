@@ -243,9 +243,19 @@
     };
   }
 
-  function renderSelectableServiceCard(opts) {
-    var tierCls = opts.flagship ? ' service-card--navy service-card--flagship' : ' service-card--navy';
+  function renderServiceItem(item) {
     var checkSvg = '<svg class="service-card__check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    if (typeof item === 'string') {
+      return '<li>' + checkSvg + '<span>' + esc(item) + '</span></li>';
+    }
+    return '<li>' + checkSvg + '<span><strong class="service-card__item-lead">' + esc(item.lead) + ':</strong> ' + esc(item.text) + '</span></li>';
+  }
+
+  function renderSelectableServiceCard(opts) {
+    var tierCls = ' service-card--navy' + (opts.flagship ? ' service-card--flagship' : '');
+    var outcomeHtml = opts.outcome
+      ? '<div class="service-card__callout"><strong>' + esc(opts.outcome.label) + ':</strong> ' + esc(opts.outcome.text) + '</div>'
+      : '';
     return '<label class="service-card' + tierCls + '" for="' + esc(opts.id) + '">' +
       '<input type="radio" id="' + esc(opts.id) + '" name="interested_service" value="' + esc(opts.value) + '">' +
       '<div class="service-card__top">' +
@@ -257,37 +267,87 @@
       '<span class="service-card__price">' + esc(opts.priceParts.amount) + '</span>' +
       '<span class="service-card__currency">' + esc(opts.priceParts.currency) + '</span>' +
       '</div>' +
+      '<p class="service-card__format">' + esc(opts.format) + '</p>' +
       '<div class="service-card__divider" aria-hidden="true"></div>' +
       '<p class="service-card__desc">' + esc(opts.desc) + '</p>' +
+      '<p class="service-card__list-label">' + esc(opts.listLabel) + '</p>' +
       '<ul class="service-card__list">' +
-      opts.deliverables.map(function (d) { return '<li>' + checkSvg + '<span>' + esc(d) + '</span></li>'; }).join('') +
+      opts.deliverables.map(renderServiceItem).join('') +
       '</ul>' +
-      '<span class="service-card__cta" data-cta-default="Chọn gói này" data-cta-selected="✓ Đã chọn gói này">Chọn gói này</span>' +
+      outcomeHtml +
+      '<span class="service-card__cta" data-cta-default="Chọn hình thức này" data-cta-selected="✓ Đã chọn hình thức này">Chọn hình thức này</span>' +
+      '</label>';
+  }
+
+  function renderPersonalArchitectureCard(priceParts) {
+    var pillars = [
+      { lead: 'Human Foundation', text: 'Nền tảng thể chất và sức khỏe.' },
+      { lead: 'Personal Image', text: 'Hình tượng, diện mạo và phong cách cá nhân.' },
+      { lead: 'Mind Architecture', text: 'Phương pháp quản trị và giải phóng tâm trí.' },
+      { lead: 'Five Pillars of Life', text: 'Phương pháp 5 trụ cột cuộc đời của Đào Thuận.' },
+      { lead: 'Expert System Architecture', text: 'Toàn bộ chương trình thiết kế hệ thống chuyên gia.' }
+    ];
+    return '<label class="service-card service-card--navy service-card--private" for="svc_personal">' +
+      '<input type="radio" id="svc_personal" name="interested_service" value="PERSONAL">' +
+      '<div class="service-card__private-head">' +
+      '<div class="service-card__private-title-wrap">' +
+      '<div class="service-card__top service-card__top--inline">' +
+      '<span class="service-card__eyebrow">C. PERSONAL ARCHITECTURE</span>' +
+      '<span class="service-card__duration service-card__duration--gold">PRIVATE ADVISORY</span>' +
+      '</div>' +
+      '<h3 class="service-card__title service-card__title--private">Kiến tạo hệ thống phát triển con người toàn diện</h3>' +
+      '<p class="service-card__format service-card__format--private">Private Advisory – Tư vấn riêng theo hồ sơ.</p>' +
+      '</div>' +
+      '<div class="service-card__private-price-wrap">' +
+      '<span class="service-card__price-caption">Mức đầu tư dự kiến</span>' +
+      '<div class="service-card__price-row service-card__price-row--private">' +
+      '<span class="service-card__price">' + esc(priceParts.amount) + '</span>' +
+      '<span class="service-card__currency">' + esc(priceParts.currency) + '</span>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="service-card__divider" aria-hidden="true"></div>' +
+      '<p class="service-card__desc service-card__desc--wide">Dành cho những người mong muốn đầu tư sâu vào sự phát triển toàn diện của bản thân, không chỉ ở hình ảnh và sự nghiệp mà còn ở những nền tảng bên trong tạo nên chất lượng cuộc sống.</p>' +
+      '<p class="service-card__list-label">Các phương diện tư vấn dự kiến:</p>' +
+      '<ul class="service-card__list service-card__list--pillars">' +
+      pillars.map(renderServiceItem).join('') +
+      '</ul>' +
+      '<div class="service-card__callout service-card__callout--private">' +
+      '<strong>Hình thức:</strong> Tư vấn cá nhân hóa, phối hợp chuyên gia theo từng lĩnh vực và thiết kế giải pháp theo nhu cầu thực tế.' +
+      '</div>' +
+      '<p class="service-card__advisory-note">Mức đầu tư dự kiến: ' + esc(priceParts.amount) + ' ' + esc(priceParts.currency) + '. Đây là chương trình tư vấn riêng, tiếp nhận theo hồ sơ. Phạm vi, điều kiện triển khai và mức phí chính thức sẽ được xác nhận sau khi trao đổi. Việc đăng ký quan tâm không phát sinh nghĩa vụ thanh toán.</p>' +
+      '<div class="service-card__private-foot">' +
+      '<span class="service-card__cta" data-cta-default="Đăng ký quan tâm theo hồ sơ" data-cta-selected="✓ Đã chọn chương trình này">Đăng ký quan tâm theo hồ sơ</span>' +
+      '</div>' +
       '</label>';
   }
 
   function renderServiceSelectionSection(cfg) {
     var priceDiag = formatPriceParts((cfg && cfg.price_diagnosis) || 2900000);
     var priceArch = formatPriceParts((cfg && cfg.price_architecture) || 29800000);
+    var pricePers = formatPriceParts((cfg && cfg.price_personal) || 500000000);
     var compassSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>';
     return '<section class="form-section form-module" id="sec-04">' +
       '<div class="section-head">' +
-      '<p class="section-desc" style="margin-top:0">Thuận hiện có hai hình thức làm việc để phù hợp với những giai đoạn và mức độ nhu cầu khác nhau. Anh chị chọn trực tiếp hình thức phù hợp bên dưới.</p>' +
+      '<h2 class="section-heading">Giải pháp đồng hành</h2>' +
+      '<p class="section-desc">Anh/chị có thể lựa chọn hình thức phù hợp với nhu cầu hiện tại hoặc đăng ký trao đổi để được tư vấn thêm.</p>' +
       '</div>' +
-      '<div class="field" data-field="interested_service" role="radiogroup" aria-label="Chọn hình thức quan tâm" aria-describedby="err_interested_service">' +
+      '<div class="field" data-field="interested_service" role="radiogroup" aria-label="Chọn giải pháp đồng hành" aria-describedby="err_interested_service">' +
       '<div class="service-grid">' +
       renderSelectableServiceCard({
         id: 'svc_diagnostic',
         value: 'DIAGNOSTIC',
         flagship: false,
-        eyebrow: 'EXPERT DIAGNOSTIC',
-        title: 'Chẩn đoán chuyên sâu 1:1',
+        eyebrow: 'A. EXPERT DIAGNOSTIC',
+        title: 'Chẩn đoán chiến lược chuyên gia',
         priceParts: priceDiag,
-        duration: '90 PHÚT',
-        desc: 'Một buổi làm việc chuyên sâu nhằm đánh giá hiện trạng và xác định hướng phát triển.',
+        duration: '90 PHÚT · 1:1',
+        format: '90 phút làm việc chuyên sâu 1:1.',
+        desc: 'Dành cho anh/chị muốn hiểu rõ hiện trạng, xác định những điểm nghẽn và tìm ra hướng phát triển phù hợp.',
+        listLabel: 'Đầu ra:',
         deliverables: [
           'Hồ sơ đánh giá hiện trạng.',
-          'Bản đồ những điểm nghẽn cần giải quyết.',
+          'Bản đồ điểm nghẽn và cơ hội.',
           '3 ưu tiên chiến lược cần tập trung.'
         ]
       }) +
@@ -295,34 +355,42 @@
         id: 'svc_architecture',
         value: 'ARCHITECTURE',
         flagship: true,
-        eyebrow: 'EXPERT SYSTEM ARCHITECTURE',
-        title: 'Đồng hành thiết kế hệ thống chuyên gia',
+        eyebrow: 'B. EXPERT SYSTEM ARCHITECTURE',
+        title: 'Thiết kế hệ thống chuyên gia',
         priceParts: priceArch,
         duration: '6 TUẦN',
-        desc: 'Chương trình đồng hành nhằm thiết kế hệ thống thương hiệu và kinh doanh.',
+        format: 'Chương trình đồng hành trong 6 tuần.',
+        desc: 'Dành cho chuyên gia, nhà tư vấn độc lập, coach và người kinh doanh dựa trên tri thức, kinh nghiệm cá nhân muốn xây dựng thương hiệu và hệ thống kinh doanh bài bản.',
+        listLabel: 'Phạm vi đồng hành:',
         deliverables: [
           'Định vị thương hiệu cá nhân.',
-          'Thiết kế lời đề nghị giá trị và mô hình cung cấp dịch vụ.',
-          'Chiến lược nội dung.',
-          'Hệ thống kênh tiếp cận khách hàng.'
-        ]
+          'Thiết kế sản phẩm, dịch vụ và lời đề nghị giá trị.',
+          'Xây dựng chiến lược nội dung.',
+          'Thiết kế hệ thống tiếp cận và chuyển đổi khách hàng.',
+          'Ứng dụng AI và thiết kế quy trình vận hành.'
+        ],
+        outcome: {
+          label: 'Đầu ra',
+          text: 'Full Business System Blueprint – Bản thiết kế tổng thể hệ thống kinh doanh chuyên gia.'
+        }
       }) +
       '</div>' +
-      '<label class="service-card service-card--navy service-card--wide" for="svc_unsure">' +
+      renderPersonalArchitectureCard(pricePers) +
+      '<label class="service-card service-card--consult" for="svc_unsure">' +
       '<input type="radio" id="svc_unsure" name="interested_service" value="UNSURE">' +
       '<div class="service-card__wide-main">' +
       '<span class="service-card__wide-emblem" aria-hidden="true">' + compassSvg + '</span>' +
       '<div class="service-card__wide-copy">' +
-      '<p class="service-card__wide-kicker">TƯ VẤN ĐỊNH HƯỚNG</p>' +
-      '<p class="service-card__wide-title">Tôi cần được tư vấn lựa chọn</p>' +
-      '<p class="service-card__wide-sub">Thuận đọc kỹ thông tin của anh chị và đề xuất hình thức phù hợp nhất.</p>' +
+      '<p class="service-card__wide-kicker">TƯ VẤN LỰA CHỌN</p>' +
+      '<p class="service-card__wide-title">Tôi muốn được tư vấn để lựa chọn hình thức phù hợp.</p>' +
+      '<p class="service-card__wide-sub">Thuận sẽ đọc kỹ thông tin của anh/chị và đề xuất hình thức đồng hành phù hợp nhất.</p>' +
       '</div>' +
       '</div>' +
       '<span class="service-card__cta" data-cta-default="Chọn mục này" data-cta-selected="✓ Đã chọn">Chọn mục này</span>' +
       '</label>' +
       '<p class="field-error" id="err_interested_service" role="alert"></p>' +
       '</div>' +
-      '<p class="service-footer-note">Mức phí đã bao gồm VAT. Anh chị chỉ thực hiện thanh toán sau khi Thuận đã trao đổi và xác nhận mức độ phù hợp của nhu cầu.</p>' +
+      '<p class="service-footer-note">Anh/chị chỉ thực hiện thanh toán sau khi Thuận đã trao đổi và xác nhận mức độ phù hợp của nhu cầu.</p>' +
       '</section>';
   }
 

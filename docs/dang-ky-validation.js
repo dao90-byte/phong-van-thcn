@@ -20,13 +20,14 @@
   ];
 
   var SERVICE_OPTIONS = [
-    { value: 'DIAGNOSTIC', label: 'Expert Diagnostic – Chẩn đoán 1:1.' },
-    { value: 'ARCHITECTURE', label: 'Expert System Architecture – Đồng hành 6 tuần.' },
-    { value: 'UNSURE', label: 'Cả hai / Tôi cần được tư vấn lựa chọn.' }
+    { value: 'DIAGNOSTIC', label: 'A. Expert Diagnostic – Chẩn đoán chiến lược chuyên gia (90 phút 1:1).' },
+    { value: 'ARCHITECTURE', label: 'B. Expert System Architecture – Thiết kế hệ thống chuyên gia (6 tuần).' },
+    { value: 'PERSONAL', label: 'C. Personal Architecture – Kiến tạo hệ thống phát triển con người toàn diện (Private Advisory).' },
+    { value: 'UNSURE', label: 'Tôi muốn được tư vấn để lựa chọn hình thức phù hợp.' }
   ];
 
   var ALLOWED_PRONOUNS = ['anh', 'chị', 'khác'];
-  var ALLOWED_SERVICES = ['DIAGNOSTIC', 'ARCHITECTURE', 'UNSURE'];
+  var ALLOWED_SERVICES = ['DIAGNOSTIC', 'ARCHITECTURE', 'PERSONAL', 'UNSURE'];
 
   function trimStr(val) {
     return String(val === null || val === undefined ? '' : val).trim();
