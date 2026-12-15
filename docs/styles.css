@@ -240,6 +240,7 @@ body {
   color: var(--on-navy-body);
   margin: 0 0 28px;
   max-width: 62ch;
+  white-space: pre-line;
 }
 
 .hero-meta-strip {
@@ -582,10 +583,14 @@ body {
 }
 
 .voice-status {
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--gold);
-  font-weight: 500;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-warm);
+  border: 1px solid var(--gold-border);
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-body);
 }
 
 /* ==================== EVIDENCE PINNING BOX ==================== */
@@ -929,21 +934,27 @@ body {
   color: var(--ink-body);
 }
 
-.next-steps {
+.done-closing {
   text-align: left;
-  max-width: 500px;
+  max-width: 520px;
   margin: 0 auto 24px;
-  padding: 20px 24px 20px 42px;
+  padding: 24px 28px;
   border-radius: var(--radius-lg);
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: var(--surface-warm);
+  border: 1px solid var(--gold-border);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 14.5px;
+  font-size: 15px;
+  line-height: 1.72;
   color: var(--ink-body);
 }
-.next-steps b { color: var(--ink); }
+.done-closing p { margin: 0; }
+.done-sign {
+  color: var(--ink);
+  font-weight: 600;
+  margin-top: 4px !important;
+}
 
 .done-actions,
 .error-actions {

@@ -39,3 +39,6 @@ Mọi trang web, biểu mẫu, cổng phỏng vấn, trang cảm ơn, trang tr�
   - Trích dẫn / Thư / Báo cáo dài: `Lora` (500, 600).
 - **Nhận diện thương hiệu**: Luôn dùng logo chính thức `logo-dao-thuan.svg` ở góc trái đầu trang và `favicon-dt.svg`; không đặt lặp logo ở cuối trang.
 - **Thẩm mỹ & Tương tác**: Khối thẻ bo góc lớn (`--radius-xl: 24px`, `--radius-lg: 18px`), đổ bóng đa tầng mềm (`--shadow-module`, `--shadow-navy`), chuyển động gọn mượt (`220ms cubic-bezier(0.22, 1, 0.36, 1)`), tôn trọng `prefers-reduced-motion`, không chèn icon/emoji trang trí lòe loẹt hoặc badge rác.
+- **Quy ước ngôn từ cố định trên giao diện khách**:
+  - Toàn bộ hệ thống **chỉ sử dụng đúng nhãn `Gợi ý`** cho mọi khung gợi ý câu hỏi (không ghi dài thành "Gợi ý để trả lời sát thực tế").
+  - Lời chào mặc định trên màn chào mừng của mọi khách hàng: *"Chào mừng anh chị! Thuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân. Anh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn."* (hệ thống tự cá nhân hoá xưng hô nếu khách có `salutation`).

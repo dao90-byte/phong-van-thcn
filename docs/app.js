@@ -13,6 +13,51 @@
   var Logic = window.THCNLogic;
   var CFG = window.APP_CONFIG || {};
 
+  var DEFAULT_WELCOME_INTRO =
+    'Chào mừng anh/chị!\n\n' +
+    'Thuận rất vui được đồng hành cùng anh/chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\n' +
+    'Anh/chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
+
+  // Bộ câu Pre-work V3.2 dự phòng giúp chuyển nhánh 0ms tức thì ngay cả trước khi server trả về branch_preview
+  var V32_PREWORK_PREVIEW = {
+    A: [
+      { code: 'Q01A', stage: 1, group: 'PW', order: 1, mode: 'self', branch: 'A', output: 'Hồ sơ dữ liệu nền',
+        question_self: 'Anh/chị cung cấp các link kênh cá nhân, website, bài viết hoặc phỏng vấn công khai tiêu biểu nhất. Có dấu ấn uy tín nào (giải thưởng, chứng nhận, dự án lớn) chưa xuất hiện công khai mà anh/chị muốn bổ sung không?',
+        self_hint: 'Ngoài ra, có khách hàng cũ nào sẵn sàng xác nhận chất lượng làm việc của anh/chị khi cần không?',
+        probes: [], min_words: 0, check_vague: false, locked: false },
+      { code: 'Q02A', stage: 1, group: 'PW', order: 2, mode: 'self', branch: 'A', output: 'Kho bằng chứng thô',
+        question_self: 'Đâu là 2–3 kết quả công việc hoặc dự án cụ thể mà anh/chị tâm đắc nhất từng tạo ra cho doanh nghiệp hoặc khách hàng?',
+        self_hint: 'Anh/chị ghi nhanh con số trước và sau khi có sự tham gia của mình (có thể ước lượng và bổ sung báo cáo chi tiết sau).',
+        probes: [], min_words: 25, check_vague: true, locked: false },
+      { code: 'Q03A', stage: 1, group: 'PW', order: 3, mode: 'self', branch: 'A', output: 'Mức độ sẵn sàng',
+        question_self: 'Mỗi tuần, anh/chị có thể dành trực tiếp khoảng bao nhiêu thời gian cho việc chia sẻ thông tin hoặc ghi hình cùng đội ngũ?',
+        self_hint: 'Anh/chị muốn tự thực hiện nội dung hay cần đội ngũ hỗ trợ trọn gói (viết/quay dựng/đăng bài)? Ngân sách dự kiến hằng tháng khoảng bao nhiêu?',
+        probes: [], min_words: 10, check_vague: false, locked: false },
+      { code: 'Q04A', stage: 1, group: 'PW', order: 4, mode: 'self', branch: 'A', output: 'Gu nội dung',
+        question_self: 'Anh/chị thường thích đọc hoặc theo dõi 2–3 nhân vật nào trên mạng xã hội mỗi tuần (trong hoặc ngoài ngành)?',
+        self_hint: 'Điểm gì ở cách họ chia sẻ khiến anh/chị thấy cuốn hút, và có phong cách nào ở họ mà anh/chị không muốn áp dụng cho mình?',
+        probes: [], min_words: 0, check_vague: false, locked: false }
+    ],
+    B: [
+      { code: 'Q01B', stage: 1, group: 'PW', order: 1, mode: 'self', branch: 'B', output: 'Hồ sơ dữ liệu nền',
+        question_self: 'Anh/chị gửi giúp link trang cá nhân chính (Facebook/LinkedIn) và chia sẻ nhanh 1–2 cột mốc công việc hoặc kỹ năng khiến anh/chị tự hào nhất đến hiện tại nhé?',
+        self_hint: 'Không cần thành tích quá lớn — chỉ cần là công việc hoặc dự án nội bộ mà đồng nghiệp/cấp trên luôn tin tưởng giao cho anh/chị.',
+        probes: [], min_words: 0, check_vague: false, locked: false },
+      { code: 'Q02B', stage: 1, group: 'PW', order: 2, mode: 'self', branch: 'B', output: 'Kho bằng chứng thô',
+        question_self: 'Đâu là 2–3 bài toán thực tế khó nhằn nhất mà anh/chị từng tự tay giải quyết thành công cho công ty hoặc hỗ trợ người khác vượt qua?',
+        self_hint: 'Lúc đó vấn đề ban đầu là gì và kết quả sau khi anh/chị xử lý thay đổi ra sao?',
+        probes: [], min_words: 25, check_vague: true, locked: false },
+      { code: 'Q03B', stage: 1, group: 'PW', order: 3, mode: 'self', branch: 'B', output: 'Mức độ sẵn sàng',
+        question_self: 'Với lịch làm việc hiện tại, mỗi tuần anh/chị có thể dành bao nhiêu giờ cho việc xây dựng nội dung và chuẩn bị sản phẩm chuyên môn đầu tiên?',
+        self_hint: 'Anh/chị dự định tự viết/quay là chính hay có ngân sách thuê hỗ trợ từng phần? Ngân sách dự kiến hằng tháng (nếu có) khoảng bao nhiêu?',
+        probes: [], min_words: 10, check_vague: false, locked: false },
+      { code: 'Q04B', stage: 1, group: 'PW', order: 4, mode: 'self', branch: 'B', output: 'Gu nội dung',
+        question_self: 'Anh/chị thường thích đọc hoặc theo dõi 2–3 người làm nội dung nào mỗi tuần (trong hoặc ngoài ngành)?',
+        self_hint: 'Điểm gì ở cách họ chia sẻ khiến anh/chị thấy cuốn hút, và có phong cách nào ở họ mà anh/chị không muốn áp dụng cho mình?',
+        probes: [], min_words: 0, check_vague: false, locked: false }
+    ]
+  };
+
   var state = {
     token: '',
     session: null,
@@ -27,6 +72,7 @@
     syncChain: Promise.resolve(),
     inFlightCount: 0,
     speechSupported: false,
+    wantVoiceActive: false,
     activeVoiceTarget: null, // { input, btn, label }
     recognition: null,
     usedVoiceOnCurrent: false,
@@ -354,7 +400,7 @@
       if (el.welcomePrevSummary) el.welcomePrevSummary.open = true;
     } else {
       el.welcomeGreeting.textContent = 'Xin chào ' + addr;
-      el.welcomeIntro.textContent = txt(client.intro || 'Cảm ơn anh/chị đã dành thời gian chuẩn bị dữ kiện trước buổi làm việc trực tiếp.');
+      el.welcomeIntro.textContent = txt(client.intro || DEFAULT_WELCOME_INTRO);
     }
     el.welcomeCount.textContent = count + ' câu';
     el.welcomeDuration.textContent = minMins + '–' + maxMins + ' phút';
@@ -808,6 +854,52 @@
   }
 
   function chooseBranch(branch) {
+    var prevCount = state.session.questions.length;
+    var preloaded = (state.session.branch_preview && state.session.branch_preview[branch]) ||
+      (state.activeStage === 1 && prevCount === 0 ? V32_PREWORK_PREVIEW[branch] : null);
+
+    if (preloaded && preloaded.length > 0) {
+      // Phản hồi 0ms tức thì: hiển thị ngay bộ câu hỏi của nhánh đã chọn, đồng bộ setBranch chạy nền tuần tự trước mọi saveAnswer
+      state.session.client.branch = branch;
+      state.session.needs_branch_choice = false;
+      state.session.questions = preloaded.slice();
+      state.returnToReviewMode = false;
+      state.openedUnansweredFromReview = false;
+      updateHeaderProgress();
+      openQuestionByIndex(Math.min(prevCount, state.session.questions.length - 1));
+
+      state.inFlightCount++;
+      setSyncStatus('saving', 'Đang lưu nhánh ' + branch + '...');
+      state.syncChain = state.syncChain.then(function () {
+        return callApi('setBranch', { branch: branch, round: state.session.round })
+          .then(function (updatedSession) {
+            if (updatedSession && Array.isArray(updatedSession.questions) && updatedSession.questions.length) {
+              var curCode = (getCurrentQuestion() || {}).code;
+              state.session = updatedSession;
+              Object.keys(updatedSession.responses || {}).forEach(function (code) {
+                if (!state.responses[code]) state.responses[code] = updatedSession.responses[code];
+              });
+              if (curCode) {
+                var newIdx = state.session.questions.findIndex(function (q) { return q.code === curCode; });
+                if (newIdx !== -1) state.currentIndex = newIdx;
+              }
+              updateHeaderProgress();
+            }
+          })
+          .catch(function () {
+            // Sẽ thử lại khi gửi tiếp hoặc tải lại
+          })
+          .finally(function () {
+            state.inFlightCount = Math.max(0, state.inFlightCount - 1);
+            if (state.inFlightCount === 0 && state.pendingQueue.length === 0) {
+              setSyncStatus('saved', 'Đã lưu nhánh ' + branch + ' ✓');
+            }
+          });
+      });
+      return;
+    }
+
+    // Fallback khi chưa có danh sách dự phòng (VD: Buổi 2 chưa có branch_preview từ server)
     el.branchABtn.disabled = true;
     el.branchBBtn.disabled = true;
     setSyncStatus('saving', 'Đang mở nhánh ' + branch + '...');
@@ -818,7 +910,6 @@
         el.branchBBtn.disabled = false;
         setSyncStatus('saved', 'Đã lưu nhánh ' + branch + ' ✓');
 
-        var prevCount = state.session.questions.length;
         state.session = updatedSession;
         state.returnToReviewMode = false;
         state.openedUnansweredFromReview = false;
@@ -881,9 +972,10 @@
       });
     });
 
+    var consultant = CFG.CONSULTANT_NAME || 'Thuận';
     el.submitStageBtn.disabled = isStageLocked;
     el.submitStageBtn.textContent = isStageLocked ? 'Phần này đã được khóa'
-      : (progress.remaining > 0 ? 'Gửi luôn' : 'Gửi cho chuyên gia ✓');
+      : (progress.remaining > 0 ? 'Gửi luôn' : 'Gửi cho ' + consultant + ' →');
     el.submitStageBtn.classList.toggle('btn-primary', !(progress.remaining > 0) || isStageLocked);
     el.submitStageBtn.classList.toggle('btn-secondary', progress.remaining > 0 && !isStageLocked);
     el.finishMissingBtn.classList.toggle('hidden', !(progress.remaining > 0) || isStageLocked);
@@ -897,29 +989,39 @@
   }
 
   function onSubmitStage() {
-    el.submitStageBtn.disabled = true;
-    el.submitStageBtn.textContent = 'Đang gửi...';
+    var stageToSubmit = state.activeStage;
+    var roundToSubmit = state.session.round;
+    var consultantName = CFG.CONSULTANT_NAME || 'Thuận';
 
-    // Đợi toàn bộ lưu chạy nền + hàng đợi offline hoàn tất trước khi nộp bài
-    state.syncChain
-      .then(function () { return flushPendingQueue(); })
-      .then(function () {
-        return callApi('submitStage', { stage: state.activeStage, round: state.session.round });
+    // Phản hồi 0ms tức thì: chuyển ngay sang màn xác nhận, đồng bộ lưu & gửi xác nhận chạy nền
+    el.doneMessage.textContent = 'Cảm ơn ' + getAddressName() + '! Phần chuẩn bị đã được gởi tới ' + consultantName + '.';
+    el.doneTimestamp.textContent = 'Đang đồng bộ xác nhận với hệ thống…';
+    setSyncStatus('saving', 'Đang gửi xác nhận...');
+    showOnly('viewDone');
+    updateHeaderProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    function sendSubmitOnce() {
+      return state.syncChain
+        .then(function () { return flushPendingQueue(); })
+        .then(function () {
+          return callApi('submitStage', { stage: stageToSubmit, round: roundToSubmit });
+        });
+    }
+
+    sendSubmitOnce()
+      .catch(function () {
+        // Thử lại tự động 1 lần nếu có sự cố mạng tạm thời
+        return new Promise(function (resolve) { setTimeout(resolve, 1200); }).then(sendSubmitOnce);
       })
       .then(function (res) {
-        el.submitStageBtn.disabled = false;
-        el.submitStageBtn.textContent = 'Gửi cho chuyên gia ✓';
-        el.doneMessage.textContent = 'Cảm ơn ' + getAddressName() + '! Phần chuẩn bị đã được gửi tới ' +
-          (CFG.CONSULTANT_NAME || 'chuyên gia tư vấn') + '.';
-        el.doneTimestamp.textContent = 'Thời điểm ghi nhận: ' + formatTimeVi(res.submitted_at);
-        showOnly('viewDone');
-        updateHeaderProgress();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setSyncStatus('saved', 'Đã gửi ✓');
+        el.doneTimestamp.textContent = 'Đã ghi nhận lúc ' + formatTimeVi(res.submitted_at);
       })
       .catch(function (err) {
-        el.submitStageBtn.disabled = false;
-        el.submitStageBtn.textContent = 'Gửi cho chuyên gia ✓';
-        alert(err.message || 'Chưa gửi được xác nhận nộp bài (có thể do mất mạng). Câu trả lời của anh/chị vẫn an toàn, hãy thử bấm lại.');
+        setSyncStatus('offline', 'Chưa đồng bộ xong');
+        el.doneTimestamp.textContent = 'Kết nối tạm gián đoạn — anh/chị vui lòng bấm "Xem lại câu trả lời" và bấm Gửi lại giúp Thuận nhé.';
+        alert((err && err.message) || 'Chưa đồng bộ được xác nhận nộp bài do mạng yếu. Câu trả lời của anh/chị vẫn được lưu an toàn, anh/chị thử bấm gửi lại nhé.');
       });
   }
 
@@ -999,102 +1101,190 @@
     el.questionDrawer.classList.add('hidden');
   }
 
-  // ==================== VOICE (WEB SPEECH API CHO CẢ Ô CHÍNH & Ô DẪN CHỨNG) ====================
+  // ==================== VOICE (ĐA NỀN TẢNG: CHROME, EDGE, SAFARI MAC/IOS, ANDROID + HƯỚNG DẪN DICTATION HỆ THỐNG) ====================
+
+  function detectPlatformInfo() {
+    var ua = String(navigator.userAgent || '');
+    var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isAndroid = /Android/i.test(ua);
+    var isMac = /Macintosh|Mac OS X/i.test(ua) && !isIOS;
+    var isWin = /Windows/i.test(ua);
+    var isSafari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Firefox|FxiOS/i.test(ua);
+    var isMobile = isIOS || isAndroid;
+    return { isIOS: isIOS, isAndroid: isAndroid, isMac: isMac, isWin: isWin, isSafari: isSafari, isMobile: isMobile };
+  }
+
+  function getOsDictationTip() {
+    var p = detectPlatformInfo();
+    if (p.isIOS || p.isAndroid) {
+      return 'Trên điện thoại, anh/chị chạm vào ô trả lời rồi bấm biểu tượng micro trên bàn phím để nói thành chữ nhanh và chuẩn tiếng Việt nhất.';
+    }
+    if (p.isMac) {
+      return 'Trên máy Mac, anh/chị chạm vào ô trả lời rồi bấm phím Fn 2 lần (hoặc chọn Sửa → Bắt đầu đọc chính tả) để nói thành chữ ngay trên mọi trình duyệt.';
+    }
+    if (p.isWin) {
+      return 'Trên Windows, anh/chị chạm vào ô trả lời rồi bấm tổ hợp phím Win + H để bật nhập giọng nói hệ thống ngay trên mọi trình duyệt.';
+    }
+    return 'Anh/chị có thể mở trang bằng Chrome/Safari hoặc dùng tính năng nhập giọng nói tích hợp trên bàn phím thiết bị.';
+  }
 
   function setupVoiceAvailability() {
     var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     var inApp = Logic.detectInAppBrowser(navigator.userAgent).isInApp;
-    var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    var p = detectPlatformInfo();
 
-    state.speechSupported = Boolean(SpeechRecognition) && !inApp && !isIOS;
-    if (state.speechSupported) {
-      el.voiceBtn.classList.remove('hidden');
-      el.extraVoiceBtn.classList.remove('hidden');
-      el.savedExtraVoiceBtn.classList.remove('hidden');
-      el.mobileMicTip.textContent = 'Hoặc dùng nút micro trên bàn phím điện thoại';
-      el.extraMobileMicTip.textContent = 'Hoặc dùng micro trên bàn phím điện thoại';
-    } else {
-      el.voiceBtn.classList.add('hidden');
-      el.extraVoiceBtn.classList.add('hidden');
-      el.savedExtraVoiceBtn.classList.add('hidden');
-      el.mobileMicTip.textContent = '💡 Mẹo: bấm nút 🎤 micro trên bàn phím điện thoại để nói thành chữ';
-      el.extraMobileMicTip.textContent = '💡 Có thể dùng nút 🎤 micro trên bàn phím điện thoại để đọc nhanh';
-    }
+    // Hỗ trợ Web Speech API trên Chrome, Edge, Safari macOS, iOS Safari 14.5+ và Android Chrome (trừ trình duyệt nhúng)
+    state.speechSupported = Boolean(SpeechRecognition) && !inApp;
+
+    // Luôn hiển thị nút "Nói thành chữ" nhất quán trên mọi nền tảng
+    el.voiceBtn.classList.remove('hidden');
+    el.extraVoiceBtn.classList.remove('hidden');
+    el.savedExtraVoiceBtn.classList.remove('hidden');
+
+    var shortTip = p.isMobile
+      ? 'Hoặc bấm micro trên bàn phím điện thoại'
+      : (p.isMac ? 'Hoặc bấm phím Fn 2 lần để đọc chính tả' : (p.isWin ? 'Hoặc bấm Win + H để đọc chính tả' : 'Hỗ trợ nói thành chữ'));
+    el.mobileMicTip.textContent = shortTip;
+    el.extraMobileMicTip.textContent = shortTip;
   }
 
   function toggleVoiceFor(targetInput, targetBtn, targetLabel) {
-    if (!state.speechSupported) return;
-
-    // Nếu đang ghi ở chính nút này -> dừng lại
     if (state.activeVoiceTarget && state.activeVoiceTarget.btn === targetBtn) {
+      state.wantVoiceActive = false;
       stopVoiceIfRunning();
       return;
     }
 
-    // Nếu đang ghi ở ô khác -> dừng ô kia trước rồi bắt đầu ô mới
     if (state.activeVoiceTarget) {
+      state.wantVoiceActive = false;
       stopVoiceIfRunning();
     }
 
+    if (!state.speechSupported) {
+      el.voiceStatus.textContent = txt(getOsDictationTip());
+      el.voiceStatus.classList.remove('hidden');
+      targetInput.focus();
+      return;
+    }
+
+    startVoiceSession(targetInput, targetBtn, targetLabel);
+  }
+
+  function startVoiceSession(targetInput, targetBtn, targetLabel) {
     var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    var rec = new SpeechRecognition();
-    rec.lang = 'vi-VN';
-    rec.continuous = true;
-    rec.interimResults = true;
+    var p = detectPlatformInfo();
+    state.wantVoiceActive = true;
+    state.activeVoiceTarget = { input: targetInput, btn: targetBtn, label: targetLabel };
+    targetBtn.classList.add('recording');
+    targetLabel.textContent = 'Đang nghe… (Bấm để dừng)';
+    el.voiceStatus.classList.add('hidden');
 
     var baseText = targetInput.value.trim();
-    var finalChunk = '';
+    var committedText = '';
 
-    rec.onstart = function () {
-      state.activeVoiceTarget = { input: targetInput, btn: targetBtn, label: targetLabel };
-      state.usedVoiceOnCurrent = true;
-      targetBtn.classList.add('recording');
-      targetLabel.textContent = 'Dừng ghi giọng nói';
-      el.voiceStatus.classList.add('hidden');
-    };
+    function launchRecognizer() {
+      if (!state.wantVoiceActive) return;
+      var rec = new SpeechRecognition();
+      rec.lang = 'vi-VN';
+      rec.continuous = !p.isSafari && !p.isMobile;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
 
-    rec.onresult = function (event) {
-      var interim = '';
-      for (var i = event.resultIndex; i < event.results.length; i++) {
-        var t = event.results[i][0].transcript;
-        if (event.results[i].isFinal) finalChunk += t + ' ';
-        else interim += t;
+      var sessionFinal = '';
+
+      rec.onstart = function () {
+        state.usedVoiceOnCurrent = true;
+      };
+
+      rec.onresult = function (event) {
+        var interim = '';
+        for (var i = event.resultIndex; i < event.results.length; i++) {
+          var t = event.results[i][0].transcript;
+          if (event.results[i].isFinal) sessionFinal += t + ' ';
+          else interim += t;
+        }
+        var combined = [baseText, (committedText + sessionFinal + interim).trim()].filter(Boolean).join(' ');
+        targetInput.value = combined;
+        updateWordCountDisplay();
+      };
+
+      rec.onerror = function (ev) {
+        var code = (ev && ev.error) || 'unknown';
+        if (code === 'no-speech' && state.wantVoiceActive) {
+          return;
+        }
+        state.wantVoiceActive = false;
+        var msg = '';
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          msg = 'Trình duyệt chưa được cấp quyền micro. Anh/chị hãy cho phép Micro trên thanh địa chỉ, hoặc dùng cách nhanh sau: ' + getOsDictationTip();
+        } else if (code === 'audio-capture') {
+          msg = 'Chưa tìm thấy micro trên thiết bị. Anh/chị kiểm tra lại cài đặt âm thanh hoặc gõ trực tiếp nhé.';
+        } else if (code === 'network') {
+          msg = 'Trình duyệt này đang chặn dịch vụ nhận diện giọng nói trực tuyến. ' + getOsDictationTip();
+        } else {
+          msg = 'Chưa thu được giọng nói trên trình duyệt này. ' + getOsDictationTip();
+        }
+        el.voiceStatus.textContent = txt(msg);
+        el.voiceStatus.classList.remove('hidden');
+        stopVoiceIfRunning();
+      };
+
+      rec.onend = function () {
+        if (sessionFinal) {
+          committedText += sessionFinal;
+          sessionFinal = '';
+        }
+        if (state.wantVoiceActive && state.activeVoiceTarget && state.activeVoiceTarget.btn === targetBtn) {
+          try {
+            setTimeout(launchRecognizer, 120);
+            return;
+          } catch (e) {}
+        }
+        resetVoiceButtonState();
+        if (targetInput === el.answerInput || targetInput === el.savedExtraInput) {
+          scheduleDualSave();
+        }
+      };
+
+      state.recognition = rec;
+      try {
+        rec.start();
+      } catch (e) {
+        state.wantVoiceActive = false;
+        el.voiceStatus.textContent = txt('Chưa khởi động được micro trên trình duyệt này. ' + getOsDictationTip());
+        el.voiceStatus.classList.remove('hidden');
+        stopVoiceIfRunning();
       }
-      var sep = baseText ? ' ' : '';
-      targetInput.value = (baseText + sep + finalChunk + interim).trim();
-      updateWordCountDisplay();
-    };
+    }
 
-    rec.onerror = function (ev) {
-      el.voiceStatus.textContent = 'Không thu được giọng nói (' + ev.error + '). Anh/chị hãy gõ hoặc dùng nút micro trên bàn phím điện thoại.';
-      el.voiceStatus.classList.remove('hidden');
-      stopVoiceIfRunning();
-    };
-
-    rec.onend = function () {
-      resetVoiceButtonState();
-      if (targetInput === el.answerInput || targetInput === el.savedExtraInput) {
-        scheduleDualSave();
-      }
-    };
-
-    state.recognition = rec;
-    try {
-      rec.start();
-    } catch (e) {
-      stopVoiceIfRunning();
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && !p.isIOS) {
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(function (stream) {
+          try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+          launchRecognizer();
+        })
+        .catch(function () {
+          state.wantVoiceActive = false;
+          el.voiceStatus.textContent = txt('Trình duyệt chưa được cấp quyền micro. Anh/chị hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để bật Micro, hoặc dùng cách nhanh: ' + getOsDictationTip());
+          el.voiceStatus.classList.remove('hidden');
+          stopVoiceIfRunning();
+        });
+    } else {
+      launchRecognizer();
     }
   }
 
   function resetVoiceButtonState() {
+    state.wantVoiceActive = false;
     if (state.activeVoiceTarget) {
       state.activeVoiceTarget.btn.classList.remove('recording');
-      state.activeVoiceTarget.label.textContent = '🎤 Nói thành chữ';
+      state.activeVoiceTarget.label.textContent = 'Nói thành chữ';
       state.activeVoiceTarget = null;
     }
   }
 
   function stopVoiceIfRunning() {
+    state.wantVoiceActive = false;
     if (state.recognition && state.activeVoiceTarget) {
       try { state.recognition.stop(); } catch (e) {}
     }

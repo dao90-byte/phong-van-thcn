@@ -158,7 +158,7 @@ function handleGetSession_(client, payload) {
   var bundle = getStaticBundle_();
   var resolved = resolveClientQuestions_(client, bundle, { includeLive: false });
 
-  var safeQuestions = resolved.questions.map(function (q) {
+  var mapClientQuestion_ = function (q) {
     return {
       code: q.code,
       stage: q.stage,
@@ -174,7 +174,17 @@ function handleGetSession_(client, payload) {
       check_vague: q.check_vague,
       locked: client.stages_locked.indexOf(q.stage) !== -1
     };
-  });
+  };
+  var safeQuestions = resolved.questions.map(mapClientQuestion_);
+  var branchPreview = null;
+  if (resolved.needsBranchChoice) {
+    var clientA = Object.assign({}, client, { branch: 'A' });
+    var clientB = Object.assign({}, client, { branch: 'B' });
+    branchPreview = {
+      A: resolveClientQuestions_(clientA, bundle, { includeLive: false }).questions.map(mapClientQuestion_),
+      B: resolveClientQuestions_(clientB, bundle, { includeLive: false }).questions.map(mapClientQuestion_)
+    };
+  }
 
   var responsesMap = {};
   var allowedCodes = {};
@@ -238,6 +248,7 @@ function handleGetSession_(client, payload) {
       round: round,
       needs_branch_choice: resolved.needsBranchChoice,
       pending_branch_count: resolved.pendingBranchCount || 0,
+      branch_preview: branchPreview,
       stage_titles: buildStageTitlesMap_(bundle, client),
       report: buildClientReportView_(client),
       questions: safeQuestions,
