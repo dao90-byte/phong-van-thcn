@@ -417,6 +417,7 @@ function getSeedConfigV5_() {
     { key: 'lead_form_open', value: 'TRUE', note: 'FALSE = tạm đóng form đăng ký (dang-ky.html)' },
     { key: 'price_diagnosis', value: '2900000', note: 'Phí Expert Diagnostic (VNĐ, đã gồm VAT) – hiện trên form và mã QR' },
     { key: 'price_architecture', value: '29800000', note: 'Phí Expert System Architecture (VNĐ, đã gồm VAT) – chỉ hiển thị' },
+    { key: 'price_personal', value: '500000000', note: 'Mức đầu tư dự kiến Personal Architecture (VNĐ, Private Advisory) – chỉ hiển thị' },
     { key: 'bank_bin', value: '', note: 'Mã ngân hàng VietQR (VD: 970436 = Vietcombank, 970422 = MB, 970407 = Techcombank). Để trống = không hiện QR' },
     { key: 'bank_account', value: '', note: 'Số tài khoản nhận phí chẩn đoán' },
     { key: 'bank_account_name', value: '', note: 'Tên chủ tài khoản (không dấu, viết hoa)' },

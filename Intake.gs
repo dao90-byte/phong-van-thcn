@@ -33,9 +33,10 @@ var LEAD_STATUS = {
 };
 
 var LEAD_SERVICES = {
-  DIAGNOSTIC: 'Expert Diagnostic – Chẩn đoán chuyên sâu 1:1 (90 phút)',
-  ARCHITECTURE: 'Expert System Architecture – Đồng hành thiết kế hệ thống (6 tuần)',
-  UNSURE: 'Tư vấn định hướng / Cần được tư vấn lựa chọn'
+  DIAGNOSTIC: 'Expert Diagnostic – Chẩn đoán chiến lược chuyên gia (90 phút 1:1)',
+  ARCHITECTURE: 'Expert System Architecture – Thiết kế hệ thống chuyên gia (6 tuần)',
+  PERSONAL: 'Personal Architecture – Kiến tạo hệ thống phát triển con người toàn diện (Private Advisory)',
+  UNSURE: 'Tôi muốn được tư vấn để lựa chọn hình thức phù hợp'
 };
 
 var LEAD_QUESTIONS = [
@@ -185,6 +186,7 @@ function buildLeadFormConfig_() {
     brand: String(getConfigValue_('brand_name', '')),
     price_diagnosis: parseInt(getConfigValue_('price_diagnosis', '2900000'), 10) || 0,
     price_architecture: parseInt(getConfigValue_('price_architecture', '29800000'), 10) || 0,
+    price_personal: parseInt(getConfigValue_('price_personal', '500000000'), 10) || 0,
     questions: LEAD_QUESTIONS,
     services: Object.keys(LEAD_SERVICES).map(function (k) { return { key: k, label: LEAD_SERVICES[k] }; }),
     sources: Object.keys(LEAD_SOURCES)
