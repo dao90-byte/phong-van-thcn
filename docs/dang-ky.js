@@ -262,7 +262,11 @@
       '<span class="service-card__eyebrow">' + esc(opts.eyebrow) + '</span>' +
       '<span class="service-card__duration">' + esc(opts.duration) + '</span>' +
       '</div>' +
-      '<h3 class="service-card__title">' + esc(opts.title) + '</h3>' +
+      '<div class="service-card__brand-block">' +
+      '<h3 class="service-card__title service-card__title--brand">' + esc(opts.brandName) + '</h3>' +
+      '<p class="service-card__sub-en">' + esc(opts.subEn) + '</p>' +
+      '<p class="service-card__tagline-sm">' + esc(opts.tagline) + '</p>' +
+      '</div>' +
       '<div class="service-card__price-row">' +
       '<span class="service-card__price">' + esc(opts.priceParts.amount) + '</span>' +
       '<span class="service-card__currency">' + esc(opts.priceParts.currency) + '</span>' +
@@ -322,8 +326,7 @@
       '<div class="service-card__private-head">' +
       '<div class="service-card__private-title-wrap">' +
       '<div class="service-card__top service-card__top--inline">' +
-      '<span class="service-card__eyebrow">C. PERSONAL ARCHITECTURE</span>' +
-      '<span class="service-card__duration service-card__duration--gold">PRIVATE ADVISORY</span>' +
+      '<span class="service-card__eyebrow">03 · PRIVATE ADVISORY</span>' +
       '</div>' +
       '<h3 class="service-card__title service-card__title--lifecraft">LIFECRAFT</h3>' +
       '<p class="service-card__subtitle-en">The Art of Designing Your Life</p>' +
@@ -338,7 +341,7 @@
       '</div>' +
       '</div>' +
       '<div class="service-card__divider" aria-hidden="true"></div>' +
-      '<p class="service-card__desc service-card__desc--wide">Dành cho những người mong muốn đầu tư sâu vào sự phát triển toàn diện của bản thân, không chỉ ở hình ảnh và sự nghiệp mà còn ở những nền tảng bên trong tạo nên chất lượng cuộc sống.</p>' +
+      '<p class="service-card__desc service-card__desc--wide">Dành cho anh chị mong muốn đầu tư sâu vào sự phát triển toàn diện của bản thân, không chỉ ở hình ảnh và sự nghiệp mà còn ở những nền tảng bên trong tạo nên chất lượng cuộc sống.</p>' +
       '<p class="service-card__list-label">Các phương diện tư vấn dự kiến:</p>' +
       '<div class="lifecraft-pillars">' +
       pillars.map(function (p) {
@@ -367,7 +370,6 @@
     var priceDiag = formatPriceParts((cfg && cfg.price_diagnosis) || 2900000);
     var priceArch = formatPriceParts((cfg && cfg.price_architecture) || 29800000);
     var pricePers = formatPriceParts((cfg && cfg.price_personal) || 500000000);
-    var compassSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>';
     return '<section class="form-section form-module" id="sec-04">' +
       '<div class="section-head">' +
       '<h2 class="section-heading">Giải pháp đồng hành</h2>' +
@@ -379,8 +381,10 @@
         id: 'svc_diagnostic',
         value: 'DIAGNOSTIC',
         flagship: false,
-        eyebrow: 'A. EXPERT DIAGNOSTIC',
-        title: 'Chẩn đoán chiến lược chuyên gia',
+        eyebrow: '01 · ENTRY PROGRAM',
+        brandName: 'CLARITY',
+        subEn: 'THE POWER OF KNOWING YOURSELF',
+        tagline: 'Thấu hiểu bản thân – Khai mở hướng đi.',
         priceParts: priceDiag,
         duration: '90 PHÚT · 1:1',
         format: '90 phút làm việc chuyên sâu 1:1.',
@@ -396,12 +400,14 @@
         id: 'svc_architecture',
         value: 'ARCHITECTURE',
         flagship: true,
-        eyebrow: 'B. EXPERT SYSTEM ARCHITECTURE',
-        title: 'Thiết kế hệ thống chuyên gia',
+        eyebrow: '02 · CORE PROGRAM',
+        brandName: 'BLUEPRINT',
+        subEn: 'BUILD YOUR EXPERT BUSINESS',
+        tagline: 'Kiến tạo hệ thống chuyên gia.',
         priceParts: priceArch,
         duration: '6 TUẦN',
         format: 'Chương trình đồng hành trong 6 tuần.',
-        desc: 'Dành cho chuyên gia, nhà tư vấn độc lập, coach và người kinh doanh dựa trên tri thức, kinh nghiệm cá nhân muốn xây dựng thương hiệu và hệ thống kinh doanh bài bản.',
+        desc: 'Dành cho anh chị muốn xây dựng thương hiệu và hệ thống kinh doanh hoàn thiện.',
         listLabel: 'Phạm vi đồng hành:',
         deliverables: [
           'Định vị thương hiệu cá nhân.',
@@ -419,7 +425,6 @@
       '<label class="service-card service-card--consult" for="svc_unsure">' +
       '<input type="radio" id="svc_unsure" name="interested_service" value="UNSURE">' +
       '<div class="service-card__wide-main">' +
-      '<span class="service-card__wide-emblem" aria-hidden="true">' + compassSvg + '</span>' +
       '<div class="service-card__wide-copy">' +
       '<p class="service-card__wide-kicker">TƯ VẤN LỰA CHỌN</p>' +
       '<p class="service-card__wide-title">Tôi muốn được tư vấn để lựa chọn hình thức phù hợp.</p>' +

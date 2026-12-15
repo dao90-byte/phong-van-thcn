@@ -688,6 +688,11 @@ body {
   flex-shrink: 0;
 }
 
+.service-card__brand-block {
+  margin: 0 0 20px;
+  min-height: 86px;
+}
+
 .service-card__title {
   font-family: var(--font-display);
   font-size: 18px;
@@ -698,6 +703,39 @@ body {
   margin: 0 0 16px;
   min-height: 48px;
   text-wrap: balance;
+}
+
+.service-card__title--brand {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  line-height: 1.15;
+  min-height: 0;
+  margin: 0 0 6px;
+  background: linear-gradient(180deg, oklch(0.99 0.004 80) 15%, oklch(0.87 0.068 75) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.service-card__sub-en {
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  opacity: 0.9;
+  margin: 0 0 7px;
+  line-height: 1.35;
+}
+
+.service-card__tagline-sm {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--on-navy);
+  margin: 0;
 }
 
 .service-card__price-row {
@@ -1589,6 +1627,7 @@ body {
   .hero-intro { font-size: 15.5px; }
   .form-section.form-module { padding: 30px 26px; border-radius: 20px; }
   .service-grid { grid-template-columns: 1fr; }
+  .service-card__brand-block { min-height: 0; }
   .service-card__title { min-height: 0; }
   .service-card--private { padding: 28px 24px 24px; }
   .service-card__private-head { flex-direction: column; align-items: flex-start; gap: 16px; }
