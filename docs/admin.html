@@ -1146,8 +1146,9 @@
     .overlay {
       position: fixed;
       inset: 0;
-      background: oklch(0.13 0.026 254 / 0.52);
-      backdrop-filter: blur(4px);
+      background: oklch(0.13 0.026 254 / 0.34);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1156,35 +1157,77 @@
     }
     .modal {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-xl);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
       width: min(680px, 95vw);
       max-height: 88vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      box-shadow: var(--shadow-navy);
+      box-shadow: 0 24px 64px -16px oklch(0.14 0.028 254 / 0.32), 0 0 0 1px oklch(1 0 0 / 0.6) inset;
     }
-    .modal-sm { width: min(500px, 95vw); }
+    .modal-sm { width: min(460px, 95vw); }
     .modal-head {
-      padding: 15px 20px;
+      padding: 20px 24px 16px;
       border-bottom: 1px solid var(--border-subtle);
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
+      gap: 12px;
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: 15px;
+      font-size: 16px;
+      letter-spacing: -0.02em;
       color: var(--ink);
     }
-    .modal-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+    .modal-sub {
+      display: block;
+      font-family: var(--font-body);
+      font-weight: 400;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin-top: 3px;
+      letter-spacing: 0;
+    }
+    .modal-body { padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 14px; }
     .modal-foot {
-      padding: 12px 20px;
+      padding: 14px 24px;
       border-top: 1px solid var(--border-subtle);
       display: flex;
       justify-content: flex-end;
-      gap: 8px;
+      gap: 10px;
       background: var(--surface-subtle);
+    }
+    /* Apple Segmented Control */
+    .seg-ctrl {
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      width: 100%;
+      padding: 3px;
+      border-radius: 11px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      gap: 3px;
+    }
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition), box-shadow var(--transition);
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px oklch(0.18 0.024 254 / 0.10), 0 0 0 1px var(--border-subtle);
     }
     .preview-pre {
       width: 100%;
@@ -1450,50 +1493,103 @@
     .board-card .bc-name { font-weight: 600; font-size: 12.5px; color: var(--ink); }
     .board-card .bc-sub { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
 
-    /* Leads (Stage 1-2 Cửa vào) */
-    .lead-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    /* Leads (Stage 1-2 Cửa vào) — Apple Minimalist Dossier */
+    .setup-notice {
+      margin-bottom: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+    .setup-notice summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      list-style: none;
+    }
+    .setup-notice summary::-webkit-details-marker { display: none; }
+    .setup-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-soft);
+      flex-shrink: 0;
+    }
+    .setup-notice-list {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .lead-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .lead-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .lead-tools select, .lead-form input, .lead-form select, .lead-form textarea {
       font: inherit;
       font-size: 12.5px;
-      padding: 7px 10px;
+      padding: 7px 11px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       background: var(--surface);
       color: var(--ink);
     }
-    .lead-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .lead-filter {
+      display: inline-flex;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
     .lead-filter button {
-      font-family: var(--font-display);
+      font-family: var(--font-body);
       font-size: 12px;
       font-weight: 600;
-      padding: 5px 12px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--border);
-      background: var(--surface);
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 0;
+      background: transparent;
       color: var(--ink-secondary);
       cursor: pointer;
       font-variant-numeric: tabular-nums;
-      transition: background var(--transition), color var(--transition), border-color var(--transition);
+      transition: background var(--transition), color var(--transition), box-shadow var(--transition);
     }
+    .lead-filter button:hover { color: var(--ink); }
     .lead-filter button.on {
-      border-color: var(--navy-80);
-      background: var(--navy-80);
-      color: var(--on-navy);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px oklch(0.18 0.024 254 / 0.10), 0 0 0 1px var(--border-subtle);
     }
     .lead-card {
       background: var(--surface);
       border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      margin-bottom: 9px;
+      border-radius: 18px;
+      margin-bottom: 12px;
       box-shadow: var(--shadow-module);
+      overflow: hidden;
+      transition: border-color var(--transition), box-shadow var(--transition);
     }
+    .lead-card:hover { border-color: var(--border); }
     .lead-card.open { border-color: var(--gold-border); }
     .lead-head {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       width: 100%;
-      padding: 12px 15px;
+      padding: 14px 18px;
       background: none;
       border: 0;
       font: inherit;
@@ -1502,14 +1598,20 @@
       color: var(--ink);
     }
     .lead-head .ln { flex: 1; min-width: 0; }
-    .lead-head .ln b { font-family: var(--font-display); font-size: 13.5px; }
-    .lead-head .ls { font-size: 12px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+    .lead-head .ln b { font-family: var(--font-display); font-size: 14px; letter-spacing: -0.01em; }
+    .lead-head .ls { font-size: 12px; color: var(--ink-muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .lead-chev {
+      font-size: 11px;
+      color: var(--ink-muted);
+      transition: transform var(--transition);
+    }
+    .lead-card.open .lead-chev { transform: rotate(180deg); color: var(--ink); }
     .lead-score {
       font-family: var(--font-display);
       font-weight: 700;
       font-size: 12px;
-      padding: 3px 9px;
-      border-radius: 7px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
       background: var(--surface-subtle);
       color: var(--ink-secondary);
       white-space: nowrap;
@@ -1517,22 +1619,152 @@
     }
     .lead-score.hi { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
     .lead-score.lo { background: var(--error-bg); color: var(--error); border: 1px solid var(--error-border); }
-    .lead-body { padding: 4px 15px 15px; border-top: 1px solid var(--border-subtle); font-size: 13px; }
-    .lead-body h5 {
-      margin: 13px 0 5px;
+
+    .lead-body {
+      padding: 18px 20px 20px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .lead-contact-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 13px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+    }
+    .lead-contact-main { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .lead-contact-name { font-family: var(--font-display); font-weight: 700; font-size: 13.5px; color: var(--ink); }
+    .lead-contact-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      text-decoration: none;
+      transition: border-color var(--transition);
+    }
+    .lead-contact-pill:hover { border-color: var(--gold-border); }
+    .lead-svc-badge {
       font-family: var(--font-display);
       font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--gold);
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      color: var(--ink);
     }
-    .lead-qa { margin: 0 0 7px; }
-    .lead-qa .q { color: var(--ink-secondary); font-weight: 600; }
-    .lead-qa .a { white-space: pre-wrap; color: var(--ink); }
-    .lead-scores { width: 100%; border-collapse: collapse; }
-    .lead-scores td { padding: 5px 7px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
-    .lead-scores td:nth-child(2) { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .lead-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 14px; }
+    .lead-ai-callout {
+      padding: 12px 15px;
+      border-radius: 13px;
+      background: var(--surface-warm);
+      border: 1px solid var(--gold-border);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-body);
+    }
+    .lead-ai-kicker {
+      font-family: var(--font-display);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+    .lead-rubric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .lead-rubric-item {
+      background: var(--surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .lead-rubric-top { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--ink); }
+    .lead-rubric-rs { font-size: 11.5px; color: var(--ink-secondary); margin-top: 3px; line-height: 1.45; }
+    .lead-sec-label {
+      font-family: var(--font-display);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 0 0 8px;
+    }
+    .lead-qa-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .lead-qa-item {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+    }
+    .lead-qa-item.wide { grid-column: 1 / -1; }
+    .lead-qa-q {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+    .lead-qa-a {
+      font-size: 13px;
+      color: var(--ink);
+      white-space: pre-wrap;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+    .lead-action-dock {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+    .lead-action-group { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .lead-history {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .lead-history summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      user-select: none;
+    }
+    .lead-history-list {
+      margin-top: 8px;
+      padding-left: 12px;
+      border-left: 2px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    @media (max-width: 700px) {
+      .lead-qa-grid { grid-template-columns: 1fr; }
+      .lead-action-dock { flex-direction: column; align-items: stretch; }
+    }
     .lead-form {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -2051,53 +2283,58 @@
     </main>
   </div>
 
-  <!-- ==================== MODAL TẠO KHÁCH MỚI ==================== -->
+  <!-- ==================== MODAL TẠO KHÁCH MỚI (APPLE MINIMALIST) ==================== -->
   <div id="createModal" class="overlay hidden">
     <div class="modal modal-sm">
       <div class="modal-head">
-        <span>Tạo khách hàng mới</span>
+        <div>
+          <span>Tạo khách hàng mới</span>
+          <span class="modal-sub">Nhập nhanh thông tin cốt lõi — hệ thống tự tạo link phỏng vấn chuẩn V3.2.</span>
+        </div>
         <button class="icon-btn" onclick="closeCreateModal()" type="button" aria-label="Đóng">✕</button>
       </div>
       <div class="modal-body">
-        <div class="grid2">
-          <div>
-            <label class="fld" for="newName">Tên khách hàng *</label>
-            <input id="newName" class="inp" placeholder="VD: Nguyễn Minh Anh" autocomplete="off">
-          </div>
-          <div>
-            <label class="fld" for="newSalutation">Xưng hô với khách</label>
-            <select id="newSalutation" class="inp">
-              <option value="chị">Chị (VD: “Chào chị Anh”)</option>
-              <option value="anh">Anh (VD: “Chào anh Nam”)</option>
-              <option value="">Để chung anh chị</option>
-            </select>
-          </div>
+        <div>
+          <label class="fld" for="newName">Họ và tên khách hàng *</label>
+          <input id="newName" class="inp" placeholder="VD: Nguyễn Minh Anh" autocomplete="off">
         </div>
-        <div class="grid2">
-          <div>
-            <label class="fld" for="newField">Lĩnh vực chuyên môn</label>
-            <input id="newField" class="inp" placeholder="VD: Nha khoa thẩm mỹ">
-          </div>
-          <div>
-            <label class="fld" for="newDeadline">Hạn hoàn thành (tuỳ chọn)</label>
-            <input id="newDeadline" class="inp" placeholder="VD: 30/11/2026">
+        <div>
+          <label class="fld">Xưng hô</label>
+          <input type="hidden" id="newSalutation" value="chị">
+          <div class="seg-ctrl" id="newSalSeg" role="radiogroup" aria-label="Xưng hô với khách">
+            <button type="button" class="seg-btn active" data-sal="chị" onclick="pickCreateSal('chị', this)">Chị</button>
+            <button type="button" class="seg-btn" data-sal="anh" onclick="pickCreateSal('anh', this)">Anh</button>
+            <button type="button" class="seg-btn" data-sal="" onclick="pickCreateSal('', this)">Anh chị</button>
           </div>
         </div>
         <div>
-          <label class="fld" for="newEmail">Email khách (tuỳ chọn – để hệ thống tự nhắc &amp; báo khi có báo cáo)</label>
-          <input id="newEmail" class="inp" type="email" placeholder="VD: khach@gmail.com" autocomplete="off">
+          <label class="fld" for="newField">Lĩnh vực chuyên môn</label>
+          <input id="newField" class="inp" placeholder="VD: Nha khoa thẩm mỹ, Kiến trúc, Tư vấn...">
         </div>
-        <div>
-          <label class="fld" for="newTemplate">Bộ câu hỏi</label>
-          <select id="newTemplate" class="inp"></select>
-        </div>
-        <details class="adv-box" style="margin-top:10px;">
-          <summary>+ Tuỳ chỉnh lời chào riêng</summary>
-          <div class="adv-inner">
-            <textarea id="newIntro" class="inp" style="min-height:66px;" placeholder="Để trống sẽ dùng lời chào chuẩn mặc định..."></textarea>
+        <details class="adv-box" id="createAdvBox">
+          <summary>Tuỳ chọn thêm (Email, hạn nộp, bộ câu hỏi, lời chào)</summary>
+          <div class="adv-inner" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="grid2">
+              <div>
+                <label class="fld" for="newEmail">Email khách</label>
+                <input id="newEmail" class="inp" type="email" placeholder="khach@gmail.com" autocomplete="off">
+              </div>
+              <div>
+                <label class="fld" for="newDeadline">Hạn hoàn thành</label>
+                <input id="newDeadline" class="inp" placeholder="VD: 30/11/2026">
+              </div>
+            </div>
+            <div>
+              <label class="fld" for="newTemplate">Bộ câu hỏi</label>
+              <select id="newTemplate" class="inp"></select>
+            </div>
+            <div>
+              <label class="fld" for="newIntro">Lời chào riêng</label>
+              <textarea id="newIntro" class="inp" style="min-height:64px;" placeholder="Để trống sẽ dùng lời chào chuẩn mặc định..."></textarea>
+            </div>
           </div>
         </details>
-        <div id="createErr" style="color:var(--error);font-size:12px;margin-top:6px;"></div>
+        <div id="createErr" style="color:var(--error);font-size:12.5px;min-height:16px;"></div>
       </div>
       <div class="modal-foot">
         <button class="btn btn-sec" onclick="closeCreateModal()" type="button">Hủy</button>
@@ -3066,9 +3303,16 @@
 
       document.getElementById('totalClientCount').textContent = S.summaries.length;
       var tpls = snap.templates || {};
+      var TPL_SHORT = {
+        v32: 'V3.2 — Bộ chẩn đoán chuẩn (mặc định)',
+        'chuyen-gia-co-KD': 'MECE — Chuyên gia đã có kinh doanh',
+        chuan: 'MECE — Bộ chuẩn đầy đủ',
+        'tinh-gon': 'MECE — Bộ tinh gọn'
+      };
       document.getElementById('newTemplate').innerHTML = Object.keys(tpls).map(function (id) {
         var t = tpls[id];
-        return '<option value="' + esc(t.template_id) + '"' + (id === 'v32' ? ' selected' : '') + '>' + esc(t.template_id) + ' – ' + esc(t.description) + '</option>';
+        var shortLabel = TPL_SHORT[t.template_id] || (t.template_id + ' — ' + String(t.description || '').slice(0, 46));
+        return '<option value="' + esc(t.template_id) + '"' + (id === 'v32' ? ' selected' : '') + '>' + esc(shortLabel) + '</option>';
       }).join('');
 
       var leadLink = captureLeadDeepLink();
@@ -4907,11 +5151,19 @@
         return;
       }
       var chips = [];
+      var setupMissing = [];
       if (v.ai_mode === 'mock') chips.push('<span class="v5chip warn">AI giả lập (mock)</span>');
-      else chips.push(v.has_key ? '<span class="v5chip ok">Claude API đã kết nối</span>' : '<span class="v5chip bad">Chưa đặt khóa Claude API</span>');
+      else if (v.has_key) chips.push('<span class="v5chip ok">Claude API sẵn sàng</span>');
+      else setupMissing.push('<span class="v5chip bad">Chưa đặt khóa Claude API</span>');
       chips.push(v.engine_on ? '<span class="v5chip ok">Tự lái: bật</span>' : '<span class="v5chip warn">Tự lái: tạm tắt</span>');
       var pct = v.budget ? Math.round((v.month_cost / v.budget) * 100) : 0;
-      chips.push('<span class="v5chip ' + (pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : '') + '">Ngân sách AI: $' + (v.month_cost || 0).toFixed(2) + (v.budget ? (' / $' + v.budget) : '') + '</span>');
+      chips.push('<span class="v5chip ' + (pct >= 90 ? 'bad' : pct >= 70 ? 'warn' : '') + '">AI tháng: $' + (v.month_cost || 0).toFixed(2) + (v.budget ? (' / $' + v.budget) : '') + '</span>');
+
+      var L = v.leads || {};
+      if (L.enabled) {
+        if (!L.bank_ready) setupMissing.push('<span class="v5chip warn" title="Điền bank_bin, bank_account, bank_account_name ở tab Config">Chưa có tài khoản nhận tiền (VietQR)</span>');
+        if (!L.booking_ready) setupMissing.push('<span class="v5chip warn" title="Điền booking_url ở tab Config">Chưa có link đặt lịch</span>');
+      }
 
       var tasks = (v.today && v.today.tasks) || [];
       var running = (v.today && v.today.running) || [];
@@ -4922,13 +5174,19 @@
         '<div class="engine-chips">' + chips.join('') +
         '<button id="tickNowBtn" class="btn btn-sec btn-sm" type="button" title="Chạy ngay các việc tự động đang chờ">Chạy nhịp tự động</button></div></div>';
 
+      if (setupMissing.length) {
+        html += '<details class="setup-notice"><summary><span class="setup-dot"></span><span>Cấu hình cần bổ sung (' + setupMissing.length + ')</span></summary>' +
+          '<div class="setup-notice-list">' + setupMissing.join('') + '</div></details>';
+      }
+
       html += '<div class="section-h">Việc cần xử lý</div>';
       if (tasks.length) {
         html += '<div class="task-list">' + tasks.map(function (t, i) {
+          var subTxt = String(t.sub || '').replace(/Anh\/chị/g, 'Anh chị').replace(/anh\/chị/g, 'anh chị');
           return '<div class="task tone-' + esc(t.tone || 'accent') + '"><div class="task-main">' +
             '<div class="task-who">' + esc(t.who || t.name || '') + ' · ' + esc(t.client_id) + '</div>' +
             '<div class="task-title">' + esc(t.title) + '</div>' +
-            (t.sub ? '<div class="task-sub">' + esc(t.sub) + '</div>' : '') +
+            (subTxt ? '<div class="task-sub">' + esc(subTxt) + '</div>' : '') +
             '</div><button class="btn ' + (i === 0 ? 'btn-primary' : 'btn-sec') + ' btn-sm" data-task="' + i + '" type="button">' + esc(actionLabel[t.action] || 'Mở') + '</button></div>';
         }).join('') + '</div>';
       } else {
@@ -5015,19 +5273,19 @@
       items.forEach(function (l) { counts[leadGroup(l)]++; });
       S.leadFilter = S.leadFilterUser || (counts.need ? 'need' : 'all');
       var shown = items.filter(function (l) { return S.leadFilter === 'all' || leadGroup(l) === S.leadFilter; });
-      var warn = [];
-      if (!L.bank_ready) warn.push('<span class="v5chip warn" title="Điền bank_bin, bank_account, bank_account_name ở tab Config">Chưa có tài khoản nhận tiền (VietQR)</span>');
-      if (!L.booking_ready) warn.push('<span class="v5chip warn" title="Điền booking_url ở tab Config">Chưa có link đặt lịch</span>');
-      warn.push(L.sepay_on ? '<span class="v5chip ok">SePay: tự xác nhận thanh toán</span>' : '<span class="v5chip">Xác nhận thanh toán: thủ công</span>');
 
       var html = '<div class="section-h">Tiếp nhận &amp; Thẩm định (Stage 1–2 · Cửa vào)</div>';
-      html += '<div class="lead-tools">' +
+      html += '<div class="lead-toolbar">' +
+        '<div class="lead-filter">' + [['need', 'Cần duyệt'], ['wait', 'Đang chờ'], ['done', 'Đã xong'], ['all', 'Tất cả']].map(function (f) {
+          return '<button type="button" data-lead-filter="' + f[0] + '" class="' + (S.leadFilter === f[0] ? 'on' : '') + '">' + f[1] + ' (' + counts[f[0]] + ')</button>';
+        }).join('') + '</div>' +
+        '<div class="lead-tools">' +
         '<select id="leadSrcSel" title="Nguồn để gắn vào link form">' + (L.sources || []).map(function (s) {
           return '<option value="' + esc(s.key) + '">' + esc(s.label) + '</option>';
         }).join('') + '</select>' +
         '<button class="btn btn-sec btn-sm" id="leadCopyFormBtn" type="button"' + (L.form_url ? '' : ' disabled title="Chưa có địa chỉ cổng khách (WEB_APP_URL)"') + '>Copy link form</button>' +
         '<button class="btn btn-sec btn-sm" id="leadAddBtn" type="button">+ Nhập lead tay</button>' +
-        warn.join('') + '</div>';
+        '</div></div>';
       html += '<div id="leadFormWrap" class="hidden"><div class="lead-form">' +
         '<input id="lfName" placeholder="Họ tên *">' +
         '<select id="lfSal"><option value="">Xưng hô</option><option value="anh">Anh</option><option value="chị">Chị</option></select>' +
@@ -5042,9 +5300,6 @@
         '<textarea id="lfNeed" placeholder="Khách muốn cải thiện gì / trở ngại hiện tại (dán tin nhắn của khách) *"></textarea>' +
         '<div class="btn-row"><button class="btn btn-primary btn-sm" id="lfSave" type="button">Lưu &amp; cho AI thẩm định</button><button class="btn btn-sec btn-sm" id="lfCancel" type="button">Hủy</button></div>' +
         '</div></div>';
-      html += '<div class="lead-filter">' + [['need', 'Cần duyệt'], ['wait', 'Đang chờ khách'], ['done', 'Đã xong'], ['all', 'Tất cả']].map(function (f) {
-        return '<button type="button" data-lead-filter="' + f[0] + '" class="' + (S.leadFilter === f[0] ? 'on' : '') + '">' + f[1] + ' (' + counts[f[0]] + ')</button>';
-      }).join('') + '</div>';
       if (!items.length) {
         return html + '<div class="today-empty">Chưa có hồ sơ đăng ký. Copy link form ở trên để gắn vào Facebook/Zalo/Website — mỗi đăng ký sẽ được AI thẩm định tự động tại đây.</div>';
       }
@@ -5057,55 +5312,92 @@
       var open = S.openLead === l.lead_id;
       var sc = l.score_total;
       var scoreCls = sc === null || sc === undefined || sc === '' ? '' : (sc >= 6 ? 'hi' : sc <= 3 ? 'lo' : '');
+      var statusText = String(l.status_label || '').replace(/Anh\/chị/g, 'Anh chị').replace(/anh\/chị/g, 'anh chị');
       var head = '<button class="lead-head" type="button" data-lead-toggle="' + esc(l.lead_id) + '">' +
         '<div class="ln"><b>' + esc(l.name) + '</b> <span class="ls">· ' + esc(l.lead_id) + ' · ' + esc(l.source_label) + ' · ' + esc(fmtLocal(l.created_at)) + '</span>' +
-        '<div class="ls">' + esc(l.status_label) + (l.decided_by === 'AI' ? ' · AI tự quyết' : '') + (l.dup_of ? ' · trùng khách ' + esc(l.dup_of) : '') + '</div></div>' +
-        (sc === null || sc === undefined || sc === '' ? '' : '<span class="lead-score ' + scoreCls + '">' + esc(sc) + '/8</span>') + '</button>';
+        '<div class="ls">' + esc(statusText) + (l.decided_by === 'AI' ? ' · AI tự quyết' : '') + (l.dup_of ? ' · trùng khách ' + esc(l.dup_of) : '') + '</div></div>' +
+        (sc === null || sc === undefined || sc === '' ? '' : '<span class="lead-score ' + scoreCls + '">' + esc(sc) + '/8</span>') +
+        '<span class="lead-chev" aria-hidden="true">▾</span></button>';
       if (!open) return '<div class="lead-card" data-lead-card="' + esc(l.lead_id) + '">' + head + '</div>';
 
+      var salName = (l.salutation ? (l.salutation.charAt(0).toUpperCase() + l.salutation.slice(1) + ' ') : '') + (l.name || '');
       var b = '<div class="lead-body">';
-      b += '<h5>Liên hệ</h5><div>' + esc(l.salutation ? (l.salutation + ' ') : '') + esc(l.name) +
-        (l.phone ? ' · <a class="ans-link" href="https://zalo.me/' + esc(l.phone) + '" target="_blank" rel="noopener">' + esc(l.phone) + '</a>' : '') +
-        (l.email ? ' · ' + esc(l.email) : '') + '</div>' +
-        '<div class="ls">Dịch vụ quan tâm: ' + esc(l.service_label || '—') + (l.source_note ? ' · Ghi chú nguồn: ' + esc(l.source_note) : '') + '</div>';
-      if (l.ai_summary) b += '<h5>AI tóm tắt' + (l.ai_outcome ? ' · gợi ý ' + esc(l.ai_outcome) + ' (' + esc(l.ai_confidence || '?') + ')' : '') + '</h5><div style="white-space:pre-wrap">' + esc(l.ai_summary) + '</div>';
-      if (l.scores) {
-        b += '<h5>Rubric thẩm định G1 (6–8 đủ điều kiện · 4–5 cân nhắc · 0–3 nuôi dưỡng)</h5><table class="lead-scores">' + Object.keys(LEAD_SCORE_LABELS).map(function (k) {
-          var x = l.scores[k] || {};
-          return '<tr><td>' + esc(LEAD_SCORE_LABELS[k]) + '</td><td>' + esc(x.score === undefined ? '—' : x.score) + '/2</td><td>' + esc(x.reason || '') + '</td></tr>';
-        }).join('') + '</table>';
-      }
-      if ((l.missing || []).length && (l.status === 'PENDING_INFO' || l.status === 'WAIT_DECISION')) {
-        b += '<h5>Câu hỏi bổ sung</h5><ul style="margin:0;padding-left:18px">' + l.missing.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>';
-      }
-      b += '<h5>7 câu hỏi tiếp nhận trên form</h5>' + Object.keys(LEAD_QUESTION_LABELS).map(function (k) {
-        var a = (l.answers || {})[k];
-        return a ? '<div class="lead-qa"><span class="q">' + esc(LEAD_QUESTION_LABELS[k]) + ':</span> <span class="a">' + esc(a) + '</span></div>' : '';
-      }).join('');
-      (l.extra_answers || []).forEach(function (x) {
-        b += '<div class="lead-qa"><span class="q">Bổ sung – ' + esc(x.q) + ':</span> <span class="a">' + esc(x.a) + '</span></div>';
-      });
-      if ((l.history || []).length) {
-        b += '<h5>Lịch sử</h5>' + l.history.map(function (h) { return '<div class="ls">' + esc(fmtLocal(h.at)) + ' – ' + esc(h.note) + '</div>'; }).join('');
+
+      // 1. Clean Contact Bar + Service Pill
+      b += '<div class="lead-contact-bar"><div class="lead-contact-main">' +
+        '<span class="lead-contact-name">' + esc(salName) + '</span>' +
+        (l.phone ? '<a class="lead-contact-pill" href="https://zalo.me/' + esc(l.phone) + '" target="_blank" rel="noopener">Zalo · ' + esc(l.phone) + '</a>' : '') +
+        (l.email ? '<a class="lead-contact-pill" href="mailto:' + esc(l.email) + '">' + esc(l.email) + '</a>' : '') +
+        '</div>' +
+        '<span class="lead-svc-badge">' + esc(l.service_label || 'Tư vấn định hướng') + '</span></div>';
+
+      // 2. AI Summary & Rubric Callout
+      if (l.ai_summary || l.scores) {
+        var aiTxt = String(l.ai_summary || '').replace(/Anh\/chị/g, 'Anh chị').replace(/anh\/chị/g, 'anh chị');
+        b += '<div class="lead-ai-callout"><div class="lead-ai-kicker">Nhận định AI' +
+          (l.ai_outcome ? ' · Gợi ý ' + esc(l.ai_outcome) + ' (' + esc(l.ai_confidence || '?') + ')' : '') + '</div>';
+        if (aiTxt) b += '<div style="white-space:pre-wrap">' + esc(aiTxt) + '</div>';
+        if (l.scores) {
+          b += '<div class="lead-rubric-grid">' + Object.keys(LEAD_SCORE_LABELS).map(function (k) {
+            var x = l.scores[k] || {};
+            return '<div class="lead-rubric-item"><div class="lead-rubric-top"><span>' + esc(LEAD_SCORE_LABELS[k].split(' (')[0]) + '</span><span>' + esc(x.score === undefined ? '—' : x.score) + '/2</span></div>' +
+              (x.reason ? '<div class="lead-rubric-rs">' + esc(x.reason) + '</div>' : '') + '</div>';
+          }).join('') + '</div>';
+        }
+        b += '</div>';
       }
 
-      var acts = [];
+      if ((l.missing || []).length && (l.status === 'PENDING_INFO' || l.status === 'WAIT_DECISION')) {
+        b += '<div><p class="lead-sec-label">Câu hỏi bổ sung</p><ul style="margin:0;padding-left:18px;font-size:13px;">' +
+          l.missing.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '</ul></div>';
+      }
+
+      // 3. Structured 2-Column Q&A Grid
+      var qaCards = Object.keys(LEAD_QUESTION_LABELS).map(function (k) {
+        var a = (l.answers || {})[k];
+        if (!a) return '';
+        var wideCls = (k === 'q7' || String(a).length > 120) ? ' wide' : '';
+        return '<div class="lead-qa-item' + wideCls + '"><div class="lead-qa-q">' + esc(LEAD_QUESTION_LABELS[k]) + '</div><div class="lead-qa-a">' + esc(a) + '</div></div>';
+      }).filter(Boolean);
+      (l.extra_answers || []).forEach(function (x) {
+        qaCards.push('<div class="lead-qa-item wide"><div class="lead-qa-q">Bổ sung · ' + esc(x.q) + '</div><div class="lead-qa-a">' + esc(x.a) + '</div></div>');
+      });
+      if (qaCards.length) {
+        b += '<div><p class="lead-sec-label">Thông tin tiếp nhận từ form</p><div class="lead-qa-grid">' + qaCards.join('') + '</div></div>';
+      }
+
+      // 4. Split Action Dock (Primary decisions left, Utilities right)
+      var primaryActs = [];
+      var utilActs = [];
       var canUndo = l.undo_until && Date.parse(l.undo_until) > Date.now() && ['QUALIFIED', 'NURTURE', 'DISQUALIFIED', 'PENDING_INFO'].indexOf(l.status) !== -1;
-      if (canUndo) acts.push('<button class="btn btn-sec btn-sm" data-lead-act="undo" type="button">Hoàn tác quyết định</button>');
+      if (canUndo) primaryActs.push('<button class="btn btn-sec btn-sm" data-lead-act="undo" type="button">Hoàn tác</button>');
       if (['WAIT_DECISION', 'NURTURE', 'PENDING_INFO', 'DISQUALIFIED'].indexOf(l.status) !== -1) {
-        acts.push('<button class="btn btn-primary btn-sm" data-lead-act="QUALIFIED" type="button">Đủ điều kiện → gửi QR &amp; lịch</button>');
-        if (l.status !== 'NURTURE') acts.push('<button class="btn btn-sec btn-sm" data-lead-act="NURTURE" type="button">Nuôi dưỡng</button>');
-        if (l.status !== 'PENDING_INFO') acts.push('<button class="btn btn-sec btn-sm" data-lead-act="PENDING_INFO" type="button">Hỏi bổ sung</button>');
-        if (l.status !== 'DISQUALIFIED') acts.push('<button class="btn btn-sec btn-sm" data-lead-act="DISQUALIFIED" type="button">Không phù hợp</button>');
+        primaryActs.push('<button class="btn btn-primary btn-sm" data-lead-act="QUALIFIED" type="button">Duyệt → gửi QR &amp; lịch</button>');
+        if (l.status !== 'NURTURE') primaryActs.push('<button class="btn btn-sec btn-sm" data-lead-act="NURTURE" type="button">Nuôi dưỡng</button>');
+        if (l.status !== 'PENDING_INFO') primaryActs.push('<button class="btn btn-sec btn-sm" data-lead-act="PENDING_INFO" type="button">Hỏi bổ sung</button>');
+        if (l.status !== 'DISQUALIFIED') primaryActs.push('<button class="btn btn-sec btn-sm" data-lead-act="DISQUALIFIED" type="button">Không phù hợp</button>');
       }
       if (l.status === 'QUALIFIED' || l.status === 'PAY_CLAIMED') {
-        acts.push('<button class="btn btn-primary btn-sm" data-lead-act="paid" type="button">Đã nhận tiền → tạo hồ sơ khách</button>');
-        acts.push('<button class="btn btn-sec btn-sm" data-lead-act="copypay" type="button">Copy tin nhắn thanh toán</button>');
+        primaryActs.push('<button class="btn btn-primary btn-sm" data-lead-act="paid" type="button">Đã nhận tiền → tạo hồ sơ</button>');
+        utilActs.push('<button class="btn btn-sec btn-sm" data-lead-act="copypay" type="button">Copy tin thanh toán</button>');
       }
-      if (l.status !== 'CONVERTED' && l.status !== 'AI_REVIEW') acts.push('<button class="btn btn-sec btn-sm" data-lead-act="requalify" type="button">AI chấm lại</button>');
-      if (l.status === 'CONVERTED' && l.client_id) acts.push('<button class="btn btn-primary btn-sm" data-lead-act="openclient" type="button">Mở hồ sơ khách ' + esc(l.client_id) + '</button>');
-      if (l.link) acts.push('<button class="btn btn-sec btn-sm" data-lead-act="copylink" type="button">Copy link trang của khách</button>');
-      b += '<div class="lead-actions" data-lead-id="' + esc(l.lead_id) + '">' + acts.join('') + '</div></div>';
+      if (l.status === 'CONVERTED' && l.client_id) primaryActs.push('<button class="btn btn-primary btn-sm" data-lead-act="openclient" type="button">Mở hồ sơ ' + esc(l.client_id) + '</button>');
+      if (l.status !== 'CONVERTED' && l.status !== 'AI_REVIEW') utilActs.push('<button class="btn btn-sec btn-sm" data-lead-act="requalify" type="button">AI chấm lại</button>');
+      if (l.link) utilActs.push('<button class="btn btn-sec btn-sm" data-lead-act="copylink" type="button">Copy link khách</button>');
+
+      b += '<div class="lead-action-dock" data-lead-id="' + esc(l.lead_id) + '">' +
+        '<div class="lead-action-group" data-lead-id="' + esc(l.lead_id) + '">' + primaryActs.join('') + '</div>' +
+        (utilActs.length ? '<div class="lead-action-group" data-lead-id="' + esc(l.lead_id) + '">' + utilActs.join('') + '</div>' : '') +
+        '</div>';
+
+      // 5. Quiet Collapsible Timeline
+      if ((l.history || []).length) {
+        b += '<details class="lead-history"><summary>Lịch sử xử lý (' + l.history.length + ')</summary><div class="lead-history-list">' +
+          l.history.map(function (h) { return '<div>' + esc(fmtLocal(h.at)) + ' · ' + esc(h.note) + '</div>'; }).join('') +
+          '</div></details>';
+      }
+
+      b += '</div>';
       return '<div class="lead-card open" data-lead-card="' + esc(l.lead_id) + '">' + head + b + '</div>';
     }
 
@@ -5677,6 +5969,16 @@
       if (c && S.snap) renderNextStep(c, computeClientStageContext(c, S.selectedStage, S.selectedRound));
     }
 
+    function pickCreateSal(val, btn) {
+      document.getElementById('newSalutation').value = val;
+      var seg = document.getElementById('newSalSeg');
+      if (seg) {
+        Array.prototype.forEach.call(seg.querySelectorAll('.seg-btn'), function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+      }
+    }
+
     function openCreateModal() {
       document.getElementById('newName').value = '';
       document.getElementById('newField').value = '';
@@ -5684,6 +5986,10 @@
       document.getElementById('newEmail').value = '';
       document.getElementById('newIntro').value = '';
       document.getElementById('createErr').textContent = '';
+      var seg = document.getElementById('newSalSeg');
+      if (seg) pickCreateSal('chị', seg.querySelector('[data-sal="chị"]'));
+      var adv = document.getElementById('createAdvBox');
+      if (adv) adv.open = false;
       document.getElementById('createModal').classList.remove('hidden');
       document.getElementById('newName').focus();
     }
