@@ -109,13 +109,13 @@ function upgradeV32TemplateRow_() {
   if (!row) return false;
   var titles = parsePipeList_(row.stage_titles);
   var target = parsePipeList_(V32_STAGE_TITLES);
-  if (titles.length >= target.length) return false;
   var codes = parsePipeList_(row.codes);
+  var hasGrowth = codes.indexOf('Q37') !== -1;
+  if (titles.length === target.length && titles[1] === target[1] && hasGrowth) return false;
   getSeedQuestionsV32Growth_().forEach(function (q) {
     if (codes.indexOf(q.code) === -1) codes.push(q.code);
   });
-  var newTitles = titles.concat(target.slice(titles.length));
-  upsertRowByHeader_(TABS.TEMPLATES, { codes: codes.join('|'), stage_titles: newTitles.join('|') }, function (r) {
+  upsertRowByHeader_(TABS.TEMPLATES, { codes: codes.join('|'), stage_titles: target.join('|') }, function (r) {
     return String(r.template_id || '').trim() === 'v32';
   });
   return true;

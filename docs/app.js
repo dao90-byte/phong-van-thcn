@@ -126,10 +126,14 @@
     state.token = effectiveToken;
     try {
       sessionStorage.setItem('thcn_active_token', effectiveToken);
+      localStorage.setItem('thcn_last_token', effectiveToken);
     } catch (e) {}
-    // Giấu token khỏi thanh địa chỉ sau khi đã đọc vào bộ nhớ
+    // Giữ nguyên #k=<token> trên thanh địa chỉ (hash fragment không gửi qua HTTP Referer)
+    // để khi khách tắt trình duyệt / mở lại tab trên iOS, Android, macOS, Windows không bao giờ mất phiên
     try {
-      window.history.replaceState(null, '', window.location.pathname);
+      if (!window.location.hash || window.location.hash.indexOf('k=') === -1) {
+        window.history.replaceState(null, '', window.location.pathname + '#k=' + encodeURIComponent(effectiveToken));
+      }
     } catch (e) {}
 
     loadLiveSession();
@@ -145,14 +149,15 @@
       'welcomePrevSummary', 'welcomePrevSummaryBody',
       'drawerPrevSummary', 'drawerPrevSummaryBody',
       'consentNote', 'consentText', 'startBtn',
-      'viewQuestion', 'lockedNotice',
+      'viewHub', 'hubBanner', 'hubTitle', 'hubSubtitle', 'hubOverallStat', 'hubChapters', 'hubToReviewBtn',
+      'viewQuestion', 'qChapterBar', 'backToHubBtn', 'qChapterLabel', 'pauseToast', 'lockedNotice',
       'qContextEcho', 'qContextEchoLabel', 'qContextEchoText', 'qTitle',
       'qHintBox', 'qHintText', 'qProbesBox', 'qProbesList',
       'answerInput', 'voiceBtn', 'voiceBtnLabel', 'mobileMicTip', 'wordCountLabel', 'voiceStatus',
       'evidenceBox', 'evidenceReason', 'extraInput', 'extraVoiceBtn', 'extraVoiceBtnLabel', 'extraMobileMicTip',
       'skipEvidenceBtn',
       'savedExtraWrap', 'savedExtraInput', 'savedExtraToolbar', 'savedExtraVoiceBtn', 'savedExtraVoiceBtnLabel',
-      'prevBtn', 'skipBtn', 'nextBtn',
+      'prevBtn', 'skipBtn', 'pauseBtn', 'nextBtn',
       'viewBranch', 'branchABtn', 'branchBBtn',
       'viewReview', 'reviewEyebrow', 'reviewTitle', 'reviewSub', 'reviewList', 'backFromReviewBtn', 'submitStageBtn', 'finishMissingBtn',
       'viewDone', 'doneMessage', 'doneTimestamp', 'reopenReviewBtn',
@@ -185,7 +190,36 @@
 
     el.prevBtn.addEventListener('click', onPrevQuestion);
     el.skipBtn.addEventListener('click', onSkipQuestion);
+    if (el.pauseBtn) el.pauseBtn.addEventListener('click', onPauseInterview);
     el.nextBtn.addEventListener('click', onNextQuestion);
+    if (el.backToHubBtn) {
+      el.backToHubBtn.addEventListener('click', function () {
+        persistCurrentAnswer({ forceServer: true });
+        openHubView('');
+      });
+    }
+    if (el.hubToReviewBtn) {
+      el.hubToReviewBtn.addEventListener('click', openReviewView);
+    }
+
+    // Lưu khẩn đa nền tảng khi khách đóng tab, chuyển app (iOS/Android) hoặc ẩn trình duyệt
+    function flushBeforeLeave() {
+      if (!state.session) return;
+      var q = getCurrentQuestion();
+      if (q && !q.locked && !el.viewQuestion.classList.contains('hidden')) {
+        var rec = buildCurrentAnswerRecord();
+        if (rec) {
+          state.responses[q.code] = rec;
+          saveDraftToLocalStorage(q.code);
+          saveDraftToIdb(q.code, rec);
+          sendAnswerBeacon(rec);
+        }
+      }
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flushBeforeLeave();
+    });
+    window.addEventListener('pagehide', flushBeforeLeave);
 
     el.skipEvidenceBtn.addEventListener('click', onSkipEvidence);
 
@@ -309,6 +343,10 @@
     });
 
     restoreLocalDraftsAndQueue();
+    restoreDraftsFromIdb(function () {
+      updateHeaderProgress();
+      if (!el.viewHub.classList.contains('hidden')) openHubView('');
+    });
     restorePendingConsent();
     setupVoiceAvailability();
     personalizeStaticDom();
@@ -316,14 +354,25 @@
     el.appHeader.classList.remove('hidden');
     updateHeaderProgress();
 
+    var isLockedAndSubmitted = sessionData.client.stages_locked.indexOf(state.activeStage) !== -1 &&
+      Boolean(sessionData.submitted_stages && sessionData.submitted_stages[String(state.activeStage)]);
+
     if (sessionData.report && sessionData.client.has_consented && !hasStageAfterReport()) {
       // Chuyên gia đã duyệt gửi báo cáo chẩn đoán -> mở thẳng báo cáo
       renderReportView();
+    } else if (isLockedAndSubmitted) {
+      // Giai đoạn hiện tại đã nộp & khoá (đang chờ Thuận duyệt mở phần tiếp theo) -> hiện màn xác nhận hoàn tất
+      var consultantName = CFG.CONSULTANT_NAME || 'Thuận';
+      el.doneMessage.textContent = 'Cảm ơn ' + getAddressName() + '! Phần chuẩn bị đã được gởi tới ' + consultantName + '.';
+      el.doneTimestamp.textContent = 'Đã ghi nhận lúc ' + formatTimeVi(sessionData.submitted_stages[String(state.activeStage)]);
+      showOnly('viewDone');
     } else if (!sessionData.client.has_consented) {
       renderWelcomeScreen({ returning: false });
     } else if (isFreshlyOpenedStage()) {
       // Giai đoạn mới vừa mở trên đúng link cũ -> chào lại + tóm tắt đã chốt, 1 chạm để tiếp tục
       renderWelcomeScreen({ returning: true });
+    } else if (getActiveStageChapters().length > 0) {
+      openHubView('');
     } else {
       openQuestionByIndex(findFirstUnansweredIndex(state.activeStage));
     }
@@ -434,7 +483,110 @@
       markConsentPending(true);
       syncConsentInBackground();
     }
-    openQuestionByIndex(findFirstUnansweredIndex(state.activeStage));
+    if (getActiveStageChapters().length > 0) {
+      openHubView('');
+    } else {
+      openQuestionByIndex(findFirstUnansweredIndex(state.activeStage));
+    }
+  }
+
+  // ==================== MICRO-CHAPTER HUB (CHIA PHẦN NHỎ THONG THẢ) ====================
+
+  function getActiveStageChapters() {
+    if (!state.session) return [];
+    var stageQs = state.session.questions.filter(function (q) { return q.stage === state.activeStage; });
+    return Logic.groupQuestionsIntoChapters(stageQs);
+  }
+
+  function findChapterForCode(code) {
+    var chs = getActiveStageChapters();
+    for (var i = 0; i < chs.length; i++) {
+      for (var j = 0; j < chs[i].questions.length; j++) {
+        if (chs[i].questions[j].code === code) {
+          return { chapter: chs[i], posInChapter: j + 1, totalChapters: chs.length };
+        }
+      }
+    }
+    return null;
+  }
+
+  function openHubView(celebrationMsg) {
+    stopVoiceIfRunning();
+    var chs = getActiveStageChapters();
+    if (!chs.length) {
+      openQuestionByIndex(findFirstUnansweredIndex(state.activeStage));
+      return;
+    }
+    if (celebrationMsg) {
+      el.hubBanner.textContent = txt(celebrationMsg);
+      el.hubBanner.classList.remove('hidden');
+    } else {
+      el.hubBanner.classList.add('hidden');
+    }
+
+    var prog = Logic.computeStageProgress(state.session.questions, state.responses, state.activeStage);
+    el.hubOverallStat.textContent = prog.answered + '/' + prog.total + ' câu';
+
+    var firstIncompleteFound = false;
+    el.hubChapters.innerHTML = chs.map(function (ch) {
+      var ansCount = 0;
+      var firstUnansGlobalIdx = -1;
+      var firstGlobalIdx = -1;
+      ch.questions.forEach(function (q) {
+        var gIdx = state.session.questions.indexOf(q);
+        if (firstGlobalIdx === -1) firstGlobalIdx = gIdx;
+        var r = state.responses[q.code];
+        if (r && String(r.answer || '').trim()) {
+          ansCount++;
+        } else if (firstUnansGlobalIdx === -1) {
+          firstUnansGlobalIdx = gIdx;
+        }
+      });
+      var isDone = ansCount >= ch.questions.length;
+      var isNext = !isDone && !firstIncompleteFound;
+      if (isNext) firstIncompleteFound = true;
+      var targetIdx = firstUnansGlobalIdx !== -1 ? firstUnansGlobalIdx : firstGlobalIdx;
+      var actionLabel = isDone ? 'Hoàn thành ✓' : (ansCount > 0 ? 'Làm tiếp →' : 'Bắt đầu →');
+
+      return '<button type="button" class="hub-chapter-item' + (isDone ? ' is-done' : '') + (isNext ? ' is-next' : '') + '" data-hub-idx="' + targetIdx + '">' +
+        '<div class="hub-chapter-main">' +
+          '<div class="hub-chapter-kicker">Phần ' + ch.index + '/' + chs.length + ' · ~' + ch.estMinutes + ' phút</div>' +
+          '<div class="hub-chapter-title">' + escapeHtml(txt(ch.title)) + '</div>' +
+          '<p class="hub-chapter-desc">' + escapeHtml(txt(ch.subtitle)) + '</p>' +
+          '<div class="hub-chapter-meta">Đã trả lời ' + ansCount + '/' + ch.questions.length + ' câu</div>' +
+        '</div>' +
+        '<span class="hub-chapter-action">' + actionLabel + '</span>' +
+      '</button>';
+    }).join('');
+
+    Array.prototype.forEach.call(el.hubChapters.querySelectorAll('[data-hub-idx]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = parseInt(btn.getAttribute('data-hub-idx'), 10);
+        state.returnToReviewMode = false;
+        state.openedUnansweredFromReview = false;
+        openQuestionByIndex(idx);
+      });
+    });
+
+    var consultant = CFG.CONSULTANT_NAME || 'Thuận';
+    var allDone = prog.total > 0 && prog.answered >= prog.total;
+    el.hubToReviewBtn.textContent = allDone ? ('Xem lại & Gửi cho ' + consultant + ' →') : ('Xem lại bài đã điền (' + prog.answered + '/' + prog.total + ')');
+    el.hubToReviewBtn.classList.toggle('btn-primary', allDone);
+    el.hubToReviewBtn.classList.toggle('btn-secondary', !allDone);
+
+    showOnly('viewHub');
+    updateHeaderProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function onPauseInterview() {
+    stopVoiceIfRunning();
+    persistCurrentAnswer({ forceServer: true });
+    if (el.pauseToast) {
+      el.pauseToast.classList.remove('hidden');
+      el.pauseToast.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    setSyncStatus('saved', 'Đã lưu an toàn ✓');
   }
 
   function consentPendingKey() {
@@ -534,6 +686,17 @@
     var safeIndex = Math.max(0, Math.min(index, qs.length - 1));
     state.currentIndex = safeIndex;
     var q = qs[safeIndex];
+    if (el.pauseToast) el.pauseToast.classList.add('hidden');
+    var chInfo = findChapterForCode(q.code);
+    if (el.qChapterBar) {
+      if (chInfo) {
+        el.qChapterLabel.textContent = 'Phần ' + chInfo.chapter.index + '/' + chInfo.totalChapters + ' · ' +
+          txt(chInfo.chapter.title) + ' · Câu ' + chInfo.posInChapter + '/' + chInfo.chapter.questions.length;
+        el.qChapterBar.classList.remove('hidden');
+      } else {
+        el.qChapterBar.classList.add('hidden');
+      }
+    }
     var resp = state.responses[q.code] || { answer: '', answer_extra: '', input_mode: 'go', flags: [], matched_vague: [] };
 
     state.usedVoiceOnCurrent = resp.input_mode === 'noi' || resp.input_mode === 'hon_hop';
@@ -840,7 +1003,20 @@
   }
 
   function goForwardAfterCurrent() {
+    var curQ = getCurrentQuestion();
     var target = computeNextTarget();
+
+    // Khi hoàn thành câu cuối cùng của 1 phần nhỏ (Micro-Chapter), nhẹ nhàng đưa khách về màn Tổng quan để nghỉ hoặc chọn phần tiếp
+    if (curQ && !state.returnToReviewMode && target.type === 'question') {
+      var curCh = findChapterForCode(curQ.code);
+      var nextQ = state.session.questions[target.index];
+      var nextCh = nextQ ? findChapterForCode(nextQ.code) : null;
+      if (curCh && nextCh && curCh.chapter.id !== nextCh.chapter.id) {
+        openHubView('Tuyệt vời! Anh chị đã đi hết Phần ' + curCh.chapter.index + ' (' + curCh.chapter.title + '). Anh chị có thể nghỉ tay, tắt trang bất cứ lúc nào hoặc chọn tiếp Phần ' + nextCh.chapter.index + ' khi thấy thoải mái.');
+        return;
+      }
+    }
+
     if (target.type === 'question') {
       openQuestionByIndex(target.index);
       return;
@@ -1036,10 +1212,15 @@
 
     var total = Logic.estimateStageTotal(prog.total, state.session.needs_branch_choice,
       Boolean(state.session.client && state.session.client.branch), state.session.pending_branch_count);
-    var onSummaryView = !el.viewReview.classList.contains('hidden') || !el.viewDone.classList.contains('hidden');
-    el.progressPillText.textContent = onSummaryView
-      ? ('Đã làm ' + prog.answered + '/' + Math.max(1, total))
-      : ('Câu ' + Math.max(1, posInStage) + '/' + Math.max(1, total));
+    var onSummaryView = !el.viewReview.classList.contains('hidden') || !el.viewDone.classList.contains('hidden') || !el.viewHub.classList.contains('hidden');
+    var chInfo = curQ ? findChapterForCode(curQ.code) : null;
+    if (onSummaryView) {
+      el.progressPillText.textContent = 'Đã làm ' + prog.answered + '/' + Math.max(1, total);
+    } else if (chInfo) {
+      el.progressPillText.textContent = 'Phần ' + chInfo.chapter.index + ' · Câu ' + chInfo.posInChapter + '/' + chInfo.chapter.questions.length;
+    } else {
+      el.progressPillText.textContent = 'Câu ' + Math.max(1, posInStage) + '/' + Math.max(1, total);
+    }
     el.progressBarFill.style.width = (total > 0 ? Math.round((prog.answered / total) * 100) : 0) + '%';
   }
 
@@ -1312,12 +1493,95 @@
   function saveDraftToLocalStorage(code) {
     try {
       var rec = state.responses[code];
-      if (rec) localStorage.setItem(draftStorageKey(code), JSON.stringify(rec));
+      if (rec) {
+        localStorage.setItem(draftStorageKey(code), JSON.stringify(rec));
+        saveDraftToIdb(code, rec);
+      }
     } catch (e) {}
   }
 
   function removeDraftFromLocalStorage(code) {
     try { localStorage.removeItem(draftStorageKey(code)); } catch (e) {}
+    removeDraftFromIdb(code);
+  }
+
+  // Lớp dự phòng IndexedDB (chống mất nháp trên iOS Safari / WebView khi localStorage bị hạn chế)
+  function openIdb(cb) {
+    try {
+      if (!window.indexedDB) return;
+      var req = window.indexedDB.open('thcn_backup_db', 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('drafts')) db.createObjectStore('drafts');
+      };
+      req.onsuccess = function () { cb(req.result); };
+    } catch (e) {}
+  }
+
+  function saveDraftToIdb(code, rec) {
+    openIdb(function (db) {
+      try {
+        var tx = db.transaction('drafts', 'readwrite');
+        tx.objectStore('drafts').put(rec, draftStorageKey(code));
+      } catch (e) {}
+    });
+  }
+
+  function removeDraftFromIdb(code) {
+    openIdb(function (db) {
+      try {
+        var tx = db.transaction('drafts', 'readwrite');
+        tx.objectStore('drafts').delete(draftStorageKey(code));
+      } catch (e) {}
+    });
+  }
+
+  function restoreDraftsFromIdb(onMerged) {
+    if (!state.session) return;
+    openIdb(function (db) {
+      try {
+        var tx = db.transaction('drafts', 'readonly');
+        var store = tx.objectStore('drafts');
+        var mergedAny = false;
+        state.session.questions.forEach(function (q) {
+          if (q.locked) return;
+          var key = draftStorageKey(q.code);
+          var getReq = store.get(key);
+          getReq.onsuccess = function () {
+            var draft = getReq.result;
+            if (!draft || !draft.answer) return;
+            var cur = state.responses[q.code];
+            if (!cur || !cur.updated_at || (draft.updated_at && draft.updated_at > cur.updated_at)) {
+              state.responses[q.code] = draft;
+              queueOfflineSave(draft);
+              mergedAny = true;
+            }
+          };
+        });
+        tx.oncomplete = function () {
+          if (mergedAny) {
+            if (onMerged) onMerged();
+            if (navigator.onLine) flushPendingQueue();
+          }
+        };
+      } catch (e) {}
+    });
+  }
+
+  function sendAnswerBeacon(record) {
+    try {
+      if (!CFG.API_URL || !state.token || !record) return;
+      var payload = JSON.stringify({
+        action: 'saveAnswer',
+        token: state.token,
+        payload: record
+      });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(CFG.API_URL, new Blob([payload], { type: 'text/plain' }));
+      } else {
+        fetch(CFG.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload, keepalive: true });
+      }
+    } catch (e) {}
   }
 
   function saveQueueToLocalStorage() {
@@ -1448,8 +1712,8 @@
   }
 
   function showOnly(viewId) {
-    ['viewLoading', 'viewError', 'viewWelcome', 'viewQuestion', 'viewBranch', 'viewReview', 'viewDone', 'viewReport'].forEach(function (id) {
-      el[id].classList.toggle('hidden', id !== viewId);
+    ['viewLoading', 'viewError', 'viewWelcome', 'viewHub', 'viewQuestion', 'viewBranch', 'viewReview', 'viewDone', 'viewReport'].forEach(function (id) {
+      if (el[id]) el[id].classList.toggle('hidden', id !== viewId);
     });
     document.body.classList.toggle('printing-report', viewId === 'viewReport');
   }

@@ -23,8 +23,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:wght@500;600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="brand-system.css?v=20261215d">
-  <link rel="stylesheet" href="styles.css?v=20261215d">
+  <link rel="stylesheet" href="brand-system.css?v=20261215f">
+  <link rel="stylesheet" href="styles.css?v=20261215f">
 </head>
 <body>
   <!-- Cảnh báo trình duyệt nhúng Zalo / Messenger -->
@@ -136,8 +136,38 @@
       </div>
     </section>
 
+    <!-- Màn hình 1.5: Tổng quan các phần nhỏ (khi giai đoạn có nhiều câu, giúp khách thong thả làm từng phần) -->
+    <section id="viewHub" class="hub-shell hidden">
+      <div id="hubBanner" class="hub-celebration hidden" role="status"></div>
+
+      <div class="surface-card hub-card">
+        <div class="hub-head">
+          <div>
+            <h2 id="hubTitle" class="section-heading">Anh chị cứ thong thả điền từng phần nhỏ</h2>
+            <p id="hubSubtitle" class="muted hub-sub">Mọi câu trả lời tự động lưu ngay khi gõ. Anh chị có thể làm xong 1 phần (~5 phút), tắt trình duyệt nghỉ ngơi và mở lại đúng đường link này trên bất kỳ thiết bị nào — toàn bộ thông tin vẫn còn nguyên vẹn.</p>
+          </div>
+          <div id="hubOverallStat" class="hub-stat">0/0 câu</div>
+        </div>
+
+        <div id="hubChapters" class="hub-chapters"></div>
+
+        <div class="hub-footer">
+          <span class="hub-save-note">Tự động lưu liên tục trên máy &amp; hệ thống — tắt trang bất cứ lúc nào không mất bài.</span>
+          <button id="hubToReviewBtn" class="btn btn-secondary" type="button">Xem lại &amp; Gửi cho Thuận →</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Màn hình 2: Câu hỏi (mỗi màn 1 câu tập trung cao độ) -->
     <section id="viewQuestion" class="surface-card question-card hidden">
+      <div id="qChapterBar" class="chapter-bar hidden">
+        <button id="backToHubBtn" class="chapter-back-btn" type="button">← Các phần nhỏ</button>
+        <span id="qChapterLabel" class="chapter-label"></span>
+      </div>
+
+      <div id="pauseToast" class="pause-toast hidden" role="status">
+        Đã lưu an toàn mọi câu trả lời. Anh chị có thể đóng trang nghỉ ngơi và mở lại đúng đường link này bất cứ lúc nào để làm tiếp.
+      </div>
       <div id="lockedNotice" class="locked-notice hidden">
         <b>Phần này đã được chốt</b> sau buổi làm việc trước. Anh chị có thể xem lại câu trả lời của mình mà không cần chỉnh sửa thêm.
       </div>
@@ -217,6 +247,7 @@
         <div class="q-footer-left">
           <button id="prevBtn" class="btn btn-ghost" type="button">← Câu trước</button>
           <button id="skipBtn" class="btn btn-ghost" type="button">Làm sau</button>
+          <button id="pauseBtn" class="btn btn-ghost" type="button">Tạm nghỉ</button>
         </div>
         <div class="q-footer-right">
           <button id="nextBtn" class="btn btn-primary" type="button">Lưu &amp; Tiếp →</button>
@@ -323,8 +354,8 @@
     </div>
   </aside>
 
-  <script src="config.js?v=20261215e"></script>
-  <script src="logic.js?v=20261215e"></script>
-  <script src="app.js?v=20261215e"></script>
+  <script src="config.js?v=20261215f"></script>
+  <script src="logic.js?v=20261215f"></script>
+  <script src="app.js?v=20261215f"></script>
 </body>
 </html>

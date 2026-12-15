@@ -101,18 +101,18 @@ assert(findClientById_(cid).template === 'v32', 'Khách mới mặc định temp
 assert(sub(cid) === 'S3-PREWORK', 'Khách mới → S3-PREWORK');
 assert(readJobs_().some(function (j) { return j.type === 'reminder_prework' && j.client_id === cid; }), 'Hẹn việc nhắc phần Chuẩn bị');
 var sess = callPost('getSession', tok, {});
-assert(sess.ok && sess.data.stage_titles[1] === 'Chuẩn bị trước buổi gặp' && sess.data.stage_titles[3].indexOf('Buổi 2') === 0,
-  'Cổng khách nhận tên phần theo template v32');
+assert(sess.ok && sess.data.stage_titles[1] === 'Chuẩn bị trước buổi gặp' && sess.data.stage_titles[2].indexOf('Khám phá') === 0,
+  'Cổng khách nhận tên phần theo template v32 (4 phần gộp Buổi 1+2)');
 assert(sess.data.questions.every(function (q) { return q.stage === 1; }), 'Cổng khách chỉ thấy phần Chuẩn bị');
 assert(sess.data.report === null, 'Chưa có báo cáo → report = null');
-callPost('saveConsent', tok, { consent_version: 'v1.0' });
+callPost('saveConsent', tok, { consent_version: 'v3.2' });
 callPost('setBranch', tok, { branch: 'A' });
 answerStage(tok, 1, 'Chuẩn bị');
 var subRes = callPost('submitStage', tok, { stage: 1 });
 assert(subRes.ok, 'Khách nộp phần Chuẩn bị');
 var cAfter = findClientById_(cid);
-assert(sub(cid) === 'S3-BRIEF' && cAfter.stages_open.join() === '1,2' && cAfter.stages_locked.join() === '1',
-  'Nộp Chuẩn bị → AI soạn Brief, mở sẵn Buổi 1 trên cổng, khóa Chuẩn bị');
+assert(sub(cid) === 'S3-BRIEF' && cAfter.stages_open.join() === '1' && cAfter.stages_locked.join() === '1',
+  'Nộp Chuẩn bị → AI soạn Brief, khóa Chuẩn bị chờ chuyên gia duyệt (KHÔNG tự mở phần 2)');
 assert(readAiRuns_(cid).some(function (r) { return r.pipeline === 'S3_BRIEF' && r.status === 'queued'; }), 'Tạo lượt chạy S3_BRIEF');
 
 // ==================== 3. Động cơ + AI giả lập ====================
@@ -126,8 +126,8 @@ assert(reminderJob.status === 'done' && !env.sentEmails.some(function (m) { retu
 
 var ev1 = callAdmin('ccJourneyEvent', { client_id: cid, event: 'SESSION1_DONE' });
 cAfter = findClientById_(cid);
-assert(ev1.ok && sub(cid) === 'S3-SESSION2' && cAfter.stages_open.join() === '1,2,3' && cAfter.stages_locked.join() === '1,2',
-  'Xong Buổi 1 → S3-SESSION2, mở Buổi 2, khóa Buổi 1');
+assert(ev1.ok && sub(cid) === 'S3-SESSION2' && cAfter.stages_open.join() === '1,2' && cAfter.stages_locked.join() === '1',
+  'Chuyên gia duyệt mở phần Khám phá & Chẩn đoán (gộp Buổi 1+2) → stages_open = 1,2');
 ccSaveLiveNotes({ client_id: cid, stage: 2, round: 'R1', mode: 'raw', text: 'Khách kể ca chuyển đổi đội sales 2024, tăng 40% chốt đơn.' });
 var ev2 = callAdmin('ccJourneyEvent', { client_id: cid, event: 'SESSION2_DONE' });
 assert(ev2.ok && sub(cid) === 'S3-ANALYSIS', 'Xong Buổi 2 → AI chẩn đoán (S3-ANALYSIS)');
@@ -234,31 +234,31 @@ var seedCodes = getSeedQuestionsV32_().map(function (q) { return q.code; });
 ['Q26', 'Q27', 'Q28', 'Q29', 'Q30', 'Q31', 'Q32', 'Q33', 'Q34', 'Q35', 'Q36', 'Q37'].forEach(function (code) {
   assert(seedCodes.indexOf(code) !== -1, 'Bộ V3.2 có ' + code);
 });
-assert(getSeedQuestionsV32_().filter(function (q) { return q.stage === 4; }).length === 6 &&
-  getSeedQuestionsV32_().filter(function (q) { return q.stage === 5; }).length === 6, 'Buổi 3 (phần 4) 6 câu, Buổi 4 (phần 5) 6 câu');
+assert(getSeedQuestionsV32_().filter(function (q) { return q.stage === 3; }).length === 6 &&
+  getSeedQuestionsV32_().filter(function (q) { return q.stage === 4; }).length === 6, 'Nội dung (phần 3) 6 câu, Tăng trưởng (phần 4) 6 câu');
 var sess5 = callPost('getSession', tok, {});
-assert(sess5.data.stage_titles[4].indexOf('Buổi 3') === 0 && sess5.data.stage_titles[5].indexOf('Buổi 4') === 0, 'Cổng khách có tên phần Buổi 3, Buổi 4');
-assert(sess5.data.report && sess5.data.report.scope_max_stage === 3, 'Báo cáo cho cổng khách ghi phạm vi (v32: tới Buổi 2) để Buổi 3–4 vẫn trả lời được');
+assert(sess5.data.stage_titles[3].indexOf('Nội dung') === 0 && sess5.data.stage_titles[4].indexOf('Rà soát') === 0, 'Cổng khách có tên phần Nội dung & Rà soát');
+assert(sess5.data.report && sess5.data.report.scope_max_stage === 2, 'Báo cáo cho cổng khách ghi phạm vi (v32: tới phần 2 gộp Buổi 1–2) để phần 3–4 vẫn trả lời được');
 var dos = buildAiDossier_(cid, false);
 assert(dos.text.indexOf('Q26') === -1 && dos.text.indexOf('Q37') === -1, 'Hồ sơ chẩn đoán Stage 3 không liệt kê Q26–Q37 là "thiếu"');
+var c3 = callAdmin('ccCompleteAndOpenNextStage', { client_id: cid, stage: 3 });
+assert(c3.ok && c3.data.opened_stage === 4 && findClientById_(cid).stages_open.indexOf(4) !== -1, 'v32: chốt phần 3 → mở phần 4');
 var c4 = callAdmin('ccCompleteAndOpenNextStage', { client_id: cid, stage: 4 });
-assert(c4.ok && c4.data.opened_stage === 5 && findClientById_(cid).stages_open.indexOf(5) !== -1, 'v32: chốt Buổi 3 (phần 4) → mở Buổi 4 (phần 5)');
-var c5 = callAdmin('ccCompleteAndOpenNextStage', { client_id: cid, stage: 5 });
-assert(c5.ok && c5.data.opened_stage === null, 'v32: phần 5 là phần cuối');
+assert(c4.ok && c4.data.opened_stage === null, 'v32: phần 4 là phần cuối');
 var solo4 = ccCreateClient({ name: 'Solo Module A', field: 'Luật', template: 'v32-solo' });
 var soloSess = handleGetSession_(findClientById_(solo4.client_id), {});
 assert(soloSess.ok && solo4.client.template === 'v32-solo' &&
-  resolveClientQuestions_(findClientById_(solo4.client_id), getStaticBundle_(), { stageFilter: 3, includeLive: true }).questions.some(function (q) { return q.code === 'A1'; }),
-  'Template v32-solo kèm 8 câu Module A (A1–A8) ở Buổi 2');
-// Sheet đã có template v32 bản 3 phần → setup nâng 1 lần, không đụng lần 2
+  resolveClientQuestions_(findClientById_(solo4.client_id), getStaticBundle_(), { stageFilter: 2, includeLive: true }).questions.some(function (q) { return q.code === 'A1'; }),
+  'Template v32-solo kèm 8 câu Module A (A1–A8) ở phần Khám phá & Chẩn đoán (stage 2)');
+// Sheet đã có template v32 bản cũ 3 phần → setup nâng 1 lần sang 4 phần mới, không đụng lần 2
 upsertRowByHeader_(TABS.TEMPLATES, {
-  codes: getSeedQuestionsV32_().filter(function (q) { return q.stage <= 3; }).map(function (q) { return q.code; }).join('|'),
+  codes: getSeedQuestionsV32_().filter(function (q) { return q.stage <= 2; }).map(function (q) { return q.code; }).join('|'),
   stage_titles: 'Chuẩn bị trước buổi gặp|Buổi 1 – Con người & năng lực|Buổi 2 – Khách hàng, định vị & kinh doanh'
 }, function (r) { return String(r.template_id) === 'v32'; });
 var upA = setupWorkbook();
 var tplRow = readTabAsObjects_(TABS.TEMPLATES).filter(function (r) { return String(r.template_id) === 'v32'; })[0];
-assert(upA.v32TemplateUpgraded === true && parsePipeList_(tplRow.stage_titles).length === 5 && parsePipeList_(tplRow.codes).indexOf('Q37') !== -1,
-  'Nâng template v32 cũ: thêm Buổi 3–4 + mã Q26–Q37');
+assert(upA.v32TemplateUpgraded === true && parsePipeList_(tplRow.stage_titles).length === 4 && parsePipeList_(tplRow.codes).indexOf('Q37') !== -1,
+  'Nâng template v32 cũ sang 4 phần chuẩn (gộp Buổi 1+2 + Q26–Q37)');
 assert(setupWorkbook().v32TemplateUpgraded === false, 'Nâng template v32 chỉ chạy 1 lần');
 
 // ==================== 6. AI thật qua Claude API giả lập (Batch) + QA thử lại ====================
@@ -534,23 +534,23 @@ assert(STAGE_CHECKLIST_LABELS === STAGE_CHECKLIST_LABELS_V32 &&
   'STAGE_CHECKLIST_LABELS thống nhất hoàn toàn với chuẩn V3.2 (0 dấu vết 1.1.5 MECE cũ)');
 
 var v32ChecklistOk = typeof STAGE_CHECKLIST_LABELS_V32 === 'object' &&
-  [1, 2, 3, 4, 5].every(function (s) {
+  [1, 2, 3, 4].every(function (s) {
     var arr = STAGE_CHECKLIST_LABELS_V32[s];
     return Array.isArray(arr) && arr.length === 4 && arr.every(function (x) { return typeof x === 'string' && x.trim().length > 0; });
   });
 assert(v32ChecklistOk &&
   STAGE_CHECKLIST_LABELS_V32[1].join(' ').indexOf('Q03A') !== -1 &&
   STAGE_CHECKLIST_LABELS_V32[2].join(' ').indexOf('Q15') !== -1 &&
-  STAGE_CHECKLIST_LABELS_V32[3].join(' ').indexOf('G2') !== -1 &&
-  STAGE_CHECKLIST_LABELS_V32[4].join(' ').indexOf('Q26') !== -1 &&
-  STAGE_CHECKLIST_LABELS_V32[5].join(' ').indexOf('Q32') !== -1,
-  'STAGE_CHECKLIST_LABELS_V32 đủ 5 giai đoạn (Chuẩn bị + Buổi 1..4) khớp V3.2 & SOP V1.5');
+  STAGE_CHECKLIST_LABELS_V32[2].join(' ').indexOf('G2') !== -1 &&
+  STAGE_CHECKLIST_LABELS_V32[3].join(' ').indexOf('Q26') !== -1 &&
+  STAGE_CHECKLIST_LABELS_V32[4].join(' ').indexOf('Q32') !== -1,
+  'STAGE_CHECKLIST_LABELS_V32 đủ 4 phần chuẩn (Chuẩn bị · Khám phá & Chẩn đoán · Nội dung · Tăng trưởng)');
 
 var snapV32 = ccLoadSnapshot();
-assert(snapV32.checklistLabels && snapV32.checklistLabels[1].length === 4 && snapV32.checklistLabels[5].length === 4 &&
-  snapV32.checklistLabelsV32 && snapV32.checklistLabelsV32[1].length === 4 && snapV32.checklistLabelsV32[5].length === 4 &&
+assert(snapV32.checklistLabels && snapV32.checklistLabels[1].length === 4 && snapV32.checklistLabels[4].length === 4 &&
+  snapV32.checklistLabelsV32 && snapV32.checklistLabelsV32[1].length === 4 && snapV32.checklistLabelsV32[4].length === 4 &&
   JSON.stringify(snapV32.checklistLabelsV32) === JSON.stringify(STAGE_CHECKLIST_LABELS_V32),
-  'ccLoadSnapshot() trả về checklistLabels & checklistLabelsV32 đồng nhất 5 giai đoạn V3.2');
+  'ccLoadSnapshot() trả về checklistLabels & checklistLabelsV32 đồng nhất 4 giai đoạn V3.2');
 
 // 9.2 COS_STAGE_NAMES[5] & buildTodayTasks_ S4-RECEIVED
 assert(COS_STAGE_NAMES[5] === 'Đề xuất & Hợp đồng',
@@ -596,9 +596,9 @@ assert(anchorS3.indexOf('[Q03A]: 6 giờ mỗi tuần') !== -1 &&
   anchorS3.indexOf('[Q15]: Mục tiêu 20 khách B2B') !== -1,
   'ExportEngine v32 Buổi 2 (stage 3): neo đủ cả Q03A lẫn Q15');
 
-var evalS5 = buildEvalMarkdown_(expClientA.client_id, 5, 'R1', {});
-assert(evalS5.indexOf(STAGE_CHECKLIST_LABELS_V32[5][0]) !== -1,
-  'ExportEngine v32 Buổi 4 (stage 5) dùng STAGE_CHECKLIST_LABELS_V32[5]');
+var evalS4 = buildEvalMarkdown_(expClientA.client_id, 4, 'R1', {});
+assert(evalS4.indexOf(STAGE_CHECKLIST_LABELS_V32[4][0]) !== -1,
+  'ExportEngine v32 Tăng trưởng (stage 4) dùng STAGE_CHECKLIST_LABELS_V32[4]');
 
 // Nhánh B (không truyền branch, tự phát hiện Q03B có câu trả lời)
 var expClientB = ccCreateClient({ name: 'Phạm Hoàng Nam', field: 'Tài chính doanh nghiệp', salutation: 'anh' });

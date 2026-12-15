@@ -131,8 +131,8 @@ var boot = ccBootstrap();
 assert(boot.clients.length === 2, 'ccBootstrap trả đủ 2 khách');
 var bootC1 = boot.clients.filter(function (x) { return x.client_id === 'C001'; })[0];
 var bootC2 = boot.clients.filter(function (x) { return x.client_id === 'C002'; })[0];
-assert(bootC1 && bootC1.active_stage === 2 && bootC1.total === 10,
-  'V3.2: nộp Pre-work tự mở Buổi 1 (stage 2, 10 câu self+hybrid) cho C001');
+assert(bootC1 && bootC1.active_stage === 1 && bootC1.badge === 'submitted' && bootC1.answered === 2 && bootC1.total === 4,
+  'V3.2: nộp Pre-work khoá Pre-work chờ chuyên gia duyệt (KHÔNG tự mở Stage 2), tiến độ 2/4');
 assert(bootC2 && bootC2.badge === 'in_progress' && bootC2.answered === 1 && bootC2.total === 4,
   'ccBootstrap nhận diện đúng khách C002 đang điền Pre-work (1/4, in_progress)');
 
@@ -176,16 +176,16 @@ assert(ws2.preloadedCopy.allStagesAnswers.indexOf('Giai đoạn 1') !== -1 &&
   '1-Click Copy tất cả giai đoạn gộp sạch cả Phần 1 và Phần 2');
 
 // ==================== TEST 7: Nhánh A/B, Đóng link, Backup 14 bản & Rate-limit ====================
-ccUpdateClient({ client_id: 'C002', stages_open: [1, 2, 3], stages_locked: [1], branch: '', status: 'active' });
+ccUpdateClient({ client_id: 'C002', stages_open: [1, 2], stages_locked: [1], branch: '', status: 'active' });
 var s2Pre = callPost('getSession', c2.token);
-assert(s2Pre.data.needs_branch_choice === true, 'Khách v32 mở Phần 3 khi chưa chọn nhánh -> needs_branch_choice = true');
+assert(s2Pre.data.needs_branch_choice === true, 'Khách v32 mở Phần 2 khi chưa chọn nhánh -> needs_branch_choice = true');
 
 callPost('setBranch', c2.token, { branch: 'A' });
 callPost('saveAnswer', c2.token, { code: 'Q23A', answer: 'Nhánh A cũ' });
 callPost('setBranch', c2.token, { branch: 'B' });
-var ws3C2 = ccGetClientWorkspace('C002', 3, 'R1', false);
-assert(ws3C2.preloadedCopy.cleanAnswers.indexOf('Q23A') === -1 &&
-  ws3C2.preloadedCopy.cleanAnswers.indexOf('Q23B') !== -1,
+var ws2C2 = ccGetClientWorkspace('C002', 2, 'R1', false);
+assert(ws2C2.preloadedCopy.cleanAnswers.indexOf('Q23A') === -1 &&
+  ws2C2.preloadedCopy.cleanAnswers.indexOf('Q23B') !== -1,
   'Đổi nhánh A -> B chỉ xuất Q23B, không rò rỉ dữ liệu nhánh A cũ');
 
 ccUpdateClient({ client_id: 'C001', status: 'closed' });
@@ -410,6 +410,7 @@ var hasEmailFailLog = logsAfterEmailFail.some(function (l) {
 assert(subFailEmail.ok && subFailEmail.data.email_notified === false && hasEmailFailLog,
   'Hardening: Lỗi gửi Email không còn bị nuốt im lặng, được ghi đầy đủ vào EventLog');
 
+ccUpdateClient({ client_id: c3.client_id, stages_open: [1, 2], stages_locked: [1] });
 var origGetLock = LockService.getScriptLock;
 LockService.getScriptLock = function () {
   return { tryLock: function () { return false; }, releaseLock: function () {} };

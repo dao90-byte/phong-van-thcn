@@ -186,6 +186,15 @@ assert(Logic.formatVoiceSegment('sau đó mở rộng sang YouTube', 'Đầu ti�
   'voice: câu kế tiếp sau dấu chấm tự viết hoa và kết thúc bằng dấu chấm');
 assert(Logic.formatVoiceSegment('tôi có nên mở rộng không?', 'Câu trước.') === 'Tôi có nên mở rộng không?',
   'voice: không thêm dấu chấm trùng nếu câu đã có dấu hỏi/chấm than/chấm');
+var sampleMerged = [
+  { code: 'Q05', group: 'B1.N1' }, { code: 'Q07', group: 'B1.N2' },
+  { code: 'Q10', group: 'B1.N3' }, { code: 'Q15', group: 'B1.N4' },
+  { code: 'Q16A', group: 'B2.N1' }, { code: 'Q19', group: 'B2.N2' },
+  { code: 'Q23A', group: 'B2.N4' }
+];
+var chs = Logic.groupQuestionsIntoChapters(sampleMerged);
+assert(chs.length === 4 && chs[0].questions.length === 2 && chs[3].questions[0].code === 'Q23A',
+  'chapters: chia giai đoạn gộp Buổi 1+2 thành 4 phần nhỏ nhẹ nhàng cho khách');
 
 print('\n==============================');
 print('CLIENT LOGIC TESTS: ' + passed + ' passed, ' + failed + ' failed');

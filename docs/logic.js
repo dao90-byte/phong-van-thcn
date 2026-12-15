@@ -380,6 +380,57 @@
   }
 
   /**
+   * Chia danh sách câu hỏi trong 1 giai đoạn dài (VD: Stage 2 gộp Buổi 1 + Buổi 2)
+   * thành các chặng nhỏ 3–6 câu (~5–7 phút/chặng) để khách hàng thong thả hoàn thành, không áp lực.
+   * Trả về mảng chapter: [{ id, index, title, subtitle, questions, estMinutes }].
+   */
+  function groupQuestionsIntoChapters(stageQuestions) {
+    var qs = Array.isArray(stageQuestions) ? stageQuestions : [];
+    if (qs.length <= 6) return [];
+
+    var defs = [
+      { id: 'c1', groups: ['B1.N1', 'B1.N2'], title: 'Con người & Hành trình', subtitle: 'Năng lực tự nhiên, câu chuyện nghề và những dấu ấn thực tế.' },
+      { id: 'c2', groups: ['B1.N3', 'B1.N4'], title: 'Giá trị, Ranh giới & Mục tiêu', subtitle: 'Bài học nghề nghiệp, nguyên tắc sống và đích đến 6–12 tháng.' },
+      { id: 'c3', groups: ['B2.N1', 'B2.N2', 'B2.N3'], title: 'Khách hàng & Góc nhìn Khác biệt', subtitle: 'Chân dung khách hàng lý tưởng, quan điểm riêng và tuyên bố định vị.' },
+      { id: 'c4', groups: ['B2.N4', 'MA', 'MB', 'MC'], title: 'Mô hình Kinh doanh & Vận hành', subtitle: 'Sản phẩm chủ lực, quy trình bàn giao và năng lực đáp ứng.' }
+    ];
+
+    var chapters = [];
+    var used = {};
+    defs.forEach(function (d) {
+      var list = qs.filter(function (q) {
+        var g = String(q.group || '').trim();
+        return d.groups.indexOf(g) !== -1;
+      });
+      if (list.length > 0) {
+        list.forEach(function (q) { used[q.code] = true; });
+        chapters.push({
+          id: d.id,
+          index: chapters.length + 1,
+          title: d.title,
+          subtitle: d.subtitle,
+          questions: list,
+          estMinutes: Math.max(4, Math.round(list.length * 1.5))
+        });
+      }
+    });
+
+    var rest = qs.filter(function (q) { return !used[q.code]; });
+    if (rest.length > 0) {
+      chapters.push({
+        id: 'c_extra',
+        index: chapters.length + 1,
+        title: 'Nội dung chuyên sâu bổ sung',
+        subtitle: 'Các câu hỏi mở rộng theo đặc thù mô hình của anh chị.',
+        questions: rest,
+        estMinutes: Math.max(4, Math.round(rest.length * 1.5))
+      });
+    }
+
+    return chapters.length >= 2 ? chapters : [];
+  }
+
+  /**
    * Chuẩn hoá một lượt nói đã chốt (isFinal): tự viết hoa chữ cái đầu (chuẩn tiếng Việt)
    * khi bắt đầu câu mới và tự thêm dấu chấm "." cuối câu nếu chưa có dấu kết câu.
    */
@@ -415,6 +466,7 @@
     dequeuePendingSave: dequeuePendingSave,
     renderMarkdown: renderMarkdown,
     stageTitle: stageTitle,
+    groupQuestionsIntoChapters: groupQuestionsIntoChapters,
     formatVoiceSegment: formatVoiceSegment
   };
 }));
