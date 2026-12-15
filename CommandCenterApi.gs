@@ -340,7 +340,7 @@ function ccGetClientWorkspace(clientId, stage, round, anonymize) {
 
 function generateNextClientId_() {
   var clients = readTabAsObjects_(TABS.CLIENTS);
-  var maxNum = 0;
+  var maxNum = idFloor_('C');
   clients.forEach(function (c) {
     var m = String(c.client_id || '').match(/(\d+)$/);
     if (m) {
@@ -427,6 +427,7 @@ function ccCreateClient(input) {
 function ccUpdateClient(input) {
   var clientId = String((input && input.client_id) || '').trim();
   if (!clientId) throw new Error('Thiếu mã khách hàng.');
+  if (!findClientById_(clientId)) throw new Error('Khách ' + clientId + ' không còn trong hệ thống.');
 
   var patch = {};
   if (input.name !== undefined) patch.name = String(input.name).trim();

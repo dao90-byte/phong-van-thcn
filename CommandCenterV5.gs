@@ -203,6 +203,103 @@ function ccSaveReportDraft(input) {
   });
 }
 
+// ==================== XÓA KHÁCH & ĐĂNG KÝ ====================
+var ID_FLOOR_PROP = 'THCN_ID_FLOOR';
+var DELETED_FOLDER_NAME = 'THCN_Khach_da_xoa';
+
+/** Số lớn nhất từng bị xóa của một loại mã: mã cũ không bao giờ cấp lại cho người khác (mã thanh toán, bản nháp trên máy khách). */
+function idFloor_(base) {
+  var map = parseJsonSafe_(PropertiesService.getScriptProperties().getProperty(ID_FLOOR_PROP), {}) || {};
+  return parseInt(map[base], 10) || 0;
+}
+
+function raiseIdFloor_(ids) {
+  var props = PropertiesService.getScriptProperties();
+  var map = parseJsonSafe_(props.getProperty(ID_FLOOR_PROP), {}) || {};
+  ids.forEach(function (id) {
+    var m = String(id).match(/^(.*?)(\d+)$/);
+    if (m) map[m[1]] = Math.max(parseInt(map[m[1]], 10) || 0, parseInt(m[2], 10));
+  });
+  props.setProperty(ID_FLOOR_PROP, JSON.stringify(map));
+}
+
+function getDeletedFolder_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('THCN_DELETED_FOLDER_ID');
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (e) {}
+  }
+  var folder = DriveApp.createFolder(DELETED_FOLDER_NAME);
+  props.setProperty('THCN_DELETED_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+/**
+ * Xóa khách và/hoặc đăng ký cùng mọi dữ liệu liên quan. input: { client_ids: [], lead_ids: [] }
+ * Trước khi xóa, ghi toàn bộ các dòng ra một tệp JSON trong Drive; ghi tệp lỗi thì dừng, chưa xóa gì.
+ * Xóa khách thì xóa luôn đăng ký đã tạo ra khách đó. Tab gốc (Clients, Leads) xóa sau cùng để lỗi giữa chừng vẫn xóa lại được.
+ */
+function ccDeleteRecords(input) {
+  function ids(v) {
+    return (Array.isArray(v) ? v : []).map(function (x) { return String(x || '').trim(); }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  }
+  var clientIds = ids(input && input.client_ids);
+  var leadIds = ids(input && input.lead_ids);
+  if (!clientIds.length && !leadIds.length) throw new Error('Chưa chọn ai để xóa.');
+  if (clientIds.length + leadIds.length > 100) throw new Error('Mỗi lần xóa tối đa 100 người.');
+
+  return withScriptLock_(function () {
+    function has(arr, v) { return arr.indexOf(String(v === undefined || v === null ? '' : v).trim()) !== -1; }
+    var ss = getActiveSpreadsheet_();
+    var hasLeads = Boolean(ss.getSheetByName(TABS.LEADS));
+    if (hasLeads) {
+      readTabAsObjects_(TABS.LEADS).forEach(function (l) {
+        var lid = String(l.lead_id || '').trim();
+        if (lid && has(clientIds, l.client_id) && !has(leadIds, lid)) leadIds.push(lid);
+      });
+    }
+    var owners = clientIds.concat(leadIds);
+    function byOwner(r) { return has(owners, r.client_id); }
+    var runIds = ss.getSheetByName(TABS.AI_RUNS) ? readTabAsObjects_(TABS.AI_RUNS).filter(byOwner).map(function (r) { return String(r.run_id || '').trim(); }).filter(Boolean) : [];
+    var plan = [
+      [TABS.RESPONSES, byOwner], [TABS.LIVE_NOTES, byOwner], [TABS.STAGE_REVIEWS, byOwner], [TABS.JOBS, byOwner],
+      [TABS.GATES, byOwner], [TABS.EVIDENCE, byOwner], [TABS.ARTIFACTS, byOwner],
+      [TABS.AI_STEPS, function (r) { return has(runIds, r.run_id); }], [TABS.AI_RUNS, byOwner], [TABS.JOURNEY, byOwner],
+      [TABS.LEADS, function (r) { return has(leadIds, r.lead_id); }],
+      [TABS.CLIENTS, function (r) { return has(clientIds, r.client_id); }]
+    ].filter(function (p) { return p[0] && ss.getSheetByName(p[0]); });
+
+    var dump = {}, driveIds = [];
+    plan.forEach(function (p) {
+      dump[p[0]] = readTabAsObjects_(p[0]).filter(p[1]).map(function (r) {
+        delete r._rowIndex;
+        if (r.pdf_file_id) driveIds.push(String(r.pdf_file_id));
+        var doc = String(r.doc_url || '').match(/\/d\/([\w-]+)/);
+        if (doc) driveIds.push(doc[1]);
+        [r.content, r.data_json, r.output].forEach(function (v) { if (String(v || '').indexOf('drive:') === 0) driveIds.push(String(v).slice(6)); });
+        return r;
+      });
+    });
+    var found = dump[TABS.CLIENTS].length + (hasLeads ? dump[TABS.LEADS].length : 0);
+    if (!found) throw new Error('Không còn thấy ' + owners.join(', ') + ' trong hệ thống.');
+
+    var stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone() || 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd_HHmmss');
+    var file;
+    try {
+      file = getDeletedFolder_().createFile('Da_xoa_' + stamp + '.json', JSON.stringify({ deleted_at: nowIso_(), tabs: dump }, null, 1), 'application/json');
+    } catch (e) {
+      throw new Error('Chưa xóa gì vì không lưu được bản dự phòng vào Drive: ' + (e && e.message ? e.message : e));
+    }
+
+    raiseIdFloor_(owners);
+    plan.forEach(function (p) { deleteRowsWhere_(p[0], p[1]); });
+    // Báo cáo và tệp AI của khách chuyển vào thùng rác Drive (Google giữ 30 ngày)
+    driveIds.forEach(function (id) { try { DriveApp.getFileById(id).setTrashed(true); } catch (e) {} });
+    logEvent_('WARN', 'RECORDS_DELETED', '', '', owners.join(', ') + ' | ' + file.getId());
+    return { client_ids: clientIds, lead_ids: leadIds, deleted: found, backup_file_id: file.getId() };
+  });
+}
+
 function ccUpgradeV5() {
   return upgradeToV5_();
 }
@@ -228,6 +325,8 @@ function dispatchAdminV5_(action, payload) {
     case 'ccLeadDecide': return ccLeadDecide(payload);
     case 'ccLeadUndo': return ccLeadUndo(payload);
     case 'ccLeadMarkPaid': return ccLeadMarkPaid(payload);
+    case 'ccLeadSeen': return ccLeadSeen(payload);
+    case 'ccDeleteRecords': return ccDeleteRecords(payload);
     case 'ccLeadRequalify': return ccLeadRequalify(payload);
     case 'ccCreateLead': return ccCreateLead(payload);
     case 'ccListLeads': return buildLeadsSnapshot_();
