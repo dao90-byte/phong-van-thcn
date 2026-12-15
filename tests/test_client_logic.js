@@ -180,6 +180,12 @@ assert(Logic.stripQuestionCodes('Nhóm khách hàng anh chị đã chọn ở c�
   'v4.2: stripQuestionCodes ẩn mã câu nội bộ khỏi văn bản hiển thị cho khách');
 assert(Logic.estimateStageTotal(5, true, false, 3) === 8 && Logic.estimateStageTotal(8, true, true, 3) === 8,
   'v4.2: estimateStageTotal tính trước số câu nhánh A/B để thanh tiến độ không nhảy lùi');
+assert(Logic.formatVoiceSegment('đầu tiên tôi xây dựng kênh LinkedIn', '') === 'Đầu tiên tôi xây dựng kênh LinkedIn.',
+  'voice: tự viết hoa chữ cái đầu tiếng Việt (đ -> Đ) và tự thêm dấu chấm cuối câu');
+assert(Logic.formatVoiceSegment('sau đó mở rộng sang YouTube', 'Đầu tiên tôi xây dựng kênh LinkedIn.') === 'Sau đó mở rộng sang YouTube.',
+  'voice: câu kế tiếp sau dấu chấm tự viết hoa và kết thúc bằng dấu chấm');
+assert(Logic.formatVoiceSegment('tôi có nên mở rộng không?', 'Câu trước.') === 'Tôi có nên mở rộng không?',
+  'voice: không thêm dấu chấm trùng nếu câu đã có dấu hỏi/chấm than/chấm');
 
 print('\n==============================');
 print('CLIENT LOGIC TESTS: ' + passed + ' passed, ' + failed + ' failed');

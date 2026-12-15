@@ -1200,8 +1200,13 @@
         var interim = '';
         for (var i = event.resultIndex; i < event.results.length; i++) {
           var t = event.results[i][0].transcript;
-          if (event.results[i].isFinal) sessionFinal += t + ' ';
-          else interim += t;
+          if (event.results[i].isFinal) {
+            var prevAll = [baseText, (committedText + sessionFinal).trim()].filter(Boolean).join(' ');
+            var formatted = Logic.formatVoiceSegment(t, prevAll);
+            if (formatted) sessionFinal += formatted + ' ';
+          } else {
+            interim += t;
+          }
         }
         var combined = [baseText, (committedText + sessionFinal + interim).trim()].filter(Boolean).join(' ');
         targetInput.value = combined;

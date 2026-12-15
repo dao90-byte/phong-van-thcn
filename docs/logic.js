@@ -379,6 +379,24 @@
     return t ? String(t) : ('Phần ' + stage);
   }
 
+  /**
+   * Chuẩn hoá một lượt nói đã chốt (isFinal): tự viết hoa chữ cái đầu (chuẩn tiếng Việt)
+   * khi bắt đầu câu mới và tự thêm dấu chấm "." cuối câu nếu chưa có dấu kết câu.
+   */
+  function formatVoiceSegment(segment, prevText) {
+    var s = String(segment || '').replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    var prev = String(prevText || '').trim();
+    var startsSentence = !prev || /[.!?…\n]$/.test(prev);
+    if (startsSentence) {
+      s = s.charAt(0).toLocaleUpperCase('vi-VN') + s.slice(1);
+    }
+    if (!/[.!?…,:;]$/.test(s)) {
+      s += '.';
+    }
+    return s;
+  }
+
   return {
     detectInAppBrowser: detectInAppBrowser,
     extractTokenFromLocation: extractTokenFromLocation,
@@ -396,6 +414,7 @@
     enqueuePendingSave: enqueuePendingSave,
     dequeuePendingSave: dequeuePendingSave,
     renderMarkdown: renderMarkdown,
-    stageTitle: stageTitle
+    stageTitle: stageTitle,
+    formatVoiceSegment: formatVoiceSegment
   };
 }));
