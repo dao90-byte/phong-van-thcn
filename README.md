@@ -3,7 +3,7 @@
 Hệ thống phỏng vấn & tổng hợp thương hiệu cá nhân chuẩn **MECE 4 giai đoạn**, chạy hoàn toàn **0đ** trên **GitHub Pages + Google Apps Script + Google Sheets** với kiến trúc 3 lớp tinh gọn:
 
 - **Lớp 1 – Cổng khách hàng (`docs/`)**: giao diện tối giản, xưng `anh/chị`, lưu lạc quan **0ms**, giọng nói ở cả ô trả lời lẫn dẫn chứng bổ sung, điều hướng thông minh từ màn Xem lại, nhận diện Zalo WebView.
-- **Lớp 2 – Trung tâm Điều khiển 1 cửa (`gas/CommandCenter.html`)**: 1 màn hình 2 cột ngay trong Google Sheets thay thế 5 popup rời rạc, tích hợp thanh **1-Click Copy tức thì (0ms)** (Toàn bộ câu trả lời sạch · Copy tất cả GĐ · Bản đọc trước LLM · Bản đánh giá LLM · Link · Tin nhắn Zalo) và nút **1-Click Chốt & Mở giai đoạn tiếp theo**.
+- **Lớp 2 – Trung tâm Điều khiển (`gas/CommandCenter.html`, bản web `docs/admin.html`)**: 4 màn hình Hôm nay, Đăng ký mới, Khách hàng, Hệ thống; mỗi màn một việc. AI đang tạm ngừng, chuyên gia duyệt và thao tác mọi bước.
 - **Lớp 3 – CSDL & Tự động hóa (`gas/*.gs`)**: Google Sheets sắp xếp theo **3 vùng màu khoa học** (`Dashboard` xanh ngọc có thanh tiến độ `SPARKLINE` + màu trạng thái → `Questions`/`Templates`/`Config` hổ phách → kho dữ liệu thô xám có cảnh báo bảo vệ), **tự gửi Email kèm toàn bộ câu trả lời sạch ngay khi khách nộp bài**, và **sao lưu tự động mỗi Chủ nhật**.
 
 ---
@@ -27,7 +27,7 @@ phong-van-thcn/
 │   ├── ExportEngine.gs          # 4 định dạng 1-Click Copy + mẫu tin nhắn Zalo
 │   ├── CommandCenterApi.gs      # API nội bộ cho Trung tâm Điều khiển (bảo mật 2FA Google)
 │   ├── MenuAndBackup.gs         # Menu 5 mục tinh gọn + Sao lưu tự động Chủ nhật (giữ 8 bản)
-│   └── CommandCenter.html       # Trung tâm Điều khiển 2 cột 1 cửa
+│   └── CommandCenter.html       # Trung tâm Điều khiển 4 màn hình
 ├── scripts/
 │   └── release.sh               # 1 lệnh duy nhất: Test -> Kiểm tra danh xưng -> Sync nhánh gas -> Push
 └── tests/                       # Bộ kiểm thử tự động (jsc trên macOS)
@@ -35,16 +35,9 @@ phong-van-thcn/
 
 ---
 
-## Quy trình vận hành hàng ngày (Chỉ 1 cửa sổ)
+## Quy trình vận hành hàng ngày
 
-1. Mở Google Sheet **`CSDL Phỏng vấn THCN`** → chọn menu **`⚙️ Tư vấn THCN → 🎛️ Mở Trung tâm Điều khiển`**.
-2. **Thêm khách mới**: bấm **`+ Khách mới`** → nhập tên, lĩnh vực, template → bấm **1-click Copy Tin Zalo** gửi thẳng khách.
-3. **Khi khách bấm Gửi bài**: anh/chị nhận ngay **Email thông báo** kèm toàn bộ câu trả lời sạch để đọc nhanh trên điện thoại.
-4. **Copy 1 chạm (0ms)**: bấm vào tên khách ở cột trái → bấm:
-   - **`📋 Copy Toàn bộ Câu trả lời`** để dán sang Notion / Docs / Word / Zalo.
-   - **`🤖 Đọc trước LLM`** trước buổi gặp trực tiếp.
-   - **`📊 Đánh giá LLM`** sau buổi gặp (đã ghép sẵn ghi chú Live / Transcript + tóm tắt GĐ trước).
-5. **Chốt & Mở giai đoạn tiếp theo**: vào tab **`✅ Chốt & Chuyển GĐ`** → tick 4 mục nghiệm thu, dán tóm tắt chốt → bấm **`🚀 Chốt GĐ hiện tại & Mở GĐ tiếp theo`** → bấm **1-click Copy Tin Zalo** báo khách điền tiếp trên đúng link cũ.
+Xem `RUNBOOK.md` mục 1.
 
 ---
 

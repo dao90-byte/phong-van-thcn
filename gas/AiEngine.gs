@@ -15,6 +15,7 @@ var AI_API_BASE = 'https://api.anthropic.com/v1';
 var AI_API_VERSION = '2026-10-21';
 var AI_FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 var AI_MAX_QA_RETRIES = 1;
+var AI_PAUSED_MSG = 'AI đang tạm ngừng. Anh chị tự thao tác, hoặc bật lại AI ở mục Hệ thống.';
 
 // Giá USD / 1 triệu token (đầu vào, đầu ra). Cache đọc = 0.1× đầu vào, cache ghi = 1.25× đầu vào, Batch = 50%.
 var AI_PRICES = {
@@ -104,6 +105,7 @@ function getStepOutput_(step) {
 
 /** Tạo lượt chạy + các bước + việc cho động cơ. Không tạo trùng khi đã có lượt cùng loại đang chạy. */
 function startAiRun_(clientId, pipelineId, requestedBy) {
+  if (isAiPaused_()) throw new Error(AI_PAUSED_MSG);
   var active = readAiRuns_(clientId).filter(function (r) {
     return r.pipeline === pipelineId && (r.status === 'queued' || r.status === 'running');
   })[0];
@@ -147,7 +149,13 @@ function failAiRun_(runId, msg) {
 function aiAdvanceRun_(runId) {
   var run = getAiRun_(runId);
   if (!run) return { done: true };
-  if (run.status === 'done' || run.status === 'failed') return { done: true };
+  if (run.status === 'done' || run.status === 'failed' || run.status === 'cancelled') return { done: true };
+  if (isAiPaused_()) {
+    // Dừng hẳn lượt đang dở (không để chạy tiếp ngầm rồi đè lên việc chuyên gia đã làm)
+    updateAiRun_(runId, { status: 'cancelled', finished_at: nowIso_(), error: 'Dừng vì AI đang tạm ngừng' });
+    logEvent_('INFO', 'AI_RUN_CANCELLED', run.client_id, '', run.pipeline + ' ' + runId);
+    return { done: true };
+  }
 
   var mode = String(getConfigValue_('ai_mode', 'live')).toLowerCase() === 'mock' ? 'mock' : 'live';
   if (mode === 'live' && !getAnthropicKey_()) {
@@ -536,6 +544,7 @@ function claudeHeaders_(withFallback) {
 }
 
 function claudeFetch_(method, path, body, withFallback) {
+  if (isAiPaused_()) throw new Error(AI_PAUSED_MSG); // chốt chặn cuối: không yêu cầu nào tới Claude khi đang tạm ngừng
   var opts = { method: method, headers: claudeHeaders_(withFallback), muteHttpExceptions: true };
   if (body) { opts.contentType = 'application/json'; opts.payload = JSON.stringify(body); }
   var url = path.indexOf('http') === 0 ? path : (AI_API_BASE + path);
@@ -694,6 +703,7 @@ function renderReportMarkdown_(rep, scoring, moduleD) {
 /** notes: [{ index, text }] → [{ note_index, code, confidence, needs_pinning, pinning_question }] */
 function aiTagLiveNotes_(clientId, notes) {
   if (!notes || !notes.length) return [];
+  if (isAiPaused_()) throw new Error(AI_PAUSED_MSG);
   var def = getPipelineSteps_('LIVE_TAG')[0];
   if (!def) throw new Error('Thiếu pipeline LIVE_TAG (tab Pipelines). Hãy chạy Nâng cấp lên v5.');
   var mode = String(getConfigValue_('ai_mode', 'live')).toLowerCase() === 'mock' ? 'mock' : 'live';

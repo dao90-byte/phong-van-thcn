@@ -69,7 +69,13 @@ function parseJsonSafe_(raw, fallback) {
   try { var v = JSON.parse(String(raw || '')); return v === null || v === undefined ? fallback : v; } catch (e) { return fallback; }
 }
 
+/** Trạng thái lead chờ xét: AI đang chạy thì AI đọc trước, tạm ngừng thì thẳng tới chuyên gia. */
+function leadReviewStatus_() {
+  return isAiPaused_() ? 'WAIT_DECISION' : 'AI_REVIEW';
+}
+
 function readLeads_() {
+  var paused = isAiPaused_();
   return readTabAsObjects_(TABS.LEADS).filter(function (r) { return String(r.lead_id || '').trim(); }).map(function (r) {
     return {
       lead_id: String(r.lead_id || '').trim(), token: String(r.token || '').trim(),
@@ -77,7 +83,8 @@ function readLeads_() {
       name: String(r.name || '').trim(), salutation: String(r.salutation || '').trim(),
       phone: String(r.phone || '').trim(), email: String(r.email || '').trim(), field: String(r.field || '').trim(),
       source: String(r.source || 'OTHER').trim(), source_note: String(r.source_note || ''), service: String(r.service || ''),
-      answers: parseJsonSafe_(r.answers_json, {}), status: String(r.status || 'NEW').trim(),
+      answers: parseJsonSafe_(r.answers_json, {}),
+      status: paused && ['', 'NEW', 'AI_REVIEW'].indexOf(String(r.status || '').trim()) !== -1 ? 'WAIT_DECISION' : String(r.status || 'NEW').trim(),
       scores: parseJsonSafe_(r.score_json, null), score_total: r.score_total === '' || r.score_total === undefined ? null : parseInt(r.score_total, 10),
       ai_outcome: String(r.ai_outcome || ''), ai_confidence: String(r.ai_confidence || ''), ai_summary: String(r.ai_summary || ''),
       missing: parseJsonSafe_(r.missing_json, []), extra_answers: parseJsonSafe_(r.extra_answers, []),
@@ -252,9 +259,9 @@ function handleLeadSubmit_(p) {
       if (!dup.email && email) patch.email = email;
       if (!dup.phone && phone) patch.phone = phone;
       var reopen = ['NURTURE', 'DISQUALIFIED', 'PENDING_INFO', 'NEW'].indexOf(dup.status) !== -1;
-      if (reopen) patch.status = 'AI_REVIEW';
+      if (reopen) patch.status = leadReviewStatus_();
       updateLead_(dup.lead_id, patch, 'Đăng ký lại từ ' + source + (reopen ? ' → thẩm định lại' : ''));
-      if (reopen) enqueueJob_(dup.lead_id, 'lead_qualify', { lead_id: dup.lead_id }, 0);
+      if (reopen && !isAiPaused_()) enqueueJob_(dup.lead_id, 'lead_qualify', { lead_id: dup.lead_id }, 0);
       notifyConsultantLead_(dup, 'Lead đăng ký lại', name + ' vừa gửi form lần nữa (' + LEAD_SOURCES[source] + ').');
       logEvent_('INFO', 'LEAD_DUPLICATE', dup.lead_id, '', source);
       // Chỉ trả lại link cũ khi khớp cả SĐT lẫn email (tránh người khác xem hồ sơ chỉ bằng một số điện thoại)
@@ -274,16 +281,16 @@ function handleLeadSubmit_(p) {
       lead_id: leadId, token: token, created_at: now, updated_at: now, name: name, salutation: sal,
       phone: phone, email: email, field: answers.q1.slice(0, 200), source: source,
       source_note: String(p.source_note || '').trim().slice(0, 200), service: service,
-      answers_json: JSON.stringify(answers), status: 'AI_REVIEW', score_json: '', score_total: '',
+      answers_json: JSON.stringify(answers), status: leadReviewStatus_(), score_json: '', score_total: '',
       ai_outcome: '', ai_confidence: '', ai_summary: '', missing_json: '[]', extra_answers: '[]',
       dup_of: existingClient ? existingClient.client_id : '',
       history: JSON.stringify([{ at: now, note: 'Nhận đăng ký từ ' + LEAD_SOURCES[source] }])
     });
-    enqueueJob_(leadId, 'lead_qualify', { lead_id: leadId }, 0);
+    if (!isAiPaused_()) enqueueJob_(leadId, 'lead_qualify', { lead_id: leadId }, 0);
     logEvent_('INFO', 'LEAD_CREATED', leadId, '', source);
     var lead = getLead_(leadId);
     sendLeadEmail_(lead, 'thanks');
-    notifyConsultantLead_(lead, 'Lead mới', name + ' (' + LEAD_SOURCES[source] + ') vừa đăng ký. AI đang thẩm định.' +
+    notifyConsultantLead_(lead, 'Lead mới', name + ' (' + LEAD_SOURCES[source] + ') vừa đăng ký. ' + (isAiPaused_() ? 'Hồ sơ đang chờ anh chị duyệt.' : 'AI đang thẩm định.') +
       (existingClient ? ('\nLưu ý: trùng thông tin với khách cũ ' + existingClient.client_id + '.') : ''));
     return { ok: true, data: { lead_token: token, status: 'AI_REVIEW', duplicate: false } };
   } finally {
@@ -342,9 +349,10 @@ function handleLeadAnswerMore_(lead, p) {
   }).filter(function (a) { return a.a; });
   if (!clean.length) return { ok: false, code: 'INVALID', error: 'Anh chị vui lòng trả lời ít nhất một câu.' };
   var extra = (lead.extra_answers || []).concat(clean.map(function (a) { a.at = nowIso_(); return a; }));
-  updateLead_(lead.lead_id, { extra_answers: extra, status: 'AI_REVIEW' }, 'Khách bổ sung ' + clean.length + ' câu trả lời');
+  updateLead_(lead.lead_id, { extra_answers: extra, status: leadReviewStatus_() }, 'Khách bổ sung ' + clean.length + ' câu trả lời');
   cancelJobs_(lead.lead_id, 'lead_pending_timeout');
-  enqueueJob_(lead.lead_id, 'lead_qualify', { lead_id: lead.lead_id }, 0);
+  if (isAiPaused_()) notifyConsultantLead_(lead, 'Khách đã bổ sung thông tin', lead.name + ' vừa trả lời thêm ' + clean.length + ' câu. Hồ sơ đang chờ anh chị duyệt.');
+  else enqueueJob_(lead.lead_id, 'lead_qualify', { lead_id: lead.lead_id }, 0);
   return { ok: true, data: buildLeadPublicView_(getLead_(lead.lead_id)) };
 }
 
@@ -405,6 +413,11 @@ function leadQualifyMock_(lead) {
 function runLeadQualify_(leadId) {
   var lead = getLead_(leadId);
   if (!lead) return { done: true };
+  if (isAiPaused_()) {
+    // readLeads_ đã đổi AI_REVIEW → WAIT_DECISION khi đọc; ghi lại để hồ sơ không kẹt khi bật AI sau này
+    if (lead.status === 'WAIT_DECISION') updateLead_(leadId, { status: 'WAIT_DECISION' }, 'AI tạm ngừng – chờ chuyên gia duyệt');
+    return { done: true };
+  }
   if (['AI_REVIEW', 'NEW'].indexOf(lead.status) === -1) return { done: true };
   var mode = String(getConfigValue_('ai_mode', 'live')).toLowerCase() === 'mock' ? 'mock' : 'live';
   var out, usage = {}, model = 'mock';
@@ -752,11 +765,13 @@ function buildLeadsSnapshot_() {
 
 function buildLeadTasks_(leads) {
   var tasks = [];
+  var paused = isAiPaused_();
   (leads || []).forEach(function (l) {
     function add(priority, title, sub, tone) {
       tasks.push({ client_id: l.lead_id, lead_id: l.lead_id, name: l.name, who: l.name, priority: priority, title: title, sub: sub || '', action: 'open_lead', tone: tone || 'accent' });
     }
-    if (l.status === 'WAIT_DECISION') add(1, 'Thẩm định lead (G1)', (l.score_total !== null ? ('AI chấm ' + l.score_total + '/8 · gợi ý ' + (l.ai_outcome || '?') + '. ') : '') + (l.ai_summary || '').split('\n')[0], 'accent');
+    if (l.status === 'WAIT_DECISION' && paused) add(1, 'Duyệt đăng ký mới', l.service_label || 'Đọc thông tin rồi chọn cách phản hồi.', 'accent');
+    else if (l.status === 'WAIT_DECISION') add(1, 'Thẩm định lead (G1)', (l.score_total !== null ? ('AI chấm ' + l.score_total + '/8 · gợi ý ' + (l.ai_outcome || '?') + '. ') : '') + (l.ai_summary || '').split('\n')[0], 'accent');
     else if (l.status === 'PAY_CLAIMED') add(0, 'Khách báo đã chuyển phí chẩn đoán', 'Kiểm tra tài khoản (nội dung ' + leadPaymentCode_(l.lead_id) + ') rồi bấm "Đã nhận tiền".', 'amber');
     else if (l.status === 'NURTURE' && l.review_at && Date.parse(l.review_at) <= Date.now()) add(4, 'Đến hạn đánh giá lại lead', 'Nuôi dưỡng từ ' + (l.decided_at || '').slice(0, 10), 'amber');
     else if (l.decided_by === 'AI' && l.undo_until && Date.parse(l.undo_until) > Date.now()) add(2, 'AI vừa tự thẩm định: ' + (LEAD_STATUS[l.status] || {}).label, 'Có thể hoàn tác trước khi khách nhận email.', 'green');
@@ -794,6 +809,7 @@ function ccLeadMarkPaid(input) {
 function ccLeadRequalify(input) {
   var l = requireLead_(input);
   if (l.status === 'CONVERTED') throw new Error('Lead đã thành khách.');
+  if (isAiPaused_()) throw new Error(AI_PAUSED_MSG);
   updateLead_(l.lead_id, { status: 'AI_REVIEW' }, 'Chuyên gia yêu cầu AI chấm lại');
   enqueueJob_(l.lead_id, 'lead_qualify', { lead_id: l.lead_id }, 0);
   return { lead_id: l.lead_id, status: 'AI_REVIEW' };

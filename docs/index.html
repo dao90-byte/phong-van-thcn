@@ -23,8 +23,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:wght@500;600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="brand-system.css?v=20261215t">
-  <link rel="stylesheet" href="styles.css?v=20261215t">
+  <link rel="stylesheet" href="brand-system.css?v=20261215x">
+  <link rel="stylesheet" href="styles.css?v=20261215x">
 </head>
 <body>
   <!-- Cảnh báo trình duyệt nhúng Zalo / Messenger -->
@@ -177,12 +177,17 @@
       </div>
     </section>
 
-    <!-- Màn hình 2: Câu hỏi (mỗi màn 1 câu tập trung cao độ) -->
+    <!-- Màn hình 2: Buổi phỏng vấn (cùng nhịp với buổi gặp trực tiếp: Thuận hỏi, khách trả lời, Thuận hỏi thêm) -->
     <section id="viewQuestion" class="surface-card question-card hidden">
-      <div id="qChapterBar" class="chapter-bar">
-        <button id="backToHubBtn" class="chapter-back-btn" type="button">← Tổng quan</button>
-        <span id="qChapterLabel" class="chapter-label"></span>
+      <div class="talk-bar">
+        <div class="talk-part">
+          <span id="qPartLabel" class="talk-part-no"></span>
+          <span id="qPartTitle" class="talk-part-title"></span>
+        </div>
+        <button id="pauseBtn" class="chapter-back-btn" type="button">Tạm nghỉ</button>
       </div>
+
+      <div id="qNav" class="qnav" role="group" aria-label="Chọn câu hỏi trong phần này"></div>
 
       <div id="pauseToast" class="pause-toast hidden" role="status">
         Đã lưu an toàn mọi câu trả lời. Anh chị có thể đóng trang nghỉ ngơi và mở lại đúng đường link này bất cứ lúc nào để làm tiếp.
@@ -191,100 +196,102 @@
         <b>Phần này đã được chốt</b> sau buổi làm việc trước. Anh chị có thể xem lại câu trả lời của mình mà không cần chỉnh sửa thêm.
       </div>
 
-      <div id="qContextEcho" class="context-echo hidden">
-        <span id="qContextEchoLabel" class="context-echo-label"></span>
-        <p id="qContextEchoText" class="context-echo-text"></p>
+      <!-- Lượt 1: Thuận đặt câu hỏi -->
+      <div id="qTurn" class="turn">
+        <div id="qNumber" class="ask-label"></div>
+        <p id="qOpening" class="turn-opening hidden"></p>
+
+        <div id="qContextEcho" class="said hidden">
+          <span id="qContextEchoLabel" class="said-label"></span>
+          <p id="qContextEchoText" class="said-text"></p>
+        </div>
+
+        <h2 id="qTitle" class="question-text"></h2>
+        <div id="qNotes" class="question-notes hidden"></div>
+
+        <p id="qHintBox" class="turn-hint hidden"><b>Gợi ý:</b> <span id="qHintText"></span></p>
+
+        <details id="qProbesBox" class="turn-probes hidden">
+          <summary>Câu hỏi gợi mở</summary>
+          <ul id="qProbesList"></ul>
+        </details>
       </div>
 
-      <h2 id="qTitle" class="question-text"></h2>
-      <div id="qNotes" class="question-notes hidden"></div>
-
-      <div id="qHintBox" class="hint-box hidden">
-        <span class="hint-label">Gợi ý</span>
-        <p id="qHintText"></p>
-      </div>
-
-      <details id="qProbesBox" class="probes-box hidden">
-        <summary>Xem thêm câu hỏi gợi mở</summary>
-        <ul id="qProbesList"></ul>
-      </details>
-
-      <div class="editor-wrap">
-        <textarea id="answerInput" class="answer-textarea" rows="6" placeholder="Nhập câu trả lời của anh chị tại đây (hoặc bấm nút micro trên bàn phím điện thoại để nói)..."></textarea>
-        <div class="editor-toolbar">
-          <div class="toolbar-left">
+      <!-- Lượt 2: khách trả lời -->
+      <div id="answerTurn" class="reply">
+        <label class="sr-only" for="answerInput">Anh chị trả lời</label>
+        <div class="composer">
+          <div id="answerBar" class="composer-bar">
             <button id="voiceBtn" class="voice-btn hidden" type="button">
               <span class="voice-dot"></span>
-              <span id="voiceBtnLabel">Nói thành chữ</span>
+              <span id="voiceBtnLabel">Bấm để nói</span>
             </button>
-            <span id="mobileMicTip" class="mic-tip">Mẹo: dùng phím micro trên bàn phím điện thoại để đọc nhanh</span>
+            <span id="wordCountLabel" class="word-count"></span>
           </div>
-          <span id="wordCountLabel" class="word-count">0 từ</span>
-        </div>
-        <div id="voiceStatus" class="voice-status hidden"></div>
-      </div>
-
-      <!-- Khung bổ sung sau nhắc đóng đinh bằng chứng (Evidence Pinning) -->
-      <div id="evidenceBox" class="evidence-box hidden">
-        <div class="evidence-head">
-          <span class="evidence-icon" aria-hidden="true">✦</span>
-          <div>
-            <strong>Bổ sung thêm một dẫn chứng cụ thể</strong>
-            <p id="evidenceReason" class="evidence-reason"></p>
-          </div>
-        </div>
-        <p class="evidence-prompt">Anh chị có thể ghi thêm <b>1 con số</b>, <b>1 tình huống thực tế</b> hoặc <b>1 câu nói nguyên văn</b> không?</p>
-        <textarea id="extraInput" class="answer-textarea extra-textarea" rows="3" placeholder="Ví dụ: tháng 8 vừa rồi có 3 khách nhắn hỏi, doanh thu tăng 25%..."></textarea>
-        <div class="editor-toolbar extra-toolbar">
-          <div class="toolbar-left">
-            <button id="extraVoiceBtn" class="voice-btn hidden" type="button">
-              <span class="voice-dot"></span>
-              <span id="extraVoiceBtnLabel">Nói thành chữ</span>
-            </button>
-            <span id="extraMobileMicTip" class="mic-tip">Có thể dùng micro trên bàn phím điện thoại</span>
-          </div>
-        </div>
-        <div class="evidence-actions">
-          <button id="skipEvidenceBtn" class="btn btn-link" type="button">Bỏ qua phần bổ sung này</button>
+          <textarea id="answerInput" class="answer-textarea" rows="3" placeholder="Anh chị cứ nói tự nhiên như đang ngồi trò chuyện, hoặc gõ vào đây…"></textarea>
         </div>
       </div>
 
-      <!-- Hiển thị phần bổ sung đã lưu -->
-      <div id="savedExtraWrap" class="saved-extra hidden">
-        <span class="saved-extra-label">Dẫn chứng bổ sung đã lưu</span>
-        <textarea id="savedExtraInput" class="answer-textarea extra-textarea" rows="2" placeholder="Bổ sung dẫn chứng (tuỳ chọn)..."></textarea>
-        <div class="editor-toolbar extra-toolbar" id="savedExtraToolbar">
-          <div class="toolbar-left">
+      <!-- Lượt 3: Thuận hỏi thêm khi câu trả lời còn ngắn hoặc chung chung (tối đa 1 lần mỗi câu) -->
+      <div id="evidenceBox" class="followup hidden">
+        <div class="said">
+          <span class="said-label">Anh chị vừa trả lời</span>
+          <p id="evidenceSaid" class="said-text"></p>
+          <button id="editAnswerBtn" class="edit-link" type="button">Sửa</button>
+        </div>
+        <div class="ask-label">Câu hỏi bổ sung</div>
+        <h2 id="evidenceQuestion" class="question-text question-text--more"></h2>
+        <div class="reply">
+          <label class="sr-only" for="extraInput">Anh chị kể thêm</label>
+          <div class="composer">
+            <div class="composer-bar">
+              <button id="extraVoiceBtn" class="voice-btn hidden" type="button">
+                <span class="voice-dot"></span>
+                <span id="extraVoiceBtnLabel">Bấm để nói</span>
+              </button>
+            </div>
+            <textarea id="extraInput" class="answer-textarea" rows="3" placeholder="Ví dụ: tháng 8 vừa rồi có 3 khách nhắn hỏi, doanh thu tăng 25%…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phần khách đã kể thêm ở lượt hỏi thêm trước đó -->
+      <div id="savedExtraWrap" class="reply reply--more hidden">
+        <label class="reply-label" for="savedExtraInput">Câu hỏi bổ sung</label>
+        <div class="composer">
+          <div class="composer-bar" id="savedExtraToolbar">
             <button id="savedExtraVoiceBtn" class="voice-btn hidden" type="button">
               <span class="voice-dot"></span>
-              <span id="savedExtraVoiceBtnLabel">Nói thành chữ</span>
+              <span id="savedExtraVoiceBtnLabel">Bấm để nói</span>
             </button>
           </div>
+          <textarea id="savedExtraInput" class="answer-textarea answer-textarea--short" rows="2" placeholder="Anh chị có thể kể thêm ở đây…"></textarea>
         </div>
       </div>
 
-      <!-- Chỉ hiện khi đang xem lại: đi qua lại giữa các câu -->
-      <div id="reviewNav" class="q-review-nav hidden">
-        <button id="reviewPrevBtn" class="btn btn-ghost" type="button">← Câu trước</button>
-        <button id="reviewNextBtn" class="btn btn-ghost" type="button">Câu tiếp theo →</button>
-      </div>
+      <div id="voiceStatus" class="voice-status hidden" role="status"></div>
 
       <div class="q-footer sticky-actions">
         <div class="q-footer-left">
           <button id="prevBtn" class="btn btn-ghost" type="button">← Câu trước</button>
           <button id="skipBtn" class="btn btn-ghost" type="button">Làm sau</button>
-          <button id="pauseBtn" class="btn btn-ghost" type="button">Tạm nghỉ</button>
+          <button id="skipEvidenceBtn" class="btn btn-ghost hidden" type="button">Bỏ qua câu này</button>
+          <!-- Chỉ hiện khi đang xem lại: đi qua lại giữa các câu -->
+          <div id="reviewNav" class="q-review-nav hidden">
+            <button id="reviewPrevBtn" class="btn btn-ghost" type="button">← Câu trước</button>
+            <button id="reviewNextBtn" class="btn btn-ghost" type="button">Câu tiếp theo →</button>
+          </div>
         </div>
         <div class="q-footer-right">
-          <button id="nextBtn" class="btn btn-primary" type="button">Lưu &amp; Tiếp →</button>
+          <button id="nextBtn" class="btn btn-primary" type="button">Câu tiếp theo →</button>
         </div>
       </div>
     </section>
 
     <!-- Màn hình 2.5: Chọn nhánh A / B (V3.2 Pre-work & Buổi 2) -->
     <section id="viewBranch" class="surface-card branch-surface hidden">
-      <h2 class="section-heading">Hiện tại anh chị đã có doanh nghiệp hoặc mô hình kinh doanh riêng chưa?</h2>
-      <p class="muted branch-lead">Lựa chọn này giúp hệ thống mở đúng bộ câu hỏi chẩn đoán phù hợp nhất với giai đoạn hiện tại của anh chị.</p>
+      <h2 class="question-text">Hiện tại anh chị đã có doanh nghiệp hoặc mô hình kinh doanh riêng chưa?</h2>
+      <p class="turn-hint branch-lead">Câu trả lời này giúp Thuận chọn đúng bộ câu hỏi cho giai đoạn hiện tại của anh chị.</p>
 
       <div class="branch-grid">
         <button id="branchABtn" class="branch-card" type="button">
@@ -400,8 +407,8 @@
     </div>
   </aside>
 
-  <script src="config.js?v=20261215t"></script>
-  <script src="logic.js?v=20261215t"></script>
-  <script src="app.js?v=20261215t"></script>
+  <script src="config.js?v=20261215x"></script>
+  <script src="logic.js?v=20261215x"></script>
+  <script src="app.js?v=20261215x"></script>
 </body>
 </html>

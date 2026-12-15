@@ -745,6 +745,16 @@ function ccCompleteAndOpenNextStage(input) {
     lock.releaseLock();
   }
 
+  // Duyệt Phần 1 cũng là mở Phần 2 trên hành trình, để màn Hôm nay không nhắc lại việc đã làm
+  try {
+    if (stageNum === V32_PORTAL_STAGE.PREWORK && isV32Client_(client) && roundStr === DEFAULT_ROUND) {
+      var jny = getJourney_(clientId);
+      if (jny && ['S3-PREWORK', 'S3-BRIEF', 'S3-SESSION1'].indexOf(jny.substate) !== -1) setJourney_(clientId, { substate: 'S3-SESSION2' });
+    }
+  } catch (jErr) {
+    logEvent_('ERROR', 'JOURNEY_ERROR', clientId, stageNum, jErr && jErr.message ? jErr.message : String(jErr));
+  }
+
   var bundle = getStaticBundle_();
   var baseUrl = getClientAppBaseUrl_();
   return {

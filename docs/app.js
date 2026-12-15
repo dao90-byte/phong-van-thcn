@@ -151,11 +151,11 @@
       'consentNote', 'consentText', 'startBtn',
       'viewHub', 'hubBanner', 'hubOverallStat', 'hubChapters', 'hubToReviewBtn',
       'viewChapterDone', 'chapterDoneTitle', 'chapterDoneNote', 'chapterNextKicker', 'chapterNextTitle', 'chapterNextDesc', 'chapterNextBtn',
-      'viewQuestion', 'qChapterBar', 'backToHubBtn', 'qChapterLabel', 'pauseToast', 'lockedNotice',
+      'viewQuestion', 'qPartLabel', 'qPartTitle', 'qNav', 'pauseToast', 'lockedNotice', 'qTurn', 'qNumber', 'qOpening',
       'qContextEcho', 'qContextEchoLabel', 'qContextEchoText', 'qTitle', 'qNotes',
       'qHintBox', 'qHintText', 'qProbesBox', 'qProbesList',
-      'answerInput', 'voiceBtn', 'voiceBtnLabel', 'mobileMicTip', 'wordCountLabel', 'voiceStatus',
-      'evidenceBox', 'evidenceReason', 'extraInput', 'extraVoiceBtn', 'extraVoiceBtnLabel', 'extraMobileMicTip',
+      'answerTurn', 'answerBar', 'answerInput', 'voiceBtn', 'voiceBtnLabel', 'wordCountLabel', 'voiceStatus',
+      'evidenceBox', 'evidenceSaid', 'editAnswerBtn', 'evidenceQuestion', 'extraInput', 'extraVoiceBtn', 'extraVoiceBtnLabel',
       'skipEvidenceBtn',
       'savedExtraWrap', 'savedExtraInput', 'savedExtraToolbar', 'savedExtraVoiceBtn', 'savedExtraVoiceBtnLabel',
       'prevBtn', 'skipBtn', 'pauseBtn', 'reviewNav', 'reviewPrevBtn', 'reviewNextBtn', 'nextBtn',
@@ -178,6 +178,9 @@
 
     el.answerInput.addEventListener('input', onAnswerInput);
     el.savedExtraInput.addEventListener('input', onSavedExtraInput);
+    el.extraInput.addEventListener('input', onSavedExtraInput);
+    window.addEventListener('resize', fitAnswerBoxes);
+    el.editAnswerBtn.addEventListener('click', onEditAnswer);
 
     el.voiceBtn.addEventListener('click', function () {
       toggleVoiceFor(el.answerInput, el.voiceBtn, el.voiceBtnLabel);
@@ -191,16 +194,10 @@
 
     el.prevBtn.addEventListener('click', onPrevQuestion);
     el.skipBtn.addEventListener('click', onSkipQuestion);
-    if (el.pauseBtn) el.pauseBtn.addEventListener('click', onPauseInterview);
+    el.pauseBtn.addEventListener('click', onPauseInterview);
     el.reviewPrevBtn.addEventListener('click', function () { openReviewNeighbor(-1); });
     el.reviewNextBtn.addEventListener('click', function () { openReviewNeighbor(1); });
     el.nextBtn.addEventListener('click', onNextQuestion);
-    if (el.backToHubBtn) {
-      el.backToHubBtn.addEventListener('click', function () {
-        persistCurrentAnswer({ forceServer: true });
-        openHubView('');
-      });
-    }
     if (el.hubToReviewBtn) {
       el.hubToReviewBtn.addEventListener('click', openReviewView);
     }
@@ -631,7 +628,9 @@
   function onPauseInterview() {
     stopVoiceIfRunning();
     persistCurrentAnswer({ forceServer: true });
-    if (el.pauseToast) {
+    if (getChapterGate()) {
+      openHubView('Đã lưu phần anh chị vừa trả lời. Khi nào sẵn sàng, anh chị mở lại và trả lời tiếp nhé.');
+    } else {
       el.pauseToast.classList.remove('hidden');
       el.pauseToast.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
@@ -719,6 +718,73 @@
     return state.session.questions[state.currentIndex] || null;
   }
 
+  /** Các câu cùng phần với câu đang mở: đúng phạm vi của dãy số chọn câu. */
+  function getPartQuestions(q) {
+    var info = findChapterForCode(q.code);
+    if (info) return info.chapter.questions;
+    return state.session.questions.filter(function (x) { return x.stage === q.stage; });
+  }
+
+  function renderTalkHeader(q) {
+    var info = findChapterForCode(q.code);
+    var list = getPartQuestions(q);
+    var pos = list.indexOf(q) + 1;
+    el.qPartLabel.textContent = info ? 'Phần ' + info.chapter.index : stageName(q.stage);
+    el.qPartTitle.textContent = info ? txt(info.chapter.title) : '';
+    el.qNumber.textContent = 'Câu ' + pos;
+
+    // Câu mở đầu mỗi phần có thêm một lời dẫn, như lúc bắt đầu một buổi gặp
+    var resp = state.responses[q.code];
+    var opening = pos === 1 && !q.locked && !state.returnToReviewMode && !(resp && String(resp.answer || '').trim());
+    el.qOpening.textContent = opening ? txt('Mình bắt đầu nhé. Anh chị cứ kể tự nhiên, nhớ đến đâu nói đến đó.') : '';
+    el.qOpening.classList.toggle('hidden', !opening);
+    renderQuestionNav(q, list);
+  }
+
+  function renderQuestionNav(q, list) {
+    el.qNav.classList.toggle('hidden', list.length < 2);
+    el.qNav.innerHTML = list.map(function (x, i) {
+      var r = state.responses[x.code];
+      var done = Boolean(r && String(r.answer || '').trim());
+      return '<button type="button" data-code="' + escapeHtml(x.code) + '" class="' + (x === q ? 'on' : (done ? 'asked' : '')) + '"' +
+        (x === q ? ' aria-current="step"' : '') + ' aria-label="Câu ' + (i + 1) + (done ? ', đã trả lời' : ', chưa trả lời') + '">' + (i + 1) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(el.qNav.querySelectorAll('button'), function (btn) {
+      btn.addEventListener('click', function () {
+        var code = btn.getAttribute('data-code');
+        var idx = state.session.questions.findIndex(function (x) { return x.code === code; });
+        if (idx === -1 || idx === state.currentIndex) return;
+        jumpToQuestion(idx);
+      });
+    });
+  }
+
+  function jumpToQuestion(idx) {
+    stopVoiceIfRunning();
+    persistCurrentAnswer({ forceServer: false });
+    if (state.returnToReviewMode) {
+      var r = state.responses[state.session.questions[idx].code];
+      state.openedUnansweredFromReview = !(r && String(r.answer || '').trim());
+    }
+    openQuestionByIndex(idx);
+  }
+
+  /** Bật / tắt lượt "Câu hỏi bổ sung": câu trả lời vừa rồi thu lại thành lời đã nói, nhường chỗ cho câu hỏi mới. */
+  function setFollowUpMode(on) {
+    var q = getCurrentQuestion();
+    el.evidenceBox.classList.toggle('hidden', !on);
+    el.qTurn.classList.toggle('is-past', on);
+    el.answerTurn.classList.toggle('hidden', on);
+    el.skipEvidenceBtn.classList.toggle('hidden', !on);
+    if (on) {
+      el.skipBtn.classList.add('hidden');
+      el.reviewNav.classList.add('hidden');
+      el.prevBtn.parentNode.classList.remove('hidden');
+    } else if (q && !q.locked && !state.returnToReviewMode) {
+      el.skipBtn.classList.remove('hidden');
+    }
+  }
+
   function openQuestionByIndex(index) {
     stopVoiceIfRunning();
     el.voiceStatus.classList.add('hidden');
@@ -735,20 +801,8 @@
     var safeIndex = Math.max(0, Math.min(index, qs.length - 1));
     state.currentIndex = safeIndex;
     var q = qs[safeIndex];
-    if (el.pauseToast) el.pauseToast.classList.add('hidden');
-    var chInfo = findChapterForCode(q.code);
-    if (el.qChapterBar) {
-      if (chInfo) {
-        // Tên phần tự ẩn trên điện thoại để nhãn của mọi phần luôn gọn một dòng
-        el.qChapterLabel.innerHTML = 'Phần ' + chInfo.chapter.index + ' · ' +
-          '<span class="chapter-name">' + escapeHtml(txt(chInfo.chapter.title)) + ' · </span>Câu ' + chInfo.posInChapter + '/' + chInfo.chapter.questions.length;
-      } else {
-        // Giai đoạn không chia phần nhỏ vẫn dùng cùng một dòng nhãn, chỉ không có nút Tổng quan
-        var stageQs = qs.filter(function (x) { return x.stage === q.stage; });
-        el.qChapterLabel.textContent = stageName(q.stage) + ' · Câu ' + (stageQs.indexOf(q) + 1) + '/' + stageQs.length;
-      }
-      el.backToHubBtn.classList.toggle('hidden', !chInfo);
-    }
+    el.pauseToast.classList.add('hidden');
+    renderTalkHeader(q);
     var resp = state.responses[q.code] || { answer: '', answer_extra: '', input_mode: 'go', flags: [], matched_vague: [] };
 
     state.usedVoiceOnCurrent = resp.input_mode === 'noi' || resp.input_mode === 'hon_hop';
@@ -792,15 +846,13 @@
     if (q.locked) {
       el.lockedNotice.classList.remove('hidden');
       el.skipBtn.classList.add('hidden');
-      el.voiceBtn.classList.add('hidden');
-      el.mobileMicTip.classList.add('hidden');
+      el.answerInput.placeholder = '';
       el.prevBtn.textContent = state.returnToReviewMode ? '← Về trang xem lại' : '← Câu trước';
       el.prevBtn.disabled = !state.returnToReviewMode && safeIndex === 0;
-      el.nextBtn.textContent = isLastQuestionInView() ? 'Tới câu hiện tại →' : 'Xem câu tiếp →';
+      el.nextBtn.textContent = isLastQuestionInView() ? 'Tới câu hiện tại →' : 'Câu tiếp theo →';
     } else {
       el.lockedNotice.classList.add('hidden');
       el.skipBtn.classList.remove('hidden');
-      el.mobileMicTip.classList.remove('hidden');
       if (state.speechSupported) {
         el.voiceBtn.classList.remove('hidden');
         el.extraVoiceBtn.classList.remove('hidden');
@@ -811,26 +863,29 @@
       el.nextBtn.textContent = getNextButtonLabel();
     }
 
+    el.answerBar.classList.toggle('hidden', Boolean(q.locked));
+    setFollowUpMode(false);
+
     // Đang xem lại: thay "Tạm nghỉ" bằng cặp nút câu trước / câu tiếp theo để kiểm tra lần lượt từng câu
-    el.pauseBtn.classList.toggle('hidden', state.returnToReviewMode);
-    // Câu đã trả lời thì không còn gì để "Làm sau"; câu còn trống vẫn giữ nút này
+    el.pauseBtn.classList.toggle('hidden', state.returnToReviewMode || Boolean(q.locked));
+    if (state.returnToReviewMode) el.skipBtn.classList.add('hidden');
     var answeredReview = state.returnToReviewMode && Boolean(String(resp.answer || '').trim());
-    if (answeredReview) el.skipBtn.classList.add('hidden');
     // Khi nút chính đã là "Lưu & Về trang xem lại" thì không lặp thêm nút quay về
     var hideBack = answeredReview && !q.locked && computeNextTarget().type !== 'question';
     el.prevBtn.classList.toggle('hidden', hideBack);
-    el.prevBtn.parentNode.classList.toggle('hidden', hideBack);
     var hasReviewPrev = state.returnToReviewMode && findReviewNeighbor(-1) !== -1;
     var hasReviewNext = state.returnToReviewMode && findReviewNeighbor(1) !== -1;
     el.reviewPrevBtn.classList.toggle('hidden', !hasReviewPrev);
     el.reviewNextBtn.classList.toggle('hidden', !hasReviewNext);
     el.reviewNav.classList.toggle('hidden', !hasReviewPrev && !hasReviewNext);
+    el.prevBtn.parentNode.classList.toggle('hidden', hideBack && !hasReviewPrev && !hasReviewNext);
     // Phần đã khóa không có gì để lưu: chỉ cần cặp nút qua lại và nút quay về
     el.nextBtn.classList.toggle('hidden', state.returnToReviewMode && Boolean(q.locked));
 
     updateWordCountDisplay();
     updateHeaderProgress();
     showOnly('viewQuestion');
+    fitAnswerBoxes();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -852,14 +907,14 @@
     if (step) {
       if (step.type === 'finish') return 'Hoàn thành & Gửi cho ' + (CFG.CONSULTANT_NAME || 'Thuận') + ' →';
       if (step.type === 'chapterDone') return 'Hoàn thành Phần ' + step.chapter.index + ' →';
-      return 'Lưu & Tiếp →';
+      return 'Câu tiếp theo →';
     }
     var target = computeNextTarget();
     if (state.returnToReviewMode) {
       return target.type === 'question' ? 'Lưu & Tới câu chưa làm →' : 'Lưu & Về trang xem lại ✓';
     }
     if (target.type === 'review') return 'Lưu & Xem lại →';
-    return 'Lưu & Tiếp →';
+    return 'Câu tiếp theo →';
   }
 
   function computeNextTarget() {
@@ -890,10 +945,20 @@
     scheduleDualSave();
   }
 
+  /** Ô trả lời cao theo lời kể để luôn đọc được trọn câu, không phải cuộn bên trong ô. */
+  function fitAnswerBoxes() {
+    [el.answerInput, el.extraInput, el.savedExtraInput].forEach(function (box) {
+      if (!box.offsetParent) return;
+      box.style.height = 'auto';
+      box.style.height = box.scrollHeight + 'px';
+    });
+  }
+
   function updateWordCountDisplay() {
+    fitAnswerBoxes();
     var combined = el.answerInput.value + ' ' + (el.savedExtraWrap.classList.contains('hidden') ? '' : el.savedExtraInput.value);
     var wc = Logic.countWords(combined);
-    el.wordCountLabel.textContent = wc + ' từ';
+    el.wordCountLabel.textContent = wc ? wc + ' từ' : '';
   }
 
   function scheduleDualSave() {
@@ -1039,16 +1104,14 @@
   }
 
   function openReviewNeighbor(dir) {
-    stopVoiceIfRunning();
-    persistCurrentAnswer({ forceServer: false });
     var idx = findReviewNeighbor(dir);
-    if (idx === -1) {
-      openReviewView();
+    if (idx !== -1) {
+      jumpToQuestion(idx);
       return;
     }
-    var r = state.responses[state.session.questions[idx].code];
-    state.openedUnansweredFromReview = !(r && String(r.answer || '').trim());
-    openQuestionByIndex(idx);
+    stopVoiceIfRunning();
+    persistCurrentAnswer({ forceServer: false });
+    openReviewView();
   }
 
   function onSkipQuestion() {
@@ -1080,19 +1143,21 @@
       (!el.savedExtraWrap.classList.contains('hidden') && Boolean(el.savedExtraInput.value.trim()));
 
     // Kiểm tra đóng đinh bằng chứng (tối đa 1 lần / câu, chỉ khi chưa có bổ sung)
-    if (answer && !state.promptedCodes[q.code] && !hasExtraAlready) {
+    // Đang rà lại câu đã trả lời thì không hỏi thêm nữa
+    var rereading = state.returnToReviewMode && !state.openedUnansweredFromReview;
+    if (answer && !rereading && !state.promptedCodes[q.code] && !hasExtraAlready) {
       var check = Logic.evaluateEvidence(q, answer, state.session.config.vague_words);
       if (check.needsPrompt) {
         state.promptedCodes[q.code] = true;
-        el.evidenceReason.textContent = check.reason;
+        el.evidenceSaid.textContent = answer;
+        el.evidenceQuestion.textContent = txt(Logic.buildFollowUpQuestion(check));
         el.extraInput.value = '';
-        el.evidenceReason.textContent = txt(check.reason);
-        el.evidenceBox.classList.remove('hidden');
+        setFollowUpMode(true);
         el.nextBtn.textContent = getNextButtonLabel();
         // Lưu nền luôn câu trả lời chính trong lúc anh chị đọc nhắc bằng chứng
         persistCurrentAnswer({ forceServer: false });
-        el.extraInput.focus();
-        el.evidenceBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        el.extraInput.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
     }
@@ -1104,7 +1169,7 @@
       el.savedExtraWrap.classList.remove('hidden');
     }
     var skippedOpenEvidence = evidenceOpen && !extraFromBox;
-    el.evidenceBox.classList.add('hidden');
+    setFollowUpMode(false);
 
     // Lưu chạy nền (0ms lag) và chuyển ngay sang đích tiếp theo
     persistCurrentAnswer({
@@ -1114,9 +1179,17 @@
     goForwardAfterCurrent();
   }
 
+  /** "Sửa" ở lượt hỏi thêm: quay lại ô trả lời chính, giữ nguyên phần vừa kể thêm (nếu có). */
+  function onEditAnswer() {
+    stopVoiceIfRunning();
+    persistCurrentAnswer({ forceServer: false });
+    openQuestionByIndex(state.currentIndex);
+    el.answerInput.focus({ preventScroll: true });
+  }
+
   function onSkipEvidence() {
     stopVoiceIfRunning();
-    el.evidenceBox.classList.add('hidden');
+    setFollowUpMode(false);
     // Chuyển trang tức thì (không chờ mạng), đồng bộ cờ bo_qua_nhac chạy nền
     persistCurrentAnswer({ forceServer: true, extraOverrides: { addFlag: 'bo_qua_nhac' } });
     goForwardAfterCurrent();
@@ -1481,21 +1554,14 @@
   function setupVoiceAvailability() {
     var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     var inApp = Logic.detectInAppBrowser(navigator.userAgent).isInApp;
-    var p = detectPlatformInfo();
 
     // Hỗ trợ Web Speech API trên Chrome, Edge, Safari macOS, iOS Safari 14.5+ và Android Chrome (trừ trình duyệt nhúng)
     state.speechSupported = Boolean(SpeechRecognition) && !inApp;
 
-    // Luôn hiển thị nút "Nói thành chữ" nhất quán trên mọi nền tảng
+    // Luôn hiển thị nút "Bấm để nói" nhất quán trên mọi nền tảng
     el.voiceBtn.classList.remove('hidden');
     el.extraVoiceBtn.classList.remove('hidden');
     el.savedExtraVoiceBtn.classList.remove('hidden');
-
-    var shortTip = p.isMobile
-      ? 'Hoặc bấm micro trên bàn phím điện thoại'
-      : (p.isMac ? 'Hoặc bấm phím Fn 2 lần để đọc chính tả' : (p.isWin ? 'Hoặc bấm Win + H để đọc chính tả' : 'Hỗ trợ nói thành chữ'));
-    el.mobileMicTip.textContent = shortTip;
-    el.extraMobileMicTip.textContent = shortTip;
   }
 
   function toggleVoiceFor(targetInput, targetBtn, targetLabel) {
@@ -1526,7 +1592,7 @@
     state.wantVoiceActive = true;
     state.activeVoiceTarget = { input: targetInput, btn: targetBtn, label: targetLabel };
     targetBtn.classList.add('recording');
-    targetLabel.textContent = 'Đang nghe… (Bấm để dừng)';
+    targetLabel.textContent = 'Đang nghe… Bấm để dừng';
     el.voiceStatus.classList.add('hidden');
 
     var baseText = targetInput.value.trim();
@@ -1596,9 +1662,7 @@
           } catch (e) {}
         }
         resetVoiceButtonState();
-        if (targetInput === el.answerInput || targetInput === el.savedExtraInput) {
-          scheduleDualSave();
-        }
+        scheduleDualSave();
       };
 
       state.recognition = rec;
@@ -1633,7 +1697,7 @@
     state.wantVoiceActive = false;
     if (state.activeVoiceTarget) {
       state.activeVoiceTarget.btn.classList.remove('recording');
-      state.activeVoiceTarget.label.textContent = 'Nói thành chữ';
+      state.activeVoiceTarget.label.textContent = 'Bấm để nói';
       state.activeVoiceTarget = null;
     }
   }

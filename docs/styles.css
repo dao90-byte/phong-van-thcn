@@ -544,19 +544,47 @@ body {
   color: var(--ink-secondary);
 }
 
-/* ==================== CHAPTER BAR & PAUSE TOAST ==================== */
-.chapter-bar {
+/* ==================== BUỔI PHỎNG VẤN: THANH PHẦN & DÃY SỐ CÂU ==================== */
+.talk-bar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 16px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--border-subtle);
-  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
 }
+.talk-part { min-width: 0; line-height: 1.45; }
+.talk-part-no { display: block; font-size: 13.5px; font-weight: 600; color: var(--gold); }
+.talk-part-title { font-size: 16px; font-weight: 600; color: var(--ink); text-wrap: pretty; }
+
+.qnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 22px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.qnav button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color var(--transition), border-color var(--transition);
+}
+.qnav button:hover { border-color: var(--navy-80); }
+.qnav button.asked { border-color: var(--gold-border); background: var(--gold-soft); color: oklch(0.47 0.08 68); }
+.qnav button.on { border-color: var(--navy-80); background: var(--navy-80); color: var(--on-navy); }
+
 .chapter-back-btn {
-  padding: 6px 12px;
+  flex-shrink: 0;
+  padding: 8px 14px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg);
@@ -571,16 +599,6 @@ body {
   border-color: var(--gold-border);
   background: var(--surface-warm);
 }
-.chapter-label {
-  font-family: var(--font-body);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
-  margin-left: auto;
-  white-space: nowrap;
-}
-
 .pause-toast {
   margin-bottom: 18px;
   padding: 14px 18px;
@@ -608,27 +626,57 @@ body {
   line-height: 1.6;
 }
 
-.context-echo {
-  margin-bottom: 20px;
-  padding: 14px 18px;
-  border-radius: var(--radius-md);
-  background: var(--surface-subtle);
-  border-left: 3px solid var(--gold);
+/* ==================== LƯỢT HỎI – ĐÁP ==================== */
+.ask-label { margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--gold); }
+.turn-opening {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
 }
-.context-echo-label {
-  display: block;
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--gold);
-  margin-bottom: 4px;
+.turn-hint {
+  margin: -6px 0 0;
+  max-width: 64ch;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--ink-secondary);
 }
-.context-echo-text {
-  margin: 0;
-  font-size: 14.5px;
-  color: var(--ink-body);
+.turn-hint b { font-weight: 600; color: var(--gold); }
+.turn-probes { margin-top: 14px; }
+.turn-probes summary { font-size: 14.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.turn-probes ul { margin: 8px 0 0; padding-left: 20px; font-size: 15px; line-height: 1.65; color: var(--ink-body); }
+.turn-probes li { margin: 4px 0; }
+
+/* Lời khách đã nói: Lora, vạch vàng bên trái, giống màn Buổi gặp */
+.said { margin: 0 0 22px; padding: 2px 0 2px 18px; border-left: 3px solid var(--gold-rich); }
+.said-label { font-size: 14px; color: var(--ink-secondary); }
+.said-text {
+  margin: 2px 0 0;
+  font: 500 17.5px/1.7 var(--font-editorial);
+  color: var(--ink);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
+.edit-link {
+  margin: 2px 0 0 -6px;
+  padding: 5px 6px;
+  border: 0;
+  background: none;
+  font: 500 13px var(--font-body);
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+.edit-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Khi Thuận hỏi thêm, câu hỏi chính lùi lại thành phần đã qua */
+.turn.is-past .question-text { margin: 0 0 16px; font-size: 16px; font-weight: 500; line-height: 1.6; letter-spacing: 0; color: var(--ink-secondary); }
+.turn.is-past .ask-label,
+.turn.is-past .turn-opening,
+.turn.is-past .said,
+.turn.is-past .question-notes,
+.turn.is-past .turn-hint,
+.turn.is-past .turn-probes { display: none; }
+.followup .ask-label { margin-top: 28px; }
 
 .question-text {
   font-family: var(--font-body);
@@ -650,223 +698,76 @@ body {
 }
 .question-notes p + p { margin-top: 10px; }
 
-.hint-box {
-  margin: 0 0 18px;
-  padding: 15px 18px;
-  border-radius: var(--radius-md);
-  background: var(--surface-warm);
-  border: 1px solid var(--gold-border);
-}
-.hint-label {
-  display: block;
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--gold);
-  margin-bottom: 5px;
-}
-.hint-box p {
-  margin: 0;
-  font-size: 14.5px;
-  line-height: 1.65;
-  color: var(--ink-body);
-}
-
-.probes-box {
-  margin: 0 0 20px;
-  padding: 12px 16px;
-  border-radius: var(--radius-md);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-}
-.probes-box summary {
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-}
-.probes-box ul {
-  margin: 10px 0 2px;
-  padding-left: 20px;
-  font-size: 14.5px;
-  color: var(--ink-body);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-/* ==================== TEXTAREA & TOOLBAR ==================== */
-.editor-wrap {
-  margin-top: 6px;
-}
-
-.answer-textarea {
-  width: 100%;
-  min-height: 168px;
-  padding: 18px 20px;
-  border-radius: var(--radius-lg);
+/* ==================== KHUNG TRẢ LỜI ==================== */
+.reply { margin-top: 26px; }
+.reply--more { margin-top: 18px; }
+.reply-label { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.composer {
   border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
   background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 15.5px;
-  line-height: 1.7;
-  resize: vertical;
   transition: border-color var(--transition), background-color var(--transition), box-shadow var(--transition);
 }
-.answer-textarea::placeholder {
-  color: var(--ink-muted);
-}
-.answer-textarea:focus {
-  outline: none;
+.composer:focus-within {
   background: var(--surface);
   border-color: var(--navy-80);
   box-shadow: 0 0 0 4px var(--gold-soft);
 }
-.answer-textarea:disabled {
-  background: var(--surface-subtle);
-  color: var(--ink-secondary);
-  cursor: default;
+.answer-textarea {
+  display: block;
+  width: 100%;
+  min-height: 128px;
+  padding: 8px 20px 18px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--ink);
+  font: 500 17.5px/1.7 var(--font-editorial);
+  resize: none;
+  overflow: hidden;
 }
 
-.extra-textarea {
-  min-height: 92px;
-  background: var(--surface);
-}
-
-.editor-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
-  flex-wrap: wrap;
-}
-.toolbar-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
+.composer-bar.hidden + .answer-textarea { padding-top: 16px; min-height: 0; }
+.answer-textarea--short { min-height: 84px; }
+.answer-textarea::placeholder { font: 400 15.5px/1.7 var(--font-body); color: var(--ink-secondary); opacity: 1; }
+.answer-textarea:focus { outline: none; }
+.answer-textarea:disabled { color: var(--ink-body); cursor: default; opacity: 1; -webkit-text-fill-color: currentColor; }
+.composer-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 12px 12px 6px; }
 
 .voice-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 15px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--gold-rich);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition: border-color var(--transition), background-color var(--transition), color var(--transition);
 }
-.voice-btn:hover {
-  border-color: var(--gold-border);
-  background: var(--surface-warm);
-}
-.voice-btn.recording {
-  background: var(--navy-80);
-  border-color: var(--gold-bright);
-  color: var(--on-navy);
-}
-.voice-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--gold);
-}
-.voice-btn.recording .voice-dot {
-  background: oklch(0.68 0.19 25);
-  animation: pulse-dot 1.2s ease-in-out infinite;
-}
-
+.voice-btn:hover { background: var(--surface-warm); }
+.voice-btn.recording { background: var(--navy-80); border-color: var(--gold-bright); color: var(--on-navy); }
+.voice-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+.voice-btn.recording .voice-dot { background: oklch(0.68 0.19 25); animation: pulse-dot 1.2s ease-in-out infinite; }
 @keyframes pulse-dot {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.35); opacity: 0.65; }
 }
-
-.mic-tip {
-  font-size: 13px;
-  color: var(--ink-muted);
-}
-
-.word-count {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
+.word-count { margin-left: auto; padding-right: 6px; font-size: 13px; color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
 .voice-status {
-  margin-top: 10px;
-  padding: 10px 14px;
+  margin-top: 12px;
+  padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--surface-warm);
   border: 1px solid var(--gold-border);
-  font-size: 13.5px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.6;
   color: var(--ink-body);
-}
-
-/* ==================== EVIDENCE PINNING BOX ==================== */
-.evidence-box {
-  margin-top: 22px;
-  padding: 22px 24px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-warm);
-  border: 1.5px solid var(--gold-border);
-}
-
-.evidence-head {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin-bottom: 10px;
-}
-.evidence-icon {
-  color: var(--gold);
-  font-size: 18px;
-  line-height: 1.3;
-  flex-shrink: 0;
-}
-.evidence-head strong {
-  display: block;
-  font-family: var(--font-body);
-  font-size: 15px;
-  color: var(--ink);
-  margin-bottom: 2px;
-}
-.evidence-reason {
-  margin: 0;
-  font-size: 13.5px;
-  color: var(--ink-secondary);
-}
-.evidence-prompt {
-  margin: 0 0 12px;
-  font-size: 14.5px;
-  color: var(--ink-body);
-}
-.evidence-actions {
-  margin-top: 10px;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.saved-extra {
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border-subtle);
-}
-.saved-extra-label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-secondary);
-  margin-bottom: 8px;
 }
 
 /* ==================== BUTTONS (MIDNIGHT NAVY + PORCELAIN) ==================== */
@@ -963,9 +864,14 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 28px;
-  padding-top: 22px;
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 24px -42px -34px;
+  padding: 16px 42px calc(16px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border-subtle);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  background: var(--surface);
 }
 .q-footer-left,
 .q-footer-right {
@@ -1593,12 +1499,17 @@ body {
   .hub-footer { flex-direction: column; align-items: stretch; }
   .hub-footer .btn { width: 100%; }
   .question-text { font-size: 20px; }
+  .qnav { padding-bottom: 18px; margin-bottom: 20px; }
+  .composer-bar .voice-btn { flex: 1 1 100%; justify-content: center; }
+  .answer-textarea { min-height: 112px; padding: 6px 18px 16px; }
   .question-notes p { font-size: 15.5px; }
   .branch-grid { grid-template-columns: 1fr; }
-  .q-footer { flex-direction: column-reverse; align-items: stretch; }
-  .q-footer-left,
-  .q-footer-right { justify-content: space-between; }
+  .q-footer { flex-wrap: wrap; gap: 8px; margin: 18px -20px -24px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+  .q-footer-left { gap: 6px; }
+  .q-footer .btn { padding: 12px 8px; gap: 4px; font-size: 13.5px; letter-spacing: 0; white-space: nowrap; }
+  .q-footer-right { flex: 1 0 auto; order: 1; }
   .q-footer-right .btn { flex: 1; }
+  .q-footer-left { order: 0; }
   .review-card { padding: 6px 20px 0; }
   .review-group-title { font-size: 17px; padding-top: 26px; }
   .review-item { grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; width: calc(100% + 24px); margin: 0 -12px; padding: 22px 12px; }
@@ -1610,19 +1521,16 @@ body {
   .review-actions .btn { padding-left: 14px; padding-right: 14px; }
 }
 
-/* Xem lại từng câu: cặp nút câu trước / câu tiếp theo nằm trên hàng lưu */
-.q-review-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 28px; }
-.q-review-nav .btn { white-space: nowrap; }
-.q-review-nav #reviewNextBtn { margin-left: auto; }
+/* Xem lại từng câu: cặp nút câu trước / câu tiếp theo nằm cùng hàng nút */
+.q-review-nav { display: flex; gap: 10px; }
+.q-footer .btn { white-space: nowrap; }
+#prevBtn:disabled { display: none; }
 .q-footer-left.hidden + .q-footer-right { margin-left: auto; }
-.q-review-nav:not(.hidden) + .q-footer { margin-top: 18px; padding-top: 18px; }
-@media (max-width: 560px) {
-  .chapter-name { display: none; }
-}
 @media (max-width: 640px) {
-  .q-review-nav .btn { flex: 1; padding-left: 8px; padding-right: 8px; }
-  .q-review-nav:not(.hidden) + .q-footer .q-footer-left .btn { flex: 1; }
-  .q-footer-left.hidden + .q-footer-right { margin-left: 0; }
+  .q-review-nav { gap: 6px; flex: 1 1 100%; }
+  .q-review-nav .btn { flex: 1; }
+  .q-footer-left:has(.q-review-nav:not(.hidden)) { flex: 1 1 100%; flex-wrap: wrap; }
+  .q-footer-left:has(.q-review-nav:not(.hidden)) > .btn { flex: 1 1 100%; order: 2; }
 }
 
 /* ==================== PRINT & REDUCED MOTION ==================== */

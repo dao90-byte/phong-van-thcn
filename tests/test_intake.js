@@ -53,6 +53,7 @@ var env = resetGasMock();
 setupWorkbook();
 setAdminPin_('246810');
 upgradeToV5_();
+setConfig('ai_paused', 'FALSE'); // bộ này kiểm thử AI đang bật; luồng người duyệt ở test_ai_paused.js
 setConfig('ai_mode', 'mock');
 env.propsStore[PROP_KEYS.WEB_APP_URL] = 'https://example.github.io/thcn/index.html';
 assert(Boolean(env.ss.getSheetByName('Leads')), 'Tạo tab Leads khi nâng cấp');

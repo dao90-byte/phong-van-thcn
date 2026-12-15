@@ -12,10 +12,14 @@
 - **An toàn dữ liệu thật**: Không xóa hoặc ghi đè dữ liệu khách hàng thật trong `CSDL Phỏng vấn THCN` (`1GW8ldtGK-AYyr1R2uHgRv_X2LC_uu3M28v7TYKtrIMw`).
 
 ## 3. Quy trình phát hành & nâng cấp chuẩn
-1. Chạy 4 bộ kiểm thử (`test_gas.js`, `test_v5.js`, `test_intake.js`, `test_client_logic.js`), kiểm tra cú pháp JS (`docs/*.js`, `CommandCenter.html`, `admin.html`) và kiểm tra 0 chữ `bạn` trong `docs/` và `gas/`.
+1. Chạy 5 bộ kiểm thử (`test_gas.js`, `test_v5.js`, `test_intake.js`, `test_ai_paused.js`, `test_client_logic.js`), kiểm tra cú pháp JS (`docs/*.js`, `CommandCenter.html`, `admin.html`) và kiểm tra 0 chữ `bạn` trong `docs/` và `gas/`.
 2. Commit trên `main` (chỉ các file dự án, bỏ qua `system file/`) và chạy `./scripts/release.sh --push` để đồng bộ nhánh `gas` (15 file phẳng) và đẩy `main` + `gas` lên `origin`.
 3. Nâng cấp cấu trúc/dữ liệu mới trên Sheet thật `1GW8ldtGK-AYyr1R2uHgRv_X2LC_uu3M28v7TYKtrIMw` trong nền qua `AGY_ACCOUNT=daothuan90@gmail.com gsheets` (bổ sung cột/seed còn thiếu, idempotent, `--value-input RAW`).
 4. Triển khai Apps Script `THCN_App` (`1h8RuMF8BA6NCb0Q13AczVN8bS1H3qzxaR1dMtfX4zeBa9Hnx0rb9mqym`, tài khoản `daothuan90@gmail.com`) trong nền bằng `clasp` (khi `~/.clasprc.json` đã đăng nhập) vào đúng deployment hiện tại để giữ nguyên URL `/exec`, rồi xác minh endpoint `/exec` và dữ liệu Sheet.
+
+## 3b. Trung tâm Điều khiển & AI tạm ngừng (từ 15/12/2026)
+- **AI đang tạm ngừng** theo yêu cầu chủ sở hữu: khóa `ai_paused` trong `Config` (thiếu dòng hoặc để trống = tạm ngừng, chỉ `FALSE` mới bật). Khi tạm ngừng không có yêu cầu nào tới Claude và không Gate nào tự quyết; chuyên gia duyệt đăng ký, duyệt từng phần, viết và duyệt báo cáo. Không tự bật lại khi chưa được yêu cầu. Kiểm thử: `tests/test_ai_paused.js`.
+- **Mỗi màn hình một việc**: 4 mục Hôm nay, Đăng ký mới, Khách hàng, Hệ thống; trong hồ sơ khách có 5 tab Tổng quan, Câu trả lời, Buổi gặp, Báo cáo, Hồ sơ. Bước tiếp theo của mỗi khách chỉ tính ở một nơi: hàm `stepOf` trong `gas/CommandCenter.html`. Không hiện mã câu, mã trạng thái hay từ kỹ thuật ra giao diện.
 
 ## 4. Kiến trúc hệ thống chuẩn V3.2 (Tuyệt đối không dùng bộ 39 câu MECE cũ)
 - Toàn bộ hệ thống vận hành duy nhất theo **Interview & Diagnostic System V3.2** (`IDS-REL-2026-001`, 14/12/2026) và **Stage 3 SOP V1.5**:

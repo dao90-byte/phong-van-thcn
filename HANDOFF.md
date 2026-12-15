@@ -24,20 +24,20 @@ Tài liệu bàn giao nhanh để tiếp tục phát triển và vận hành d�
 ## 3. Tính năng hiện có (đến v3.3)
 - **Trung tâm Điều khiển Web độc lập (`docs/admin.html`)**: ghim bookmark trên trình duyệt, mở toàn màn hình tức thì (0ms từ cache `localStorage` + tự đồng bộ nền từ Sheet), không cần mở Google Sheets. Bảo vệ bằng mã PIN băm SHA-256 (`PROP_KEYS.ADMIN_PIN_HASH`, cài 1 lần trong menu Google Sheet `⚙️ Tư vấn THCN → Quản trị hệ thống → Đặt mã PIN Trung tâm Web`), chống dò mã PIN (rate-limit 10 lần/5 phút).
 - **Tải nhanh 0ms**: `ccLoadSnapshot()` đọc mỗi tab đúng 1 lượt (≤ 4 lượt đọc khi cache nóng), nhúng JSON trực tiếp vào `CommandCenter.html` khi mở hộp thoại; chuyển khách, chuyển giai đoạn và Copy 1-click xử lý hoàn toàn trên trình duyệt.
-- **Tab Câu trả lời chia 3 mục MECE**:
-  - `Tự điền`: câu tự điền + câu phỏng vấn trực tiếp đã lưu; hỗ trợ **chỉnh sửa trực tiếp tại chỗ** (`ccSaveResponse`) và tự cập nhật bản Copy / Xuất AI.
-  - `Lưu ý`: chỉ lọc các câu có cờ (`Hơi ngắn`, `Còn chung chung`, `Bỏ qua bổ sung`, `Đánh dấu làm sau`), cho phép sửa trực tiếp.
-  - `Trực tiếp`: chỉ hiện câu khách chưa trả lời, kèm khung trống nhập trực tiếp, **chế độ Nói (thu âm trực tiếp `vi-VN`)**, gợi ý đào sâu thu gọn và nút `Lưu câu này`.
-- **Xuất 1-click**: Copy câu trả lời sạch (GĐ này / tất cả GĐ), Xuất AI đọc trước / AI đánh giá, Copy link, Copy tin Zalo, chế độ ẩn tên khách.
+- **4 màn hình, mỗi màn một việc** (từ 15/12/2026): Hôm nay (việc cần làm, việc đầu tiên nổi bật), Đăng ký mới, Khách hàng, Hệ thống. Hồ sơ khách có 5 tab: Tổng quan (đang ở bước nào, bấm gì tiếp), Câu trả lời (đọc, sửa tại chỗ, duyệt phần), Buổi gặp (từng câu một, tự lưu, giọng nói, ghi nhanh, đồng hồ), Báo cáo (viết, xem như khách, duyệt gửi, thu hồi), Hồ sơ.
+- **Trang khách trả lời theo nhịp buổi gặp** (từ 15/12/2026, `viewQuestion` trong `docs/index.html`): dãy số câu của phần đang làm, "Câu N", khách bấm để nói hoặc gõ, rồi "Câu hỏi bổ sung" tối đa 1 lần khi câu trả lời ngắn hoặc chung chung (`Logic.buildFollowUpQuestion`, theo quy tắc, không dùng AI). Rà lại câu đã trả lời thì không hỏi thêm. "Tạm nghỉ" lưu và đưa về trang phần đang làm (thay nút "Tổng quan" cũ).
+- **AI tạm ngừng** (`Config` → `ai_paused`, mặc định `TRUE`): chuyên gia duyệt và thao tác toàn bộ; bật lại ở màn Hệ thống. Trạng thái mới `S3-WRITE` (chờ viết báo cáo); API mới `ccSaveReportDraft`, `ccSetAiPaused`.
+- Bản xuất cho AI (đọc trước, đánh giá) không còn trên Trung tâm; vẫn có trong `ExportEngine.gs`.
 
 ## 4. Lệnh kiểm thử & phát hành cục bộ (macOS)
 Máy dùng `jsc` tích hợp sẵn của macOS và `python3` (không cần `node`):
 
 ```bash
-# Chạy toàn bộ test: GAS v4 (70), v5 Stage 3 + Module D (120), Cửa vào Stage 1–2 (75), logic giao diện khách (30)
+# Chạy toàn bộ test: GAS v4, v5 Stage 3 + Module D, Cửa vào Stage 1–2, luồng AI tạm ngừng, logic giao diện khách
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_gas.js
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_v5.js
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_intake.js
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_ai_paused.js
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_client_logic.js
 
 # Kiểm tra danh xưng (phải trả về 0 kết quả)
@@ -63,8 +63,8 @@ AGY_ACCOUNT=daothuan90@gmail.com gsheets ...
 - Chi tiết: `ARCHITECTURE-V5.md`; vận hành: `RUNBOOK.md` mục 6.
 
 ## 5. Quy tắc bắt buộc phải tuân thủ
-1. **Danh xưng**: Tuyệt đối KHÔNG dùng từ `bạn` trong `docs/` và `gas/` — thống nhất dùng `anh/chị`.
+1. **Danh xưng**: Tuyệt đối KHÔNG dùng từ `bạn` trong `docs/` và `gas/` — thống nhất dùng `anh chị`.
 2. **Bảo toàn URL `/exec`**: Khi triển khai Apps Script mới, luôn vào **Triển khai → Quản lý các bản triển khai → Sửa bản triển khai hiện tại → Phiên bản mới**. Tuyệt đối không tạo bản triển khai mới làm đổi URL.
 3. **An toàn dữ liệu thật**: Không xóa hoặc ghi đè dữ liệu khách hàng thật trong `CSDL Phỏng vấn THCN` khi kiểm thử.
 4. **Locale `vi_VN` & Typed Columns**: Giữ `getFormulaSeparators_(ss)` trong `Setup.gs` (`;` và `\`) và `try { SpreadsheetApp.flush(); } catch (e) {}` khi định dạng `@` trong `Core.gs` / `Setup.gs`.
-5. **Những nội dung đã loại bỏ (không thêm lại)**: Chế độ Demo trong `docs/`, nút `Lưu nháp` thừa, câu miễn trừ AI training trong `consent_text`, nhãn mô tả giai đoạn, dòng `Đang nghe (tiếng Việt)...`, và ghi chú trong ngoặc về gửi ảnh Zalo ở câu `1.2.2`.
+5. **Những nội dung đã loại bỏ (không thêm lại)**: Chế độ Demo trong `docs/`, nút `Lưu nháp` thừa, câu miễn trừ AI training trong `consent_text`, nhãn mô tả giai đoạn, dòng `Đang nghe (tiếng Việt)...`, dấu logo và chữ "Thuận hỏi" phía trên câu hỏi, nhãn "Anh chị trả lời / kể thêm" trên ô trả lời, mẹo bấm phím đọc chính tả cạnh nút "Bấm để nói", và ghi chú trong ngoặc về gửi ảnh Zalo ở câu `1.2.2`.

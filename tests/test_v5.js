@@ -61,6 +61,7 @@ function answerStage(token, stage, text) {
 var env = resetGasMock();
 setupWorkbook();
 setAdminPin_('246810');
+setConfig('ai_paused', 'FALSE'); // các kịch bản dưới đây kiểm thử AI đang bật
 var soloClient = ccCreateClient({ name: 'Khách Solo', field: 'Luật', template: 'v32-solo' });
 var up1 = upgradeToV5_();
 var up2 = upgradeToV5_();
@@ -93,6 +94,7 @@ if (preJourney) {
 env = resetGasMock();
 setupWorkbook();
 setAdminPin_('246810');
+setConfig('ai_paused', 'FALSE'); // các kịch bản dưới đây kiểm thử AI đang bật
 setConfig('ai_mode', 'mock');
 var c = ccCreateClient({ name: 'Nguyễn Thu Hà', field: 'Coaching lãnh đạo', salutation: 'chị', email: 'ha@example.com' });
 var cid = c.client_id;
@@ -265,6 +267,7 @@ assert(setupWorkbook().v32TemplateUpgraded === false, 'Nâng template v32 chỉ 
 env = resetGasMock();
 setupWorkbook();
 setAdminPin_('246810');
+setConfig('ai_paused', 'FALSE'); // các kịch bản dưới đây kiểm thử AI đang bật
 setConfig('ai_mode', 'live');
 var noKeyClient = ccCreateClient({ name: 'Chưa Có Khóa', field: 'Tài chính', template: 'v32' });
 callAdmin('ccJourneyEvent', { client_id: noKeyClient.client_id, event: 'RUN_DIAGNOSIS' });
@@ -358,6 +361,7 @@ assert(rr.ok && readJobs_().filter(function (j) { return j.job_id === rj.job_id;
 env = resetGasMock();
 setupWorkbook();
 setAdminPin_('246810');
+setConfig('ai_paused', 'FALSE'); // các kịch bản dưới đây kiểm thử AI đang bật
 setConfig('ai_mode', 'mock');
 upsertRowByHeader_(TABS.GATE_POLICY, { gate: 'G2', mode: 'AUTO' }, function (r) { return String(r.gate) === 'G2'; });
 var au = ccCreateClient({ name: 'Tự Động', field: 'Marketing', template: 'v32' });
@@ -391,6 +395,7 @@ assert(runOrchestrator_(1000).skipped === 'running', 'Hai nhịp không chạy c
 env = resetGasMock();
 setupWorkbook();
 setAdminPin_('246810');
+setConfig('ai_paused', 'FALSE'); // các kịch bản dưới đây kiểm thử AI đang bật
 setConfig('ai_mode', 'mock');
 
 // 8.1 Seed 18 câu D1–D18 + cache STATIC_BUNDLE < 95KB + không lọt ra cổng khách
@@ -522,6 +527,7 @@ assert(mdLiveRun.status === 'done' && hasParallelModD &&
 env = resetGasMock();
 setupWorkbook();
 setAdminPin_('246810');
+setConfig('ai_paused', 'FALSE'); // các kịch bản dưới đây kiểm thử AI đang bật
 setConfig('ai_mode', 'mock');
 
 // 9.1 STAGE_CHECKLIST_LABELS (1..4) bảo toàn & STAGE_CHECKLIST_LABELS_V32 (1..5) hợp lệ
@@ -623,22 +629,24 @@ var adminHtml = readFile('docs/admin.html');
 assert(!/bạn/i.test(ccHtml) && !/bạn/i.test(adminHtml),
   'CommandCenter.html & docs/admin.html: tuyệt đối 0 chữ "bạn"');
 
-var expectedTabs = ['answers', 'evidence', 'ai', 'strategy', 'settings'];
-var forbiddenTabs = ['overview', 'notes', 'copilot', 'review'];
-var has5Tabs = expectedTabs.every(function (t) { return ccHtml.indexOf('data-tab="' + t + '"') !== -1 && adminHtml.indexOf('data-tab="' + t + '"') !== -1; }) &&
-  forbiddenTabs.every(function (t) { return ccHtml.indexOf('data-tab="' + t + '"') === -1 && adminHtml.indexOf('data-tab="' + t + '"') === -1; });
-assert(has5Tabs, 'CommandCenter.html & docs/admin.html dùng đúng 5 tab mới (không còn tab cũ)');
+// Mỗi màn hình một việc: 4 mục điều hướng, 5 tab trong hồ sơ khách
+var navKeys = ['today', 'leads', 'clients', 'system'];
+assert(navKeys.every(function (k) { return ccHtml.indexOf('data-act="screen" data-arg="' + k + '"') !== -1 && adminHtml.indexOf('data-act="screen" data-arg="' + k + '"') !== -1; }),
+  'Điều hướng có đủ 4 mục: Hôm nay, Đăng ký mới, Khách hàng, Hệ thống');
+assert(["'overview'", "'answers'", "'meet'", "'report'", "'profile'"].every(function (t) { return /var TABS = \[.*\];/.exec(ccHtml)[0].indexOf(t) !== -1; }),
+  'Hồ sơ khách có đúng 5 tab: Tổng quan, Câu trả lời, Buổi gặp, Báo cáo, Hồ sơ');
+assert(/TAB_ALIAS = \{[^}]*review[^}]*copilot[^}]*notes[^}]*settings[^}]*\}/.test(ccHtml), 'Tên tab của bản cũ vẫn mở đúng chỗ');
 
-var setTabIdx = ccHtml.indexOf('function setActiveTab');
-var setTabSlice = setTabIdx !== -1 ? ccHtml.slice(setTabIdx, setTabIdx + 1600) : '';
-var hasAliases = setTabIdx !== -1 &&
-  /(?:['"]review['"]|review\s*:)/.test(setTabSlice) &&
-  /(?:['"]copilot['"]|copilot\s*:)/.test(setTabSlice) &&
-  /(?:['"]notes['"]|notes\s*:)/.test(setTabSlice) &&
-  setTabSlice.indexOf('paneReview') === -1 &&
-  setTabSlice.indexOf('paneNotes') === -1 &&
-  setTabSlice.indexOf('paneCopilot') === -1;
-assert(hasAliases, 'setActiveTab chuyển hướng alias review → strategy và copilot/notes → answers (không còn pane cũ)');
+// Nút nào trên giao diện cũng có xử lý, form nào cũng có nơi nhận
+var uiJs = ccHtml.slice(ccHtml.indexOf('// ==================== 1. TRẠNG THÁI'));
+var usedActs = {};
+(ccHtml.match(/data-act="([a-z-]+)"/g) || []).forEach(function (m) { usedActs[m.slice(10, -1)] = 1; });
+(uiJs.match(/act: '([a-z-]+)'/g) || []).forEach(function (m) { usedActs[m.slice(6, -1)] = 1; });
+(uiJs.match(/segHtml\('([a-z-]+)'/g) || []).forEach(function (m) { usedActs[m.slice(9, -1)] = 1; });
+var lostActs = Object.keys(usedActs).filter(function (k) { return !new RegExp("(^|\\n)\\s+'?" + k + "'?: (function|closeModal)").test(uiJs); });
+assert(Object.keys(usedActs).length > 40 && !lostActs.length, 'Mọi nút đều có xử lý' + (lostActs.length ? ' – thiếu: ' + lostActs.join(', ') : ''));
+var lostForms = (ccHtml.match(/data-form="([a-z-]+)"/g) || []).map(function (m) { return m.slice(11, -1); }).filter(function (k) { return !new RegExp("\\n\\s+'?" + k + "'?: function \\(").test(uiJs); });
+assert(!lostForms.length, 'Mọi biểu mẫu đều có nơi nhận' + (lostForms.length ? ' – thiếu: ' + lostForms.join(', ') : ''));
 
 var gradMatches = ccHtml.match(/<linearGradient[^>]*\bid=["']([^"']+)["']/g) || [];
 var gradIds = {};

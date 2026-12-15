@@ -80,6 +80,11 @@ assert(r131Bad.needsPrompt === true &&
   r131Bad.matchedVague.length === 2,
   '1.3.1 chung chung, không số liệu -> bắt đúng cờ ngan + mo_ho và lưu đủ 2 cụm từ matchedVague');
 
+assert(Logic.buildFollowUpQuestion(r131Bad).indexOf('“' + r131Bad.matchedVague[0] + '”') !== -1,
+  'hỏi thêm: nhắc lại đúng cụm từ chung chung khách vừa nói');
+assert(Logic.buildFollowUpQuestion({ matchedVague: [] }).indexOf('“') === -1,
+  'hỏi thêm: câu ngắn thì hỏi rõ thêm, không trích dẫn gì');
+
 // Case 1.3.1: Có từ "rất tận tâm" NHƯNG đã kèm số liệu cứng "40%" và đủ dài -> ngoại lệ số liệu hoạt động!
 var r131Num = Logic.evaluateEvidence({ min_words: 15, check_vague: true },
   'Nhờ quy trình chăm sóc rất tận tâm nên phòng khám tăng 40% doanh thu trong 6 tháng qua và giữ chân được 120 khách cũ', vagueWords);

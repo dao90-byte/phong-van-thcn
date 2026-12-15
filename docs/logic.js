@@ -162,6 +162,18 @@
   }
 
   /**
+   * Câu Thuận hỏi thêm khi câu trả lời còn ngắn hoặc chung chung, viết như lời nói trong buổi gặp.
+   * Có cụm từ chung chung thì nhắc lại đúng cụm khách vừa nói.
+   */
+  function buildFollowUpQuestion(check) {
+    var phrase = check && check.matchedVague && check.matchedVague[0];
+    if (phrase) {
+      return 'Anh chị vừa nhắc “' + phrase + '”. Anh chị kể giúp Thuận một con số, một tình huống hoặc một câu nói nguyên văn cho thấy điều đó nhé?';
+    }
+    return 'Anh chị kể rõ thêm giúp Thuận được không? Một con số, một tình huống thực tế hoặc một câu nói nguyên văn là đủ.';
+  }
+
+  /**
    * Tính tiến độ riêng cho giai đoạn đang làm (activeStage) để thanh tiến độ luôn khớp mẫu số.
    */
   function computeStageProgress(questions, responsesMap, activeStage) {
@@ -551,6 +563,7 @@
     renderMarkdown: renderMarkdown,
     stageTitle: stageTitle,
     splitQuestion: splitQuestion,
+    buildFollowUpQuestion: buildFollowUpQuestion,
     groupQuestionsIntoChapters: groupQuestionsIntoChapters,
     computeChapterProgress: computeChapterProgress,
     findChapterStep: findChapterStep,
