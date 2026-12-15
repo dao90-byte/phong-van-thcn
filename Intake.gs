@@ -23,7 +23,7 @@ var LEAD_SOURCES = {
 var LEAD_STATUS = {
   NEW: { label: 'Vừa nhận' },
   AI_REVIEW: { label: 'AI đang thẩm định' },
-  WAIT_DECISION: { label: 'Chờ anh/chị quyết định (G1)' },
+  WAIT_DECISION: { label: 'Chờ anh chị quyết định (G1)' },
   PENDING_INFO: { label: 'Chờ khách bổ sung thông tin' },
   QUALIFIED: { label: 'Đủ điều kiện – chờ thanh toán/đặt lịch' },
   PAY_CLAIMED: { label: 'Khách báo đã chuyển khoản – cần xác nhận' },
@@ -40,13 +40,13 @@ var LEAD_SERVICES = {
 };
 
 var LEAD_QUESTIONS = [
-  { key: 'q1', label: 'Hiện tại anh/chị đang làm công việc, kinh doanh hoặc hoạt động trong lĩnh vực nào?' },
-  { key: 'q2', label: 'Anh/chị đang mong muốn cải thiện hoặc đạt được điều gì trong công việc và hoạt động kinh doanh?' },
-  { key: 'q3', label: 'Trở ngại lớn nhất khiến anh/chị chưa đạt được điều đó là gì?' },
-  { key: 'q4', label: 'Anh/chị đã từng thử những giải pháp nào? Kết quả ra sao?' },
-  { key: 'q5', label: 'Nếu tìm được giải pháp phù hợp, anh/chị dự kiến khi nào có thể bắt đầu?' },
-  { key: 'q6', label: 'Theo anh/chị, đâu là những thế mạnh, kinh nghiệm hoặc giá trị khác biệt mà mình đang sở hữu?' },
-  { key: 'q7', label: 'Trong 3–5 năm tới, anh/chị mong muốn xây dựng hình ảnh và vị thế của mình như thế nào trong lĩnh vực đang hoạt động?' }
+  { key: 'q1', label: 'Hiện tại anh chị đang làm công việc, kinh doanh hoặc hoạt động trong lĩnh vực nào?' },
+  { key: 'q2', label: 'Anh chị đang mong muốn cải thiện hoặc đạt được điều gì trong công việc và hoạt động kinh doanh?' },
+  { key: 'q3', label: 'Trở ngại lớn nhất khiến anh chị chưa đạt được điều đó là gì?' },
+  { key: 'q4', label: 'Anh chị đã từng thử những giải pháp nào? Kết quả ra sao?' },
+  { key: 'q5', label: 'Nếu tìm được giải pháp phù hợp, anh chị dự kiến khi nào có thể bắt đầu?' },
+  { key: 'q6', label: 'Theo anh chị, đâu là những thế mạnh, kinh nghiệm hoặc giá trị khác biệt mà mình đang sở hữu?' },
+  { key: 'q7', label: 'Trong 3–5 năm tới, anh chị mong muốn xây dựng hình ảnh và vị thế của mình như thế nào trong lĩnh vực đang hoạt động?' }
 ];
 
 var LEAD_OPEN = ['NEW', 'AI_REVIEW', 'WAIT_DECISION', 'PENDING_INFO', 'QUALIFIED', 'PAY_CLAIMED', 'NURTURE'];
@@ -120,7 +120,7 @@ function updateLead_(leadId, patch, historyNote) {
 
 function leadWho_(lead) {
   var s = String(lead.salutation || '').toLowerCase();
-  return (s === 'anh' || s === 'chị' ? s : 'anh/chị');
+  return (s === 'anh' || s === 'chị' ? s : 'anh chị');
 }
 
 function leadPublicBase_() {
@@ -165,7 +165,7 @@ function dispatchLeadAction_(name, token, payload) {
         var lead = findLeadByToken_(token);
         if (!lead) {
           recordBadTokenAttempt_();
-          return { ok: false, code: 'NOT_FOUND', error: 'Không tìm thấy hồ sơ đăng ký. Anh/chị vui lòng kiểm tra lại đường link.' };
+          return { ok: false, code: 'NOT_FOUND', error: 'Không tìm thấy hồ sơ đăng ký. Anh chị vui lòng kiểm tra lại đường link.' };
         }
         if (name === 'status') return { ok: true, data: buildLeadPublicView_(lead) };
         if (name === 'answerMore') return handleLeadAnswerMore_(lead, payload || {});
@@ -176,7 +176,7 @@ function dispatchLeadAction_(name, token, payload) {
     }
   } catch (err) {
     logEvent_('ERROR', 'LEAD_ERROR', '', '', name + ': ' + (err && err.message ? err.message : String(err)));
-    return { ok: false, code: 'SERVER_ERROR', error: 'Hệ thống đang bận, anh/chị vui lòng thử lại sau ít phút.' };
+    return { ok: false, code: 'SERVER_ERROR', error: 'Hệ thống đang bận, anh chị vui lòng thử lại sau ít phút.' };
   }
 }
 
@@ -203,18 +203,18 @@ function isLeadSubmitRateLimited_() {
 
 function handleLeadSubmit_(p) {
   if (!toBool_(getConfigValue_('lead_form_open', 'TRUE'))) {
-    return { ok: false, code: 'FORM_CLOSED', error: 'Form đăng ký đang tạm đóng. Anh/chị vui lòng quay lại sau.' };
+    return { ok: false, code: 'FORM_CLOSED', error: 'Form đăng ký đang tạm đóng. Anh chị vui lòng quay lại sau.' };
   }
   // Bẫy bot: ô ẩn "website" phải để trống
   if (String(p.website || '').trim()) return { ok: true, data: { lead_token: '', status: 'NEW', duplicate: false } };
   if (isLeadSubmitRateLimited_()) {
-    return { ok: false, code: 'RATE_LIMITED', error: 'Hệ thống đang nhận nhiều đăng ký, anh/chị vui lòng thử lại sau 1 phút.' };
+    return { ok: false, code: 'RATE_LIMITED', error: 'Hệ thống đang nhận nhiều đăng ký, anh chị vui lòng thử lại sau 1 phút.' };
   }
   var name = String(p.name || p.full_name || '').trim().slice(0, 120);
   var phone = normalizePhone_(p.phone);
   var email = normalizeEmail_(p.email);
-  if (!name) return { ok: false, code: 'INVALID', error: 'Anh/chị vui lòng nhập họ tên.' };
-  if (!phone && !email) return { ok: false, code: 'INVALID', error: 'Anh/chị vui lòng để lại số điện thoại hoặc email để chuyên gia liên hệ.' };
+  if (!name) return { ok: false, code: 'INVALID', error: 'Anh chị vui lòng nhập họ tên.' };
+  if (!phone && !email) return { ok: false, code: 'INVALID', error: 'Anh chị vui lòng để lại số điện thoại hoặc email để chuyên gia liên hệ.' };
   var crmFieldMap = {
     q1: 'current_profession',
     q2: 'desired_outcome',
@@ -231,7 +231,7 @@ function handleLeadSubmit_(p) {
       : (p[crmFieldMap[q.key]] || '');
     answers[q.key] = String(val || '').trim().slice(0, 3000);
   });
-  if (!answers.q2 && !answers.q3) return { ok: false, code: 'INVALID', error: 'Anh/chị vui lòng chia sẻ điều muốn cải thiện hoặc trở ngại hiện tại.' };
+  if (!answers.q2 && !answers.q3) return { ok: false, code: 'INVALID', error: 'Anh chị vui lòng chia sẻ điều muốn cải thiện hoặc trở ngại hiện tại.' };
   var source = String(p.source || '').trim().toUpperCase();
   if (!LEAD_SOURCES[source]) source = 'OTHER';
   var rawSvc = String(p.service || p.interested_service || '').trim().toUpperCase();
@@ -241,7 +241,7 @@ function handleLeadSubmit_(p) {
   var sal = (salLower === 'anh' || salLower === 'chị') ? salLower : salRaw.slice(0, 30);
 
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh/chị vui lòng bấm gửi lại.' };
+  if (!lock.tryLock(15000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng bấm gửi lại.' };
   try {
     // Trùng chắc chắn theo SĐT/email → không tạo hồ sơ mới, gắn tương tác vào lead cũ (CJ-S1S2 §2.5)
     var dup = readLeads_().filter(function (l) {
@@ -340,7 +340,7 @@ function handleLeadAnswerMore_(lead, p) {
   var clean = items.map(function (a) {
     return { q: String((a && a.q) || '').slice(0, 300), a: String((a && a.a) || '').trim().slice(0, 3000) };
   }).filter(function (a) { return a.a; });
-  if (!clean.length) return { ok: false, code: 'INVALID', error: 'Anh/chị vui lòng trả lời ít nhất một câu.' };
+  if (!clean.length) return { ok: false, code: 'INVALID', error: 'Anh chị vui lòng trả lời ít nhất một câu.' };
   var extra = (lead.extra_answers || []).concat(clean.map(function (a) { a.at = nowIso_(); return a; }));
   updateLead_(lead.lead_id, { extra_answers: extra, status: 'AI_REVIEW' }, 'Khách bổ sung ' + clean.length + ' câu trả lời');
   cancelJobs_(lead.lead_id, 'lead_pending_timeout');
@@ -397,7 +397,7 @@ function leadQualifyMock_(lead) {
     scores: scores,
     suggested_outcome: pending ? 'PENDING_INFO' : (total >= 6 ? 'QUALIFIED' : total <= 3 ? 'NURTURE' : 'NURTURE'),
     confidence: pending ? 'LOW' : (total >= 6 || total <= 3 ? 'HIGH' : 'MEDIUM'),
-    missing_questions: pending ? ['Anh/chị có thể chia sẻ cụ thể hơn về công việc hiện tại và kết quả mong muốn trong 3–6 tháng tới không?'] : [],
+    missing_questions: pending ? ['Anh chị có thể chia sẻ cụ thể hơn về công việc hiện tại và kết quả mong muốn trong 3–6 tháng tới không?'] : [],
     contradictions: []
   };
 }
@@ -415,7 +415,7 @@ function runLeadQualify_(leadId) {
     if (!def) throw new Error('Thiếu pipeline LEAD_QUALIFY (tab Pipelines). Chạy lại Nâng cấp lên v5.');
     if (!getAnthropicKey_() || isAiBudgetExceeded_()) {
       // Không có AI → không chặn lead: chuyển chuyên gia tự chấm
-      updateLead_(leadId, { status: 'WAIT_DECISION', ai_summary: 'AI chưa chạy (' + (!getAnthropicKey_() ? 'chưa đặt khóa Claude API' : 'chạm trần ngân sách') + '). Anh/chị đọc form và quyết định.' }, 'AI không chạy được – chờ chuyên gia');
+      updateLead_(leadId, { status: 'WAIT_DECISION', ai_summary: 'AI chưa chạy (' + (!getAnthropicKey_() ? 'chưa đặt khóa Claude API' : 'chạm trần ngân sách') + '). Anh chị đọc form và quyết định.' }, 'AI không chạy được – chờ chuyên gia');
       return { done: true };
     }
     model = def.model;
@@ -479,7 +479,7 @@ function applyLeadQualification_(leadId, out) {
   }
   updateLead_(leadId, { status: 'WAIT_DECISION' }, 'Chờ chuyên gia quyết định G1');
   var lead = getLead_(leadId);
-  notifyConsultantLead_(lead, 'Lead cần anh/chị quyết định', lead.name + ': AI chấm ' + total + '/8, gợi ý ' + suggested +
+  notifyConsultantLead_(lead, 'Lead cần anh chị quyết định', lead.name + ': AI chấm ' + total + '/8, gợi ý ' + suggested +
     ' (độ tự tin ' + conf + ').\n' + (lead.ai_summary || ''));
 }
 
@@ -506,7 +506,7 @@ function decideLead_(input) {
   if (outcome === 'PENDING_INFO') {
     var qs = (input.questions || []).map(String).filter(Boolean);
     if (qs.length) patch.missing = qs.slice(0, 5);
-    else if (!(lead.missing || []).length) patch.missing = ['Anh/chị có thể chia sẻ cụ thể hơn về tình hình hiện tại và kết quả mong muốn không?'];
+    else if (!(lead.missing || []).length) patch.missing = ['Anh chị có thể chia sẻ cụ thể hơn về tình hình hiện tại và kết quả mong muốn không?'];
   }
   updateLead_(lead.lead_id, patch, 'G1 ' + outcome + ' bởi ' + (isAi ? 'AI' : 'chuyên gia') + (input.rationale ? (': ' + input.rationale) : ''));
   var gateId = shortUid_('GT');
@@ -527,7 +527,7 @@ function decideLead_(input) {
   }
   if (isAi) {
     notifyConsultantLead_(getLead_(lead.lead_id), 'AI đã tự thẩm định lead', lead.name + ' → ' + LEAD_STATUS[outcome].label +
-      '. Email báo khách sẽ gửi sau ' + delayMin + ' phút; anh/chị có thể hoàn tác trên Trung tâm trước thời điểm đó.');
+      '. Email báo khách sẽ gửi sau ' + delayMin + ' phút; anh chị có thể hoàn tác trên Trung tâm trước thời điểm đó.');
   }
   logEvent_('INFO', 'GATE_G1', lead.lead_id, '', outcome + ' by ' + by);
   return { lead_id: lead.lead_id, status: outcome, undo_until: undoUntil, gate_id: gateId };

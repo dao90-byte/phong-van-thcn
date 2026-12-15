@@ -2615,16 +2615,16 @@
       var cap = sal.charAt(0).toUpperCase() + sal.slice(1);
       var full = String(client.name || '');
       if (full) {
-        out = out.split('Anh/chị ' + full).join(addrCap).split('anh/chị ' + full).join(addr);
+        out = out.split('Anh chị ' + full).join(addrCap).split('anh chị ' + full).join(addr);
       }
-      return out.replace(/Anh\/chị/g, cap).replace(/anh\/chị/g, sal);
+      return out.replace(/Anh[ \/]chị/g, cap).replace(/anh[ \/]chị/g, sal);
     }
 
     function interpolateVars(text, client) {
       if (!text) return '';
       return String(text)
-        .replace(/\{name\}/g, 'anh/chị')
-        .replace(/\{field\}/g, String((client && client.field) || 'lĩnh vực của anh/chị'));
+        .replace(/\{name\}/g, 'anh chị')
+        .replace(/\{field\}/g, String((client && client.field) || 'lĩnh vực của anh chị'));
     }
 
     function escapeXmlTags(text) {
@@ -3008,8 +3008,8 @@
       var cfg = (S.snap && S.snap.config) || {};
       var deadlineLine = client.deadline ? ('Hạn hoàn thành dự kiến: ' + client.deadline + '.\n') : '';
       var tpl = kind === 'next_stage'
-        ? (cfg.zalo_next_stage_template || 'Chào anh/chị {name},\n\nPhần chuẩn bị cho Giai đoạn {next_stage} đã được mở sẵn trên đường link cũ:\n{link}\n\nAnh/chị mở lại đường link này để điền tiếp trước buổi làm việc sắp tới nhé!')
-        : (cfg.zalo_invite_template || 'Chào anh/chị {name},\n\nGửi anh/chị đường link chuẩn bị dữ kiện trước buổi làm việc xây dựng thương hiệu cá nhân:\n{link}\n\n{deadline_line}Anh/chị có thể điền dần khi rảnh và nên mở bằng Safari/Chrome để dùng giọng nói mượt nhất nhé!');
+        ? (cfg.zalo_next_stage_template || 'Chào anh chị {name},\n\nPhần chuẩn bị cho Giai đoạn {next_stage} đã được mở sẵn trên đường link cũ:\n{link}\n\nAnh chị mở lại đường link này để điền tiếp trước buổi làm việc sắp tới nhé!')
+        : (cfg.zalo_invite_template || 'Chào anh chị {name},\n\nGửi anh chị đường link chuẩn bị dữ kiện trước buổi làm việc xây dựng thương hiệu cá nhân:\n{link}\n\n{deadline_line}Anh chị có thể điền dần khi rảnh và nên mở bằng Safari/Chrome để dùng giọng nói mượt nhất nhé!');
       return personalizeMsg(String(tpl)
         .replace(/\{name\}/g, client.name || '')
         .replace(/\{field\}/g, client.field || '')
@@ -3133,24 +3133,24 @@
     function buildNudgeZaloText(client, ctx) {
       var remain = Math.max(0, ctx.selfEligible.length - ctx.doneCount);
       var progLine = ctx.doneCount > 0
-        ? ('Hiện anh/chị đã hoàn thành ' + ctx.doneCount + '/' + ctx.selfEligible.length + ' câu (chỉ còn ' + remain + ' câu ngắn nữa).')
+        ? ('Hiện anh chị đã hoàn thành ' + ctx.doneCount + '/' + ctx.selfEligible.length + ' câu (chỉ còn ' + remain + ' câu ngắn nữa).')
         : ('Hiện phần chuẩn bị ' + stName(ctx) + ' gồm ' + ctx.selfEligible.length + ' câu ngắn.');
       var dueLine = client.deadline ? (' Hạn dự kiến: ' + client.deadline + '.') : '';
-      return personalizeMsg('Chào anh/chị ' + (client.name || '') + ',\n\n' +
+      return personalizeMsg('Chào anh chị ' + (client.name || '') + ',\n\n' +
         'Em gửi nhắc nhẹ phần chuẩn bị dữ kiện ' + stName(ctx) + ' trước buổi làm việc sắp tới của mình nhé. ' +
         progLine + dueLine + '\n\n' +
-        'Anh/chị bấm lại đúng link cũ để điền tiếp (hệ thống đã tự lưu phần trước đó):\n' +
+        'Anh chị bấm lại đúng link cũ để điền tiếp (hệ thống đã tự lưu phần trước đó):\n' +
         (client.link || '') + '\n\n' +
-        'Cảm ơn anh/chị nhiều ạ!', client);
+        'Cảm ơn anh chị nhiều ạ!', client);
     }
 
     function buildConfirmZaloText(client, stageNum, summaryText) {
       var clean = String(summaryText || '').trim();
       if (!clean) return '';
-      return personalizeMsg('Chào anh/chị ' + (client.name || '') + ',\n\n' +
-        'Em gửi lại bản Tóm tắt chốt ' + stageTitleOf(client, stageNum) + ' mà hai bên vừa thống nhất để anh/chị xem và xác nhận:\n\n' +
+      return personalizeMsg('Chào anh chị ' + (client.name || '') + ',\n\n' +
+        'Em gửi lại bản Tóm tắt chốt ' + stageTitleOf(client, stageNum) + ' mà hai bên vừa thống nhất để anh chị xem và xác nhận:\n\n' +
         clean + '\n\n' +
-        'Anh/chị kiểm tra giúp em xem đã sát ý chưa, hoặc cần chỉnh thêm điểm nào để em chốt hồ sơ và mở tiếp phần sau nhé!', client);
+        'Anh chị kiểm tra giúp em xem đã sát ý chưa, hoặc cần chỉnh thêm điểm nào để em chốt hồ sơ và mở tiếp phần sau nhé!', client);
     }
 
     function renderRoundSelector(client) {
@@ -5435,7 +5435,7 @@
           var l = find(id);
           if (!l) return;
           var act = b.getAttribute('data-lead-act');
-          var who = (l.salutation || 'anh/chị');
+          var who = (l.salutation || 'anh chị');
           if (act === 'copylink') { copyInstant(l.link, 'Đã copy link trang của khách', b); return; }
           if (act === 'openclient') { openClientTab(l.client_id, 'ai'); return; }
           if (act === 'copypay') {

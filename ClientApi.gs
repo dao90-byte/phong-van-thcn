@@ -61,21 +61,21 @@ function doPost(e) {
 
 function dispatchAdminAction_(adminAction, adminPin, payload) {
   if (isAdminRateLimited_()) {
-    return { ok: false, code: 'RATE_LIMITED', error: 'Nhập sai mã PIN quá nhiều lần. Anh/chị vui lòng thử lại sau 5 phút.' };
+    return { ok: false, code: 'RATE_LIMITED', error: 'Nhập sai mã PIN quá nhiều lần. Anh chị vui lòng thử lại sau 5 phút.' };
   }
 
   if (!hasAdminPin_()) {
     return {
       ok: false,
       code: 'ADMIN_PIN_NOT_SET',
-      error: 'Chưa cài đặt mã PIN Trung tâm Web. Anh/chị mở Google Sheet → menu ⚙️ Tư vấn THCN → Quản trị hệ thống → Đặt mã PIN Trung tâm Web (chỉ cần cài 1 lần).'
+      error: 'Chưa cài đặt mã PIN Trung tâm Web. Anh chị mở Google Sheet → menu ⚙️ Tư vấn THCN → Quản trị hệ thống → Đặt mã PIN Trung tâm Web (chỉ cần cài 1 lần).'
     };
   }
 
   if (!adminPin || !verifyAdminPin_(adminPin)) {
     recordBadAdminAttempt_();
     logEvent_('WARN', 'ADMIN_BAD_PIN', '', '', 'action=' + adminAction);
-    return { ok: false, code: 'INVALID_PIN', error: 'Mã PIN không đúng. Anh/chị vui lòng kiểm tra lại.' };
+    return { ok: false, code: 'INVALID_PIN', error: 'Mã PIN không đúng. Anh chị vui lòng kiểm tra lại.' };
   }
 
   try {
@@ -122,17 +122,17 @@ function dispatchClientAction_(action, token, payload) {
   }
 
   if (isRateLimited_()) {
-    return { ok: false, code: 'RATE_LIMITED', error: 'Hệ thống đang tạm giới hạn truy cập. Anh/chị vui lòng thử lại sau 1 phút.' };
+    return { ok: false, code: 'RATE_LIMITED', error: 'Hệ thống đang tạm giới hạn truy cập. Anh chị vui lòng thử lại sau 1 phút.' };
   }
 
   var client = findClientByToken_(token);
   if (!client) {
     recordBadTokenAttempt_();
-    return { ok: false, code: 'NOT_FOUND', error: 'Không tìm thấy hồ sơ phỏng vấn. Anh/chị vui lòng kiểm tra lại đường link.' };
+    return { ok: false, code: 'NOT_FOUND', error: 'Không tìm thấy hồ sơ phỏng vấn. Anh chị vui lòng kiểm tra lại đường link.' };
   }
 
   if (String(client.status || '').trim().toLowerCase() === 'closed') {
-    return { ok: false, code: 'SESSION_CLOSED', error: 'Phiên phỏng vấn này đã đóng. Nếu anh/chị cần mở lại, vui lòng nhắn cho chuyên gia.' };
+    return { ok: false, code: 'SESSION_CLOSED', error: 'Phiên phỏng vấn này đã đóng. Nếu anh chị cần mở lại, vui lòng nhắn cho chuyên gia.' };
   }
 
   switch (action) {
@@ -271,7 +271,7 @@ function handleSaveConsent_(client, payload) {
 
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
-    return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh/chị vui lòng thử lại sau vài giây.' };
+    return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng thử lại sau vài giây.' };
   }
   try {
     upsertRowByHeader_(TABS.CLIENTS, {
@@ -299,7 +299,7 @@ function handleSetBranch_(client, payload) {
 
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
-    return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh/chị vui lòng thử lại.' };
+    return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng thử lại.' };
   }
   try {
     upsertRowByHeader_(TABS.CLIENTS, { branch: branch }, function (row) {
@@ -398,7 +398,7 @@ function handleSubmitStage_(client, payload) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
     logEvent_('WARN', 'LOCK_TIMEOUT', client.client_id, stage, 'submitStage');
-    return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh/chị vui lòng bấm gửi lại.' };
+    return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng bấm gửi lại.' };
   }
   try {
     upsertRowByHeader_(TABS.STAGE_REVIEWS, {
@@ -490,7 +490,7 @@ function handleRecordDecision_(client, payload) {
   var view = buildClientReportView_(client);
   if (!view) return { ok: false, code: 'NO_REPORT', error: 'Chưa có báo cáo để chọn hướng.' };
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(10000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh/chị vui lòng bấm lại.' };
+  if (!lock.tryLock(10000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng bấm lại.' };
   try {
     journeyOnEvent_(client.client_id, 'CLIENT_DECISION', { decision: decision, by: 'client' });
   } finally {

@@ -495,12 +495,12 @@ function toBlockquote_(text) {
 function interpolateVars_(text, client) {
   if (!text) return '';
   return String(text)
-    .replace(/\{name\}/g, 'anh/chị')
-    .replace(/\{field\}/g, String((client && client.field) || 'lĩnh vực của anh/chị'));
+    .replace(/\{name\}/g, 'anh chị')
+    .replace(/\{field\}/g, String((client && client.field) || 'lĩnh vực của anh chị'));
 }
 
 /**
- * Chuẩn hoá xưng hô của khách: 'anh' | 'chị' | '' (để chung "anh/chị").
+ * Chuẩn hoá xưng hô của khách: 'anh' | 'chị' | '' (để chung "anh chị").
  */
 function normalizeSalutation_(val) {
   var v = String(val || '').trim().toLowerCase();
@@ -523,14 +523,14 @@ function buildAddressName_(client) {
 }
 
 /**
- * Thay "anh/chị" chung chung bằng đúng xưng hô của khách (giữ chữ hoa đầu câu).
+ * Thay "anh chị" chung chung bằng đúng xưng hô của khách (giữ chữ hoa đầu câu).
  */
 function personalizeText_(text, client) {
   var s = String(text || '');
   var sal = normalizeSalutation_(client && client.salutation);
   if (!sal || !s) return s;
   var cap = sal.charAt(0).toUpperCase() + sal.slice(1);
-  return s.replace(/Anh\/chị/g, cap).replace(/anh\/chị/g, sal);
+  return s.replace(/Anh[ \/]chị/g, cap).replace(/anh[ \/]chị/g, sal);
 }
 
 /**
