@@ -30,7 +30,7 @@ function buildV5Snapshot_(clients) {
     var meta = JOURNEY_SUBSTATES[j.substate] || {};
     journey[cid] = {
       cos_stage: j.cos_stage, stage_name: COS_STAGE_NAMES[j.cos_stage] || '', substate: j.substate,
-      label: meta.label || j.substate, waiting: meta.waiting || '', autopilot: j.autopilot,
+      label: (j.substate === 'LEGACY' && isAiPaused_()) ? 'Hồ sơ cũ' : (meta.label || j.substate), waiting: meta.waiting || '', autopilot: j.autopilot,
       client_decision: j.client_decision, updated_at: j.updated_at, note: j.note,
       module_d_status: j.module_d_status || 'unreviewed',
       module_d_rationale: j.module_d_rationale || ''
@@ -40,6 +40,7 @@ function buildV5Snapshot_(clients) {
     enabled: true,
     journey: journey,
     today: today,
+    ai_paused: isAiPaused_(),
     ai_mode: String(getConfigValue_('ai_mode', 'live')).toLowerCase(),
     has_key: Boolean(getAnthropicKey_()),
     engine_on: isOrchestratorInstalled_(),
@@ -159,6 +160,49 @@ function ccExportReportDoc(input) {
   return exportArtifactToDoc_(art.artifact_id);
 }
 
+/** Bật / tạm ngừng AI từ mục Hệ thống của Trung tâm. */
+function ccSetAiPaused(input) {
+  var paused = !(input && input.paused === false);
+  return withScriptLock_(function () {
+    upsertRowByHeader_(TABS.CONFIG, {
+      key: 'ai_paused', value: paused ? 'TRUE' : 'FALSE', note: 'TRUE = tạm ngừng AI, mọi bước do chuyên gia duyệt và thao tác · FALSE = bật lại AI'
+    }, function (r) { return String(r.key || '').trim() === 'ai_paused'; });
+    clearStaticCache_();
+    logEvent_('INFO', 'AI_PAUSED', '', '', String(paused));
+    return { ai_paused: paused };
+  });
+}
+
+/** Trạng thái được phép soạn báo cáo bằng tay (sau khi khách đã chọn hướng thì không mở lại). */
+var CC_REPORT_EDIT_STATES = ['S3-WRITE', 'S3-HOLD', 'S3-REPORT-READY', 'S3-REPORT-SENT', 'LEGACY'];
+
+/**
+ * Chuyên gia tự viết báo cáo. input: { client_id, title, content, ready }
+ * ready = true → chuyển sang bước chờ duyệt; vẫn phải bấm duyệt thì khách mới nhận được.
+ */
+function ccSaveReportDraft(input) {
+  var c = requireClient_(input);
+  var content = String(input.content || '').trim();
+  if (!content) throw new Error('Báo cáo chưa có nội dung.');
+  var title = String(input.title || '').trim() || ('Báo cáo chẩn đoán – ' + c.name);
+  return withScriptLock_(function () {
+    var j = getJourney_(c.client_id) || { substate: 'LEGACY' };
+    if (CC_REPORT_EDIT_STATES.indexOf(j.substate) === -1) throw new Error('Khách chưa tới bước báo cáo, hoặc đã chọn hướng đi tiếp.');
+    var cur = getLatestArtifact_(c.client_id, 'report');
+    var id;
+    if (cur && cur.status === 'draft') {
+      id = cur.artifact_id;
+      updateArtifact_(id, { title: title, content: content, data_json: cur.content === content ? cur.data_json : '' });
+    } else {
+      id = createArtifact_(c.client_id, 'report', title, content, null, '');
+    }
+    var next = input.ready ? 'S3-REPORT-READY' : (j.substate === 'S3-HOLD' ? 'S3-HOLD' : 'S3-WRITE');
+    if (next !== j.substate) setJourney_(c.client_id, { substate: next, note: '' });
+    logEvent_('INFO', 'REPORT_DRAFT', c.client_id, '', id + (input.ready ? ' ready' : ''));
+    return { artifact_id: id, substate: next };
+  });
+}
+
 function ccUpgradeV5() {
   return upgradeToV5_();
 }
@@ -178,6 +222,8 @@ function dispatchAdminV5_(action, payload) {
     case 'ccGetAiView': return ccGetAiView(payload);
     case 'ccSaveEvidence': return ccSaveEvidence(payload);
     case 'ccExportReportDoc': return ccExportReportDoc(payload);
+    case 'ccSaveReportDraft': return ccSaveReportDraft(payload);
+    case 'ccSetAiPaused': return ccSetAiPaused(payload);
     case 'ccUpgradeV5': return ccUpgradeV5();
     case 'ccLeadDecide': return ccLeadDecide(payload);
     case 'ccLeadUndo': return ccLeadUndo(payload);

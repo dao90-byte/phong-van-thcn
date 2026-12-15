@@ -585,6 +585,7 @@ function getSeedTemplatesV5_() {
 function getSeedConfigV5_() {
   return [
     { key: 'default_template', value: 'v32', note: 'v5: template mặc định khi tạo khách mới' },
+    { key: 'ai_paused', value: 'TRUE', note: 'TRUE = tạm ngừng AI, mọi bước do chuyên gia duyệt và thao tác · FALSE = bật lại AI' },
     { key: 'ai_mode', value: 'live', note: 'live = gọi Claude API thật · mock = AI giả lập (chạy thử, không tốn tiền)' },
     { key: 'ai_default_model', value: 'claude-opus-5-5', note: 'Model mặc định cho các bước AI (mỗi bước có thể đổi ở tab Pipelines)' },
     { key: 'ai_monthly_budget_usd', value: '30', note: 'Trần chi phí AI mỗi tháng (USD). Chạm trần thì AI dừng và báo trên màn Hôm nay' },

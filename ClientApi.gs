@@ -465,8 +465,10 @@ function getMaxStageForClient_(bundle, client) {
 /** Báo cáo chẩn đoán đã qua G2 (status = sent) để khách đọc ngay trên link của mình. */
 function buildClientReportView_(client) {
   try {
-    var rep = getLatestArtifact_(client.client_id, 'report');
-    if (!rep || rep.status !== 'sent') return null;
+    // Bản mới nhất ĐÃ GỬI: chuyên gia đang soạn bản sau thì khách vẫn đọc được bản trước
+    var rep = readArtifacts_(client.client_id).filter(function (a) { return a.type === 'report' && a.status === 'sent'; })
+      .sort(function (a, b) { return b.version - a.version; })[0];
+    if (!rep) return null;
     var j = getJourney_(client.client_id) || {};
     return {
       title: personalizeText_(rep.title, client),

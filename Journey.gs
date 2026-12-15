@@ -12,6 +12,7 @@
  *   S3-REPORT-SENT    G2 PASS, khách đã nhận báo cáo, chờ khách chọn hướng
  *   S3-HOLD           G2 HOLD – bổ sung dữ liệu rồi chạy lại
  *   S3-AI-ERROR       AI lỗi
+ *   S3-WRITE          AI đang tạm ngừng: chờ chuyên gia tự viết báo cáo
  *   S4-RECEIVED       Khách chọn đi tiếp (Proceed) → Stage 4 (Phase 3)
  *   S3-SELF / S3-DEFER / S3-DECLINED   Các lựa chọn khác của khách
  *   LEGACY            Khách v4 cũ (bộ 39 câu) – vẫn chạy được AI chẩn đoán
@@ -27,6 +28,7 @@ var JOURNEY_SUBSTATES = {
   'S3-REPORT-SENT': { stage: 3, label: 'Khách đã nhận báo cáo – chờ khách chọn hướng', waiting: 'client' },
   'S3-HOLD': { stage: 3, label: 'G2 tạm dừng – cần bổ sung dữ liệu', waiting: 'consultant' },
   'S3-AI-ERROR': { stage: 3, label: 'AI gặp lỗi', waiting: 'consultant' },
+  'S3-WRITE': { stage: 3, label: 'Chờ anh chị viết báo cáo', waiting: 'consultant' },
   'S4-RECEIVED': { stage: 4, label: 'Khách đi tiếp – Thiết kế giải pháp (Stage 4)', waiting: 'consultant' },
   'S3-SELF': { stage: 9, label: 'Khách tự triển khai – chăm sóc sau', waiting: 'none' },
   'S3-DEFER': { stage: 3, label: 'Khách hoãn – hẹn nhắc lại', waiting: 'none' },
@@ -89,6 +91,20 @@ function getConfigValue_(key, fallback) {
   return (v === undefined || v === null || v === '') ? fallback : v;
 }
 
+/**
+ * Công tắc tạm ngừng AI (Config ai_paused). Thiếu dòng cấu hình = đang tạm ngừng.
+ * Khi tạm ngừng: không gọi Claude, không tự quyết Gate; mọi bước chuyển sang chuyên gia duyệt và thao tác.
+ */
+function isAiPaused_() {
+  return String(getConfigValue_('ai_paused', 'TRUE')).trim().toUpperCase() !== 'FALSE'; // chỉ FALSE ghi rõ mới bật AI
+}
+
+/**
+ * Khách đang dở ở bước của AI được xem như đang chờ chuyên gia. Chỉ đổi lúc đọc, không ghi đè Sheet,
+ * nên bật lại AI là trạng thái gốc còn nguyên.
+ */
+var AI_SUBSTATE_TO_HUMAN = { 'S3-BRIEF': 'S3-SESSION1', 'S3-ANALYSIS': 'S3-WRITE', 'S3-AI-ERROR': 'S3-WRITE' };
+
 function getGatePolicy_(gate) {
   var rows = readTabAsObjects_(TABS.GATE_POLICY);
   for (var i = 0; i < rows.length; i++) {
@@ -109,13 +125,15 @@ function getGatePolicy_(gate) {
 // ==================== JOURNEY ====================
 function readJourneyMap_() {
   var map = {};
+  var paused = isAiPaused_();
   readTabAsObjects_(TABS.JOURNEY).forEach(function (r) {
     var cid = String(r.client_id || '').trim();
     if (!cid) return;
+    var sub = String(r.substate || '').trim();
     map[cid] = {
       client_id: cid,
       cos_stage: parseInt(r.cos_stage, 10) || 3,
-      substate: String(r.substate || '').trim(),
+      substate: (paused && AI_SUBSTATE_TO_HUMAN[sub]) || sub,
       autopilot: toBool_(r.autopilot),
       client_decision: String(r.client_decision || '').trim(),
       due_at: String(r.due_at || '').trim(),
@@ -215,7 +233,7 @@ function journeyOnEvent_(clientId, event, data) {
       if (v32 && parseInt(data.stage, 10) === P.PREWORK && sub === 'S3-PREWORK') {
         // Khoá Pre-work chờ chuyên gia duyệt; TUYỆT ĐỐI KHÔNG tự mở phần Khám phá & Chẩn đoán (Stage 2)
         setPortalStages_(client, [P.PREWORK], [P.PREWORK]);
-        if (toBool_(getConfigValue_('ai_auto_run_brief', 'TRUE'))) {
+        if (!isAiPaused_() && toBool_(getConfigValue_('ai_auto_run_brief', 'TRUE'))) {
           startAiRun_(clientId, 'S3_BRIEF', 'system');
           return setJourney_(clientId, { substate: 'S3-BRIEF' });
         }
@@ -230,6 +248,7 @@ function journeyOnEvent_(clientId, event, data) {
     case 'SESSION2_DONE':
     case 'RUN_DIAGNOSIS':
       if (v32) setPortalStages_(client, [P.PREWORK, P.DISCOVERY], [P.PREWORK, P.DISCOVERY]);
+      if (isAiPaused_()) return setJourney_(clientId, { substate: 'S3-WRITE', note: '' });
       startAiRun_(clientId, 'S3_DIAGNOSIS', data.by || 'consultant');
       return setJourney_(clientId, { substate: 'S3-ANALYSIS' });
 
@@ -365,6 +384,7 @@ function undoGate_(input) {
 
 /** Gate AUTO: nếu chính sách cho phép và điều kiện đạt → AI quyết luôn; không thì để 1 chạm. */
 function maybeAutoGate_(clientId, gate, facts) {
+  if (isAiPaused_()) return false;
   var policy = getGatePolicy_(gate);
   var j = getJourney_(clientId);
   var autopilot = j && j.autopilot;
@@ -677,6 +697,7 @@ function buildTodayTasks_(clients, journeyMap, runs, jobs) {
   var tasks = [];
   var running = [];
   var nowMs = Date.now();
+  var paused = isAiPaused_();
   var reminderHrs = parseFloat(getConfigValue_('prework_reminder_hours', '48')) || 48;
   var runsByClient = {};
   (runs || []).forEach(function (r) {
@@ -693,16 +714,18 @@ function buildTodayTasks_(clients, journeyMap, runs, jobs) {
     function add(priority, title, subTxt, action, tone) {
       tasks.push({ client_id: c.client_id, name: c.name, who: who, priority: priority, title: title, sub: subTxt || '', action: action, tone: tone || 'accent', substate: sub });
     }
-    if (sub === 'S3-REPORT-READY') add(1, 'Đọc & duyệt báo cáo chẩn đoán', 'AI đã viết xong. Duyệt là báo cáo được gửi cho khách (G2).', 'review_report', 'accent');
+    if (sub === 'S3-REPORT-READY') add(1, 'Đọc & duyệt báo cáo chẩn đoán', (paused ? 'Báo cáo đã viết xong. ' : 'AI đã viết xong. ') + 'Duyệt là báo cáo được gửi cho khách.', 'review_report', 'accent');
+    else if (sub === 'S3-WRITE') add(1, 'Viết báo cáo chẩn đoán', 'Buổi gặp đã xong. Viết báo cáo rồi duyệt gửi khách.', 'open_ai', 'accent');
     else if (sub === 'S3-AI-ERROR') add(0, 'AI gặp lỗi khi chẩn đoán', j.note || 'Bấm để xem lỗi và chạy lại.', 'open_ai', 'red');
-    else if (sub === 'S3-HOLD') add(2, 'Bổ sung dữ liệu rồi chạy lại AI', j.note || 'Báo cáo đang tạm dừng (G2 HOLD).', 'open_ai', 'amber');
+    else if (sub === 'S3-HOLD') add(2, paused ? 'Sửa báo cáo đang tạm dừng' : 'Bổ sung dữ liệu rồi chạy lại AI', j.note || 'Báo cáo đang tạm dừng (G2 HOLD).', 'open_ai', 'amber');
+    else if (sub === 'S3-SESSION1' && paused) add(1, 'Duyệt Phần 1 và mở Phần 2', 'Đọc câu trả lời Phần 1, duyệt xong thì Phần 2 mở trên link của khách.', 'open_session', 'accent');
     else if (sub === 'S3-SESSION1') add(2, 'Buổi 1 – Brief đã sẵn sàng', 'Mở Copilot để dẫn buổi gặp. Xong buổi bấm "Xong Buổi 1".', 'open_session', 'accent');
-    else if (sub === 'S3-SESSION2') add(2, 'Buổi 2 – Khách hàng, định vị & kinh doanh', 'Xong buổi bấm "Xong Buổi 2" để AI chẩn đoán.', 'open_session', 'accent');
+    else if (sub === 'S3-SESSION2') add(2, 'Buổi 2 – Khách hàng, định vị & kinh doanh', paused ? 'Xong buổi bấm "Xong buổi gặp" để chuyển sang viết báo cáo.' : 'Xong buổi bấm "Xong Buổi 2" để AI chẩn đoán.', 'open_session', 'accent');
     else if (sub === 'S3-REPORT-SENT') add(3, 'Ghi lựa chọn của khách sau báo cáo', 'Khách có thể tự chọn trên link; hoặc anh chị ghi thay.', 'open_ai', 'accent');
     else if (sub === 'S4-RECEIVED') add(3, 'Khách đi tiếp – chuẩn bị thiết kế giải pháp', 'Khách đã xác nhận đi tiếp – chuẩn bị thiết kế giải pháp & chọn module (Stage 4).', 'open_ai', 'green');
     else if (sub === 'LEGACY') {
       var hasRun = (runsByClient[c.client_id] || []).some(function (r) { return r.pipeline === 'S3_DIAGNOSIS'; });
-      if (!hasRun && c.status === 'submitted') add(4, 'Hồ sơ cũ đã nộp – có thể chạy AI chẩn đoán', 'Bấm để AI lập báo cáo từ câu trả lời hiện có.', 'open_ai', 'accent');
+      if (!paused && !hasRun && c.status === 'submitted') add(4, 'Hồ sơ cũ đã nộp – có thể chạy AI chẩn đoán', 'Bấm để AI lập báo cáo từ câu trả lời hiện có.', 'open_ai', 'accent');
     } else if (sub === 'S3-PREWORK') {
       var created = Date.parse(c.created_at || '') || nowMs;
       if (nowMs - created > reminderHrs * 3600 * 1000) add(3, 'Nhắc khách làm phần Chuẩn bị', 'Đã quá ' + reminderHrs + ' giờ chưa nộp.', 'nudge', 'amber');
