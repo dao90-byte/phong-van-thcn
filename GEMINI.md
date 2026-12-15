@@ -6,7 +6,7 @@
 - **Luôn kèm link xem trực tiếp**: Sau khi thiết kế hoặc cập nhật bất kỳ trang/màn hình giao diện nào (gồm cả trang phụ như trang cảm ơn, trang trạng thái), luôn cung cấp đầy đủ đường link URL bấm vào xem trực tiếp cho người dùng.
 
 ## 2. Quy tắc mã nguồn & an toàn
-- **Danh xưng**: Tuyệt đối không dùng từ `bạn` trong `docs/` và `gas/` — thống nhất dùng `anh/chị`.
+- **Danh xưng**: Tuyệt đối không dùng từ `bạn` trong `docs/` và `gas/` — thống nhất dùng `anh chị` (không ghi dấu `/` ở giữa).
 - **Không lộ tài liệu nội bộ**: Tuyệt đối không stage/commit thư mục `system file/` lên GitHub công khai.
 - **Bảo toàn URL `/exec`**: Không bao giờ tạo bản triển khai Apps Script mới làm đổi URL `https://script.google.com/macros/s/AKfycbwDPT-h3y3jDlGEmD2-HjABDeMgAoaIllfir8StmlyTV69pRM8eXYfKkgyvem-O035N/exec`. Luôn chỉnh sửa bản triển khai hiện có (New version).
 - **An toàn dữ liệu thật**: Không xóa hoặc ghi đè dữ liệu khách hàng thật trong `CSDL Phỏng vấn THCN` (`1GW8ldtGK-AYyr1R2uHgRv_X2LC_uu3M28v7TYKtrIMw`).

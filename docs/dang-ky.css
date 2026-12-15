@@ -883,13 +883,35 @@ body {
   border-color: oklch(0.80 0.082 75 / 0.46);
 }
 
-.service-card__title--private {
-  font-size: 21px;
+.service-card__title--lifecraft {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.15;
   min-height: 0;
-  margin: 0 0 8px;
+  margin: 0 0 6px;
+  background: linear-gradient(180deg, oklch(0.99 0.004 80) 10%, oklch(0.87 0.068 75) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.service-card__format--private {
+.service-card__subtitle-en {
+  font-family: var(--font-editorial);
+  font-size: 14.5px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--gold-bright);
+  margin: 0 0 6px;
+}
+
+.service-card__tagline {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--on-navy);
   margin: 0;
 }
 
@@ -926,16 +948,74 @@ body {
   max-width: 66ch;
 }
 
-.service-card__list--pillars {
+.lifecraft-pillars {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px 26px;
+  gap: 14px;
   margin-bottom: 22px;
-  flex: none;
 }
 
-.service-card__list--pillars li:last-child:nth-child(odd) {
+.lifecraft-pillar {
+  padding: 15px 16px 16px;
+  border-radius: 13px;
+  background: oklch(1 0 0 / 0.035);
+  border: 1px solid oklch(0.80 0.082 75 / 0.16);
+  border-top: 2px solid oklch(0.80 0.082 75 / 0.42);
+}
+
+.lifecraft-pillar:last-child:nth-child(odd) {
   grid-column: 1 / -1;
+}
+
+.lifecraft-pillar__head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+
+.lifecraft-pillar__num {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.lifecraft-pillar__name {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: var(--on-navy);
+}
+
+.lifecraft-pillar__en {
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  opacity: 0.88;
+  margin: 0 0 8px;
+  line-height: 1.35;
+}
+
+.lifecraft-pillar__vi {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--on-navy);
+  margin: 0 0 5px;
+  line-height: 1.45;
+}
+
+.lifecraft-pillar__desc {
+  font-size: 13px;
+  line-height: 1.58;
+  color: var(--on-navy-body);
+  margin: 0;
 }
 
 .service-card__callout--private {
@@ -1514,7 +1594,7 @@ body {
   .service-card__private-head { flex-direction: column; align-items: flex-start; gap: 16px; }
   .service-card__private-price-wrap { text-align: left; }
   .service-card__price-row--private { justify-content: flex-start; }
-  .service-card__list--pillars { grid-template-columns: 1fr; gap: 10px; }
+  .lifecraft-pillars { grid-template-columns: 1fr; gap: 12px; }
   .service-card__private-foot .service-card__cta { width: 100%; min-width: 0; }
   .service-card--consult { flex-direction: column; align-items: stretch; gap: 16px; }
   .service-card--consult .service-card__cta { width: 100%; }
@@ -1542,7 +1622,7 @@ body {
   .service-card { padding: 24px 20px 22px; }
   .service-card__price { font-size: 25px; }
   .service-card--private { padding: 24px 20px 22px; }
-  .service-card__title--private { font-size: 18px; }
+  .service-card__title--lifecraft { font-size: 22px; letter-spacing: 0.11em; }
   .service-card__price-row--private .service-card__price { font-size: 26px; }
   .service-card--consult { padding: 20px 18px; }
   .success-brand .brand-logo { height: 36px; }

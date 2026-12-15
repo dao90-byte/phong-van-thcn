@@ -281,11 +281,41 @@
 
   function renderPersonalArchitectureCard(priceParts) {
     var pillars = [
-      { lead: 'Human Foundation', text: 'Nền tảng thể chất và sức khỏe.' },
-      { lead: 'Personal Image', text: 'Hình tượng, diện mạo và phong cách cá nhân.' },
-      { lead: 'Mind Architecture', text: 'Phương pháp quản trị và giải phóng tâm trí.' },
-      { lead: 'Five Pillars of Life', text: 'Phương pháp 5 trụ cột cuộc đời của Đào Thuận.' },
-      { lead: 'Expert System Architecture', text: 'Toàn bộ chương trình thiết kế hệ thống chuyên gia.' }
+      {
+        num: '01.',
+        name: 'VITALITY',
+        en: 'THE FOUNDATION OF LIFE',
+        vi: 'Nền tảng thể chất và sức khỏe',
+        desc: 'Xây dựng nền tảng sức khỏe, thể lực, thói quen sinh hoạt và năng lượng sống.'
+      },
+      {
+        num: '02.',
+        name: 'PRESENCE',
+        en: 'THE ART OF SELF-PRESENTATION',
+        vi: 'Diện mạo và phong thái cá nhân',
+        desc: 'Hoàn thiện hình ảnh, phong cách, trang phục, diện mạo và cách hiện diện trước người khác.'
+      },
+      {
+        num: '03.',
+        name: 'INNER CLARITY',
+        en: 'THE ARCHITECTURE OF THE MIND',
+        vi: 'Tâm trí và sự sáng rõ nội tại',
+        desc: 'Rèn luyện khả năng quan sát bản thân, quản trị cảm xúc, giải phóng sự rối nhiễu và tổ chức tư duy.'
+      },
+      {
+        num: '04.',
+        name: 'LIFE COMPASS',
+        en: 'THE PRINCIPLES OF LIVING',
+        vi: 'La bàn định hướng cuộc đời',
+        desc: 'Ứng dụng phương pháp 5 trụ cột cuộc đời của Đào Thuận để nhìn nhận, cân bằng và định hướng những phương diện quan trọng trong đời sống.'
+      },
+      {
+        num: '05.',
+        name: 'VALUE ARCHITECTURE',
+        en: 'THE SYSTEM OF WORK AND VALUE',
+        vi: 'Kiến trúc sự nghiệp và giá trị cá nhân',
+        desc: 'Thiết kế thương hiệu cá nhân, định vị chuyên môn, sản phẩm, mô hình kinh doanh, hệ thống nội dung, phát triển khách hàng và ứng dụng AI.'
+      }
     ];
     return '<label class="service-card service-card--navy service-card--private" for="svc_personal">' +
       '<input type="radio" id="svc_personal" name="interested_service" value="PERSONAL">' +
@@ -295,8 +325,9 @@
       '<span class="service-card__eyebrow">C. PERSONAL ARCHITECTURE</span>' +
       '<span class="service-card__duration service-card__duration--gold">PRIVATE ADVISORY</span>' +
       '</div>' +
-      '<h3 class="service-card__title service-card__title--private">Kiến tạo hệ thống phát triển con người toàn diện</h3>' +
-      '<p class="service-card__format service-card__format--private">Private Advisory – Tư vấn riêng theo hồ sơ.</p>' +
+      '<h3 class="service-card__title service-card__title--lifecraft">LIFECRAFT</h3>' +
+      '<p class="service-card__subtitle-en">The Art of Designing Your Life</p>' +
+      '<p class="service-card__tagline">Kiến tạo cuộc đời có chủ đích.</p>' +
       '</div>' +
       '<div class="service-card__private-price-wrap">' +
       '<span class="service-card__price-caption">Mức đầu tư dự kiến</span>' +
@@ -309,9 +340,19 @@
       '<div class="service-card__divider" aria-hidden="true"></div>' +
       '<p class="service-card__desc service-card__desc--wide">Dành cho những người mong muốn đầu tư sâu vào sự phát triển toàn diện của bản thân, không chỉ ở hình ảnh và sự nghiệp mà còn ở những nền tảng bên trong tạo nên chất lượng cuộc sống.</p>' +
       '<p class="service-card__list-label">Các phương diện tư vấn dự kiến:</p>' +
-      '<ul class="service-card__list service-card__list--pillars">' +
-      pillars.map(renderServiceItem).join('') +
-      '</ul>' +
+      '<div class="lifecraft-pillars">' +
+      pillars.map(function (p) {
+        return '<div class="lifecraft-pillar">' +
+          '<div class="lifecraft-pillar__head">' +
+          '<span class="lifecraft-pillar__num">' + esc(p.num) + '</span>' +
+          '<span class="lifecraft-pillar__name">' + esc(p.name) + '</span>' +
+          '</div>' +
+          '<p class="lifecraft-pillar__en">' + esc(p.en) + '</p>' +
+          '<p class="lifecraft-pillar__vi">' + esc(p.vi) + '</p>' +
+          '<p class="lifecraft-pillar__desc">' + esc(p.desc) + '</p>' +
+          '</div>';
+      }).join('') +
+      '</div>' +
       '<div class="service-card__callout service-card__callout--private">' +
       '<strong>Hình thức:</strong> Tư vấn cá nhân hóa, phối hợp chuyên gia theo từng lĩnh vực và thiết kế giải pháp theo nhu cầu thực tế.' +
       '</div>' +
@@ -330,7 +371,7 @@
     return '<section class="form-section form-module" id="sec-04">' +
       '<div class="section-head">' +
       '<h2 class="section-heading">Giải pháp đồng hành</h2>' +
-      '<p class="section-desc">Anh/chị có thể lựa chọn hình thức phù hợp với nhu cầu hiện tại hoặc đăng ký trao đổi để được tư vấn thêm.</p>' +
+      '<p class="section-desc">Anh chị có thể lựa chọn hình thức phù hợp với nhu cầu hiện tại hoặc đăng ký trao đổi để được tư vấn thêm.</p>' +
       '</div>' +
       '<div class="field" data-field="interested_service" role="radiogroup" aria-label="Chọn giải pháp đồng hành" aria-describedby="err_interested_service">' +
       '<div class="service-grid">' +
@@ -343,7 +384,7 @@
         priceParts: priceDiag,
         duration: '90 PHÚT · 1:1',
         format: '90 phút làm việc chuyên sâu 1:1.',
-        desc: 'Dành cho anh/chị muốn hiểu rõ hiện trạng, xác định những điểm nghẽn và tìm ra hướng phát triển phù hợp.',
+        desc: 'Dành cho anh chị muốn hiểu rõ hiện trạng, xác định những điểm nghẽn và tìm ra hướng phát triển phù hợp.',
         listLabel: 'Đầu ra:',
         deliverables: [
           'Hồ sơ đánh giá hiện trạng.',
@@ -366,8 +407,7 @@
           'Định vị thương hiệu cá nhân.',
           'Thiết kế sản phẩm, dịch vụ và lời đề nghị giá trị.',
           'Xây dựng chiến lược nội dung.',
-          'Thiết kế hệ thống tiếp cận và chuyển đổi khách hàng.',
-          'Ứng dụng AI và thiết kế quy trình vận hành.'
+          'Thiết kế hệ thống tiếp cận và chuyển đổi khách hàng.'
         ],
         outcome: {
           label: 'Đầu ra',
@@ -383,14 +423,14 @@
       '<div class="service-card__wide-copy">' +
       '<p class="service-card__wide-kicker">TƯ VẤN LỰA CHỌN</p>' +
       '<p class="service-card__wide-title">Tôi muốn được tư vấn để lựa chọn hình thức phù hợp.</p>' +
-      '<p class="service-card__wide-sub">Thuận sẽ đọc kỹ thông tin của anh/chị và đề xuất hình thức đồng hành phù hợp nhất.</p>' +
+      '<p class="service-card__wide-sub">Thuận sẽ đọc kỹ thông tin của anh chị và đề xuất hình thức đồng hành phù hợp nhất.</p>' +
       '</div>' +
       '</div>' +
       '<span class="service-card__cta" data-cta-default="Chọn mục này" data-cta-selected="✓ Đã chọn">Chọn mục này</span>' +
       '</label>' +
       '<p class="field-error" id="err_interested_service" role="alert"></p>' +
       '</div>' +
-      '<p class="service-footer-note">Anh/chị chỉ thực hiện thanh toán sau khi Thuận đã trao đổi và xác nhận mức độ phù hợp của nhu cầu.</p>' +
+      '<p class="service-footer-note">Anh chị chỉ thực hiện thanh toán sau khi Thuận đã trao đổi và xác nhận mức độ phù hợp của nhu cầu.</p>' +
       '</section>';
   }
 
@@ -599,6 +639,20 @@
         if (state.touched[name] || state.submittedOnce) {
           validateSingleOnInteract(name);
         }
+      });
+    });
+
+    // Ngăn trình duyệt tự cuộn nhảy lên đầu thẻ khi bấm chọn các thẻ dịch vụ cao
+    Array.prototype.forEach.call(form.querySelectorAll('label.service-card'), function (card) {
+      card.addEventListener('click', function (ev) {
+        var radio = card.querySelector('input[type="radio"]');
+        if (!radio) return;
+        ev.preventDefault();
+        if (!radio.checked) {
+          radio.checked = true;
+          radio.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        try { radio.focus({ preventScroll: true }); } catch (e) {}
       });
     });
 

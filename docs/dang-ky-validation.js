@@ -22,7 +22,7 @@
   var SERVICE_OPTIONS = [
     { value: 'DIAGNOSTIC', label: 'A. Expert Diagnostic – Chẩn đoán chiến lược chuyên gia (90 phút 1:1).' },
     { value: 'ARCHITECTURE', label: 'B. Expert System Architecture – Thiết kế hệ thống chuyên gia (6 tuần).' },
-    { value: 'PERSONAL', label: 'C. Personal Architecture – Kiến tạo hệ thống phát triển con người toàn diện (Private Advisory).' },
+    { value: 'PERSONAL', label: 'C. Personal Architecture – LIFECRAFT (Private Advisory).' },
     { value: 'UNSURE', label: 'Tôi muốn được tư vấn để lựa chọn hình thức phù hợp.' }
   ];
 

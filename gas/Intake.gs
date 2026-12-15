@@ -35,7 +35,7 @@ var LEAD_STATUS = {
 var LEAD_SERVICES = {
   DIAGNOSTIC: 'Expert Diagnostic – Chẩn đoán chiến lược chuyên gia (90 phút 1:1)',
   ARCHITECTURE: 'Expert System Architecture – Thiết kế hệ thống chuyên gia (6 tuần)',
-  PERSONAL: 'Personal Architecture – Kiến tạo hệ thống phát triển con người toàn diện (Private Advisory)',
+  PERSONAL: 'Personal Architecture – LIFECRAFT (Private Advisory)',
   UNSURE: 'Tôi muốn được tư vấn để lựa chọn hình thức phù hợp'
 };
 
