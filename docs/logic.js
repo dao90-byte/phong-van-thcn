@@ -373,6 +373,28 @@
     return out.join('\n');
   }
 
+  /**
+   * Tách câu hỏi thành ý chính và phần dặn thêm để màn hình dễ đọc, giữ nguyên từng chữ:
+   * - "Câu hỏi...? Lời dặn." -> main = câu hỏi, notes = [lời dặn]
+   * - "Lời dẫn: (1) ... (2) ..." -> main = lời dẫn, notes = từng mục
+   */
+  function splitQuestion(text) {
+    var t = String(text || '').trim();
+    var framed = t.match(/^([\s\S]*?:)\s*(\(1\)\s[\s\S]*)$/);
+    if (framed) return { main: framed[1], notes: framed[2].split(/\s+(?=\(\d\)\s)/) };
+    var depth = 0;
+    for (var i = 0; i < t.length; i++) {
+      if (t[i] === '(') depth++;
+      else if (t[i] === ')') depth--;
+      else if (t[i] === '?' && depth <= 0) {
+        var rest = t.slice(i + 1).trim();
+        if (rest && rest.indexOf('?') === -1) return { main: t.slice(0, i + 1), notes: [rest] };
+        break;
+      }
+    }
+    return { main: t, notes: [] };
+  }
+
   /** Tên phần hiển thị cho khách (theo template), mặc định "Phần N". */
   function stageTitle(titles, stage) {
     var t = titles && (titles[stage] || titles[String(stage)]);
@@ -389,10 +411,14 @@
     if (qs.length <= 6) return [];
 
     var defs = [
-      { id: 'c1', groups: ['B1.N1', 'B1.N2'], title: 'Con người & Hành trình', subtitle: 'Năng lực tự nhiên, câu chuyện nghề và những dấu ấn thực tế.' },
-      { id: 'c2', groups: ['B1.N3', 'B1.N4'], title: 'Giá trị, Ranh giới & Mục tiêu', subtitle: 'Bài học nghề nghiệp, nguyên tắc sống và đích đến 6–12 tháng.' },
-      { id: 'c3', groups: ['B2.N1', 'B2.N2', 'B2.N3'], title: 'Khách hàng & Góc nhìn Khác biệt', subtitle: 'Chân dung khách hàng lý tưởng, quan điểm riêng và tuyên bố định vị.' },
-      { id: 'c4', groups: ['B2.N4', 'MA', 'MB', 'MC'], title: 'Mô hình Kinh doanh & Vận hành', subtitle: 'Sản phẩm chủ lực, quy trình bàn giao và năng lực đáp ứng.' }
+      { id: 'c1', groups: ['B1.N1', 'B1.N2'], title: 'Con người & Hành trình', subtitle: 'Năng lực tự nhiên, câu chuyện nghề và những dấu ấn thực tế.',
+        doneNote: 'Cảm ơn anh chị đã kể lại hành trình của mình. Những trải nghiệm thật này giúp Thuận hiểu đúng con người và thế mạnh của anh chị.' },
+      { id: 'c2', groups: ['B1.N3', 'B1.N4'], title: 'Giá trị, Ranh giới & Mục tiêu', subtitle: 'Bài học nghề nghiệp, nguyên tắc sống và đích đến 6–12 tháng.',
+        doneNote: 'Khi giá trị và mục tiêu đã rõ, những lựa chọn phía sau sẽ nhẹ nhàng hơn nhiều. Cảm ơn anh chị đã chia sẻ thẳng thắn.' },
+      { id: 'c3', groups: ['B2.N1', 'B2.N2', 'B2.N3'], title: 'Khách hàng & Góc nhìn Khác biệt', subtitle: 'Chân dung khách hàng lý tưởng, quan điểm riêng và tuyên bố định vị.',
+        doneNote: 'Biết rõ mình muốn phục vụ ai và nhìn vấn đề khác ở đâu là nền tảng của định vị. Anh chị đã đi được một chặng rất quan trọng.' },
+      { id: 'c4', groups: ['B2.N4', 'MA', 'MB', 'MC'], title: 'Mô hình Kinh doanh & Vận hành', subtitle: 'Sản phẩm chủ lực, quy trình bàn giao và năng lực đáp ứng.',
+        doneNote: 'Cách anh chị đang làm việc và tạo ra giá trị giờ đã rõ hơn nhiều. Cảm ơn anh chị đã chia sẻ cụ thể.' }
     ];
 
     var chapters = [];
@@ -409,6 +435,7 @@
           index: chapters.length + 1,
           title: d.title,
           subtitle: d.subtitle,
+          doneNote: d.doneNote,
           questions: list,
           estMinutes: Math.max(4, Math.round(list.length * 1.5))
         });
@@ -422,12 +449,69 @@
         index: chapters.length + 1,
         title: 'Nội dung chuyên sâu bổ sung',
         subtitle: 'Các câu hỏi mở rộng theo đặc thù mô hình của anh chị.',
+        doneNote: 'Cảm ơn anh chị đã dành thêm thời gian cho phần chuyên sâu này.',
         questions: rest,
         estMinutes: Math.max(4, Math.round(rest.length * 1.5))
       });
     }
 
     return chapters.length >= 2 ? chapters : [];
+  }
+
+  function hasAnswer(responses, code) {
+    var r = responses && responses[code];
+    return Boolean(r && String(r.answer || '').trim());
+  }
+
+  /**
+   * Tiến độ từng phần nhỏ: chỉ mở phần kế tiếp khi mọi phần đứng trước đã trả lời đủ câu.
+   * currentPos là vị trí phần đang làm (phần đầu tiên chưa xong), -1 khi đã xong tất cả.
+   */
+  function computeChapterProgress(chapters, responses) {
+    var unlocked = true;
+    var currentPos = -1;
+    var items = (chapters || []).map(function (ch, pos) {
+      var answered = ch.questions.filter(function (q) { return hasAnswer(responses, q.code); }).length;
+      var done = answered >= ch.questions.length;
+      var item = { chapter: ch, answered: answered, total: ch.questions.length, done: done, unlocked: unlocked };
+      if (!done) {
+        if (currentPos === -1) currentPos = pos;
+        unlocked = false;
+      }
+      return item;
+    });
+    return { items: items, currentPos: currentPos, allDone: items.length > 0 && currentPos === -1 };
+  }
+
+  /**
+   * Bước kế tiếp khi khách rời câu `code` trong chế độ chia phần nhỏ:
+   * - question: sang câu sau trong cùng phần        - pending: hết phần nhưng còn câu bỏ trống
+   * - chapterDone: xong phần, mở phần kế tiếp       - branch: cần chọn nhánh A/B để có đủ câu
+   * - finish: xong câu cuối của phần cuối -> gửi    - summary: đã xong tất cả, đang sửa lại phần cũ
+   */
+  function findChapterStep(opts) {
+    var chapters = (opts && opts.chapters) || [];
+    var responses = Object.assign({}, (opts && opts.responses) || {});
+    var code = opts && opts.code;
+    if (opts && opts.assumeCurrentAnswered) responses[code] = { answer: 'x' };
+
+    for (var i = 0; i < chapters.length; i++) {
+      var codes = chapters[i].questions.map(function (q) { return q.code; });
+      var pos = codes.indexOf(code);
+      if (pos === -1) continue;
+      if (pos < codes.length - 1) return { type: 'question', code: codes[pos + 1] };
+
+      var progress = computeChapterProgress(chapters, responses);
+      if (!progress.items[i].done) {
+        return { type: 'pending', chapter: chapters[i], remaining: progress.items[i].total - progress.items[i].answered };
+      }
+      if (progress.currentPos !== -1) {
+        return { type: 'chapterDone', chapter: chapters[i], next: chapters[progress.currentPos] };
+      }
+      if (opts.needsBranch) return { type: 'branch' };
+      return { type: i === chapters.length - 1 ? 'finish' : 'summary' };
+    }
+    return null;
   }
 
   /**
@@ -466,7 +550,10 @@
     dequeuePendingSave: dequeuePendingSave,
     renderMarkdown: renderMarkdown,
     stageTitle: stageTitle,
+    splitQuestion: splitQuestion,
     groupQuestionsIntoChapters: groupQuestionsIntoChapters,
+    computeChapterProgress: computeChapterProgress,
+    findChapterStep: findChapterStep,
     formatVoiceSegment: formatVoiceSegment
   };
 }));

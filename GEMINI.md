@@ -35,10 +35,12 @@ Mọi trang web, biểu mẫu, cổng phỏng vấn, trang cảm ơn, trang tr�
   - **Chữ (Ink)**: `--ink` (tiêu đề), `--ink-body` (nội dung), `--ink-secondary`, `--ink-muted` trên nền sáng; `--on-navy` / `--on-navy-body` / `--on-navy-muted` trên nền Midnight Navy.
 - **Typography**:
   - Display / Tiêu đề / Nhãn thương hiệu: `Montserrat` (500, 600, 700), tracking siết gọn (`-0.02em` → `-0.028em`).
+  - **Trang khách xem (cổng phỏng vấn `docs/index.html` và trang đăng ký `docs/dang-ky.html`)**: mọi câu hỏi, tiêu đề, nhãn, thẻ dịch vụ và nút đều dùng `Be Vietnam Pro` (600, tiêu đề lớn 700) để dễ đọc tiếng Việt; `Montserrat` chỉ giữ cho màn THANK YOU và chữ ký thương hiệu. Câu hỏi 24px/1.5, lời dặn thêm tách xuống dòng riêng bằng `Logic.splitQuestion`. Mọi phần dùng chung một khung: dòng nhãn `Phần … · Câu x/y` trên thẻ, ô tiến độ góc phải luôn là `Đã làm x/y`.
   - UI / Nội dung chính: `Be Vietnam Pro` (300, 400, 500, 600, 700), tối ưu dấu tiếng Việt.
   - Trích dẫn / Thư / Báo cáo dài: `Lora` (500, 600).
 - **Nhận diện thương hiệu**: Luôn dùng logo chính thức `logo-dao-thuan.svg` ở góc trái đầu trang và `favicon-dt.svg`; không đặt lặp logo ở cuối trang.
 - **Thẩm mỹ & Tương tác**: Khối thẻ bo góc lớn (`--radius-xl: 24px`, `--radius-lg: 18px`), đổ bóng đa tầng mềm (`--shadow-module`, `--shadow-navy`), chuyển động gọn mượt (`220ms cubic-bezier(0.22, 1, 0.36, 1)`), tôn trọng `prefers-reduced-motion`, không chèn icon/emoji trang trí lòe loẹt hoặc badge rác.
+- **Chuẩn hiển thị hỏi – đáp** (màn Xem lại, Trung tâm Điều khiển, thông tin đăng ký): câu hỏi là phần phụ (`Be Vietnam Pro`, `--ink-secondary`), lời khách là trọng tâm (`Lora` 500, `--ink`, cỡ lớn hơn câu hỏi); các câu nối liền bằng đường kẻ mảnh, không tách thành từng thẻ xám; nhãn `Dẫn chứng bổ sung` màu `--gold`. Riêng chế độ Phỏng vấn trực tiếp giữ câu hỏi đậm vì chuyên gia cần đọc để hỏi.
 - **Quy ước ngôn từ cố định trên giao diện khách**:
   - Toàn bộ hệ thống **chỉ sử dụng đúng nhãn `Gợi ý`** cho mọi khung gợi ý câu hỏi (không ghi dài thành "Gợi ý để trả lời sát thực tế").
   - Lời chào mặc định trên màn chào mừng của mọi khách hàng: *"Chào mừng anh chị! Thuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân. Anh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn."* (hệ thống tự cá nhân hoá xưng hô nếu khách có `salutation`).

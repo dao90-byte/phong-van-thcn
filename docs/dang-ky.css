@@ -1,7 +1,7 @@
 /* ==========================================================================
    ĐÀO THUẬN | PERSONAL BRAND ARCHITECTURE
    Apple Porcelain + Midnight Navy (80% Dark) + Champagne Gold — OKLCH System
-   Typography: Montserrat (Display) · Lora (Editorial Letter) · Be Vietnam Pro (UI)
+   Typography: Be Vietnam Pro (tiêu đề, nhãn, nút, nội dung) · Lora (thư) · Montserrat (chữ ký thương hiệu, màn THANK YOU)
    ========================================================================== */
 
 :root {
@@ -225,7 +225,7 @@ body {
 }
 
 .hero-eyebrow {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -235,11 +235,11 @@ body {
 }
 
 .hero-title {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 36px;
   font-weight: 700;
   line-height: 1.18;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.01em;
   color: var(--on-navy);
   margin: 0 0 26px;
   max-width: 21ch;
@@ -299,7 +299,7 @@ body {
   border-radius: var(--radius-pill);
   background: oklch(1 0 0 / 0.06);
   border: 1px solid oklch(0.80 0.082 75 / 0.30);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -360,11 +360,11 @@ body {
 }
 
 .section-heading {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 21px;
   font-weight: 700;
   line-height: 1.3;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: var(--ink);
   margin: 0;
 }
@@ -664,7 +664,7 @@ body {
 }
 
 .service-card__eyebrow {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -674,7 +674,7 @@ body {
 }
 
 .service-card__duration {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.11em;
@@ -706,11 +706,11 @@ body {
 }
 
 .service-card__title {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 18px;
   font-weight: 700;
   line-height: 1.34;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   color: var(--on-navy);
   margin: 0 0 16px;
   min-height: 48px;
@@ -728,7 +728,7 @@ body {
 }
 
 .service-card__sub-en {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -768,7 +768,7 @@ body {
 }
 
 .service-card__price {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -778,7 +778,7 @@ body {
 }
 
 .service-card__currency {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -809,7 +809,7 @@ body {
 }
 
 .service-card__list-label {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -874,7 +874,7 @@ body {
   height: 48px;
   padding: 0 18px;
   border-radius: var(--radius-md);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -954,7 +954,7 @@ body {
 }
 
 .service-card__subtitle-en {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -993,7 +993,7 @@ body {
 
 .service-card__price-caption {
   display: block;
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -1046,7 +1046,7 @@ body {
 }
 
 .lifecraft-pillar__num {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -1055,7 +1055,7 @@ body {
 }
 
 .lifecraft-pillar__name {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -1063,7 +1063,7 @@ body {
 }
 
 .lifecraft-pillar__en {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -1189,7 +1189,7 @@ body {
 .service-card__wide-copy { min-width: 0; }
 
 .service-card__wide-kicker {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -1199,7 +1199,7 @@ body {
 }
 
 .service-card__wide-title {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 15.5px;
   font-weight: 700;
   color: var(--ink);
@@ -1330,7 +1330,7 @@ body {
   color: var(--on-navy);
   border: 1px solid oklch(0.80 0.082 75 / 0.30);
   border-radius: var(--radius-lg);
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -1534,7 +1534,7 @@ body {
 }
 
 .status-title {
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 25px;
   font-weight: 700;
   color: var(--ink);
@@ -1543,7 +1543,7 @@ body {
 
 .status-pill {
   display: inline-block;
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;

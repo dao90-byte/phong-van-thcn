@@ -196,6 +196,42 @@ var chs = Logic.groupQuestionsIntoChapters(sampleMerged);
 assert(chs.length === 4 && chs[0].questions.length === 2 && chs[3].questions[0].code === 'Q23A',
   'chapters: chia giai đoạn gộp Buổi 1+2 thành 4 phần nhỏ nhẹ nhàng cho khách');
 
+function answersFor(codes) {
+  var m = {};
+  codes.forEach(function (c) { m[c] = { answer: 'đã trả lời' }; });
+  return m;
+}
+function stepFrom(code, codes, extra) {
+  return Logic.findChapterStep(Object.assign({ chapters: chs, responses: answersFor(codes), code: code }, extra || {}));
+}
+var gate0 = Logic.computeChapterProgress(chs, {});
+assert(gate0.currentPos === 0 && gate0.items.map(function (i) { return i.unlocked; }).join() === 'true,false,false,false',
+  'gate: chưa trả lời gì thì chỉ mở Phần 1');
+var gate1 = Logic.computeChapterProgress(chs, answersFor(['Q05', 'Q07']));
+assert(gate1.currentPos === 1 && gate1.items[1].unlocked && !gate1.items[2].unlocked,
+  'gate: xong Phần 1 thì chỉ mở thêm Phần 2');
+var gateGap = Logic.computeChapterProgress(chs, answersFor(['Q05', 'Q10', 'Q15']));
+assert(gateGap.currentPos === 0 && !gateGap.items[1].unlocked,
+  'gate: Phần 1 còn thiếu câu thì Phần 2 vẫn khoá dù đã có câu trả lời cũ');
+assert(stepFrom('Q05', ['Q05']).code === 'Q07', 'gate: trong phần thì sang câu kế tiếp');
+var pend = stepFrom('Q07', ['Q07']);
+assert(pend.type === 'pending' && pend.remaining === 1, 'gate: hết phần mà còn câu bỏ trống thì không mở phần sau');
+var doneStep = stepFrom('Q07', ['Q05', 'Q07']);
+assert(doneStep.type === 'chapterDone' && doneStep.chapter.index === 1 && doneStep.next.index === 2 && Boolean(doneStep.chapter.doneNote),
+  'gate: xong Phần 1 hiện lời chúc mừng và mời sang Phần 2');
+var allCodes = sampleMerged.map(function (q) { return q.code; });
+assert(stepFrom('Q23A', allCodes).type === 'finish', 'gate: xong câu cuối của phần cuối thì gửi');
+assert(stepFrom('Q23A', allCodes.slice(0, -1), { assumeCurrentAnswered: true }).type === 'finish' &&
+  stepFrom('Q23A', allCodes.slice(0, -1)).type === 'pending', 'gate: bỏ trống câu cuối thì không gửi');
+assert(stepFrom('Q07', allCodes).type === 'summary', 'gate: sửa lại phần cũ khi đã xong hết thì không tự gửi');
+assert(stepFrom('Q23A', allCodes, { needsBranch: true }).type === 'branch', 'gate: thiếu nhánh A/B thì hỏi nhánh trước khi gửi');
+
+var sp1 = Logic.splitQuestion('Họ dùng từ nào (VD: ai?) để tả anh? Anh chép nguyên văn giúp nhé.');
+assert(sp1.main === 'Họ dùng từ nào (VD: ai?) để tả anh?' && sp1.notes.join() === 'Anh chép nguyên văn giúp nhé.', 'câu hỏi: tách lời dặn khỏi ý chính');
+var sp2 = Logic.splitQuestion('Anh điền một khung: (1) "Tôi giúp A." (2) "Khác với B."');
+assert(sp2.main === 'Anh điền một khung:' && sp2.notes.length === 2, 'câu hỏi: mỗi khung mẫu nằm một dòng');
+assert(Logic.splitQuestion('Anh cung cấp link. Có gì muốn bổ sung không?').notes.length === 0, 'câu hỏi: không tách khi ý hỏi nằm cuối');
+
 print('\n==============================');
 print('CLIENT LOGIC TESTS: ' + passed + ' passed, ' + failed + ' failed');
 if (failed > 0) {

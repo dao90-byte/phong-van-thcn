@@ -23,8 +23,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:wght@500;600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="brand-system.css?v=20261215f">
-  <link rel="stylesheet" href="styles.css?v=20261215f">
+  <link rel="stylesheet" href="brand-system.css?v=20261215t">
+  <link rel="stylesheet" href="styles.css?v=20261215t">
 </head>
 <body>
   <!-- Cảnh báo trình duyệt nhúng Zalo / Messenger -->
@@ -48,7 +48,7 @@
       <div class="header-right">
         <span id="syncBadge" class="sync-badge sync-idle">Sẵn sàng</span>
         <button id="drawerTrigger" class="progress-pill" type="button" aria-haspopup="dialog">
-          <span id="progressPillText">Câu 1/4</span>
+          <span id="progressPillText">Đã làm 0/4</span>
           <svg class="pill-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
             <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -136,15 +136,17 @@
       </div>
     </section>
 
-    <!-- Màn hình 1.5: Tổng quan các phần nhỏ (khi giai đoạn có nhiều câu, giúp khách thong thả làm từng phần) -->
-    <section id="viewHub" class="hub-shell hidden">
+    <!-- Màn hình 1.5: Phần đang làm (chỉ hiện đúng 1 phần; xong phần này mới mở phần kế tiếp) -->
+    <section id="viewHub" class="hub-shell hidden" aria-label="Phần đang thực hiện">
       <div id="hubBanner" class="hub-celebration hidden" role="status"></div>
 
       <div class="surface-card hub-card">
         <div class="hub-head">
-          <div>
-            <h2 id="hubTitle" class="section-heading">Anh chị cứ thong thả điền từng phần nhỏ</h2>
-            <p id="hubSubtitle" class="muted hub-sub">Mọi câu trả lời tự động lưu ngay khi gõ. Anh chị có thể làm xong 1 phần (~5 phút), tắt trình duyệt nghỉ ngơi và mở lại đúng đường link này trên bất kỳ thiết bị nào — toàn bộ thông tin vẫn còn nguyên vẹn.</p>
+          <div class="muted hub-sub">
+            <p>Anh chị cứ thong thả hoàn thành từng phần nhỏ, không cần vội vàng.</p>
+            <p>Mọi câu trả lời sẽ được tự động lưu ngay khi anh chị nhập. Anh chị có thể nghỉ ngơi bất cứ khi nào anh chị muốn.</p>
+            <p>Khi quay lại, anh chị chỉ cần mở lại đường link này trên bất kỳ thiết bị nào để tiếp tục. Toàn bộ thông tin đã nhập trước đó vẫn được lưu nguyên vẹn.</p>
+            <p>Hãy dành thời gian để chia sẻ một cách thoải mái. Chất lượng thông tin quan trọng hơn tốc độ hoàn thành.</p>
           </div>
           <div id="hubOverallStat" class="hub-stat">0/0 câu</div>
         </div>
@@ -153,15 +155,32 @@
 
         <div class="hub-footer">
           <span class="hub-save-note">Tự động lưu liên tục trên máy &amp; hệ thống — tắt trang bất cứ lúc nào không mất bài.</span>
-          <button id="hubToReviewBtn" class="btn btn-secondary" type="button">Xem lại &amp; Gửi cho Thuận →</button>
+          <button id="hubToReviewBtn" class="btn btn-primary hidden" type="button">Xem lại &amp; Gửi cho Thuận →</button>
         </div>
+      </div>
+    </section>
+
+    <!-- Màn hình 1.6: Hoàn thành 1 phần, mời sang phần kế tiếp -->
+    <section id="viewChapterDone" class="welcome-shell hidden">
+      <div class="hero-showcase">
+        <div class="hero-inner">
+          <h1 id="chapterDoneTitle" class="hero-title"></h1>
+          <div class="hero-divider" aria-hidden="true"></div>
+          <p id="chapterDoneNote" class="hero-intro chapter-done-note"></p>
+        </div>
+      </div>
+      <div class="surface-card welcome-body-card">
+        <div id="chapterNextKicker" class="hub-chapter-kicker"></div>
+        <h2 id="chapterNextTitle" class="hub-chapter-title"></h2>
+        <p id="chapterNextDesc" class="hub-chapter-desc chapter-next-desc"></p>
+        <button id="chapterNextBtn" class="btn btn-primary btn-lg btn-block" type="button"></button>
       </div>
     </section>
 
     <!-- Màn hình 2: Câu hỏi (mỗi màn 1 câu tập trung cao độ) -->
     <section id="viewQuestion" class="surface-card question-card hidden">
-      <div id="qChapterBar" class="chapter-bar hidden">
-        <button id="backToHubBtn" class="chapter-back-btn" type="button">← Các phần nhỏ</button>
+      <div id="qChapterBar" class="chapter-bar">
+        <button id="backToHubBtn" class="chapter-back-btn" type="button">← Tổng quan</button>
         <span id="qChapterLabel" class="chapter-label"></span>
       </div>
 
@@ -178,6 +197,7 @@
       </div>
 
       <h2 id="qTitle" class="question-text"></h2>
+      <div id="qNotes" class="question-notes hidden"></div>
 
       <div id="qHintBox" class="hint-box hidden">
         <span class="hint-label">Gợi ý</span>
@@ -243,6 +263,12 @@
         </div>
       </div>
 
+      <!-- Chỉ hiện khi đang xem lại: đi qua lại giữa các câu -->
+      <div id="reviewNav" class="q-review-nav hidden">
+        <button id="reviewPrevBtn" class="btn btn-ghost" type="button">← Câu trước</button>
+        <button id="reviewNextBtn" class="btn btn-ghost" type="button">Câu tiếp theo →</button>
+      </div>
+
       <div class="q-footer sticky-actions">
         <div class="q-footer-left">
           <button id="prevBtn" class="btn btn-ghost" type="button">← Câu trước</button>
@@ -275,33 +301,53 @@
     </section>
 
     <!-- Màn hình 3: Xem lại & Gửi bài -->
-    <section id="viewReview" class="surface-card hidden">
-      <div class="review-meta-line" id="reviewEyebrow">Xem lại trước khi gửi</div>
-      <h2 class="section-heading" id="reviewTitle">Kiểm tra lại các câu trả lời</h2>
-      <p id="reviewSub" class="muted review-sub"></p>
+    <section id="viewReview" class="welcome-shell hidden">
+      <div class="hero-showcase">
+        <div class="hero-inner">
+          <h1 class="hero-title" id="reviewTitle">Kiểm tra lại các câu trả lời</h1>
+          <div class="hero-divider" aria-hidden="true"></div>
+          <p id="reviewSub" class="hero-intro review-sub"></p>
+        </div>
+      </div>
 
-      <div id="reviewList" class="review-list"></div>
+      <div class="surface-card review-card">
+        <div id="reviewList"></div>
 
-      <div class="review-actions sticky-actions">
-        <button id="backFromReviewBtn" class="btn btn-ghost" type="button">← Sửa tiếp</button>
-        <div class="review-actions-right">
-          <button id="finishMissingBtn" class="btn btn-secondary hidden" type="button">Làm nốt câu còn thiếu</button>
-          <button id="submitStageBtn" class="btn btn-primary btn-lg" type="button">Gửi cho chuyên gia →</button>
+        <div class="review-actions">
+          <button id="backFromReviewBtn" class="btn btn-ghost" type="button">← Sửa tiếp</button>
+          <div class="review-actions-right">
+            <button id="finishMissingBtn" class="btn btn-secondary hidden" type="button">Làm nốt câu còn thiếu</button>
+            <button id="submitStageBtn" class="btn btn-primary btn-lg" type="button">Gửi cho chuyên gia →</button>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Màn hình 4: Hoàn tất -->
-    <section id="viewDone" class="surface-card center-card done-card hidden">
-      <div class="done-badge" aria-hidden="true">✓</div>
-      <h1 class="section-heading">Đã gửi dữ liệu thành công</h1>
-      <p id="doneMessage" class="done-lead"></p>
-      <div class="done-closing" aria-label="Lời nhắn tiếp theo">
-        <p>Thuận sẽ chủ động liên hệ để xác nhận thời gian và lịch hẹn làm việc trực tiếp cùng anh chị.</p>
-        <p>Cảm ơn anh chị đã dành thời gian!</p>
-        <p class="done-sign">Thân mến và hẹn gặp anh chị trong thời gian sớm nhất!</p>
-      </div>
-      <p id="doneTimestamp" class="muted small"></p>
+    <!-- Màn hình 4: Hoàn tất (cùng ngôn ngữ với màn Thank You của trang đăng ký) -->
+    <section id="viewDone" class="hidden" aria-label="Xác nhận đã gửi thông tin">
+      <article class="success-screen">
+        <div class="success-hero">
+          <p class="success-kicker">ĐÃ TIẾP NHẬN THÔNG TIN</p>
+          <h1 class="success-title">THANK YOU!</h1>
+          <div class="success-ornament" aria-hidden="true"><span></span></div>
+        </div>
+        <div class="success-content">
+          <div class="success-body">
+            <p class="success-lead">Cảm ơn anh chị đã dành thời gian chia sẻ những thông tin về bản thân, công việc và định hướng tương lai.</p>
+            <p>Thuận sẽ trực tiếp xem xét để hiểu rõ hơn về tình hình hiện tại cũng như những mong muốn của anh chị.</p>
+            <p>Thuận tin rằng mỗi người đều có những giá trị riêng đáng được khám phá, phát triển và lan tỏa.</p>
+            <p class="success-wish">Rất vui được đồng hành cùng anh chị trên hành trình này!</p>
+          </div>
+          <div class="success-sign">
+            <div>
+              <p class="success-sign__regards">Thân mến,</p>
+              <p class="success-sign__name">ĐÀO THUẬN</p>
+            </div>
+            <div class="success-footer">PERSONAL BRAND ARCHITECTURE</div>
+          </div>
+        </div>
+      </article>
+      <p id="doneTimestamp" class="muted small done-timestamp" role="status"></p>
       <div class="done-actions">
         <button id="reopenReviewBtn" class="btn btn-secondary" type="button">Xem lại câu trả lời của anh chị</button>
       </div>
@@ -354,8 +400,8 @@
     </div>
   </aside>
 
-  <script src="config.js?v=20261215f"></script>
-  <script src="logic.js?v=20261215f"></script>
-  <script src="app.js?v=20261215f"></script>
+  <script src="config.js?v=20261215t"></script>
+  <script src="logic.js?v=20261215t"></script>
+  <script src="app.js?v=20261215t"></script>
 </body>
 </html>

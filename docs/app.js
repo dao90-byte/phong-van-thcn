@@ -149,18 +149,19 @@
       'welcomePrevSummary', 'welcomePrevSummaryBody',
       'drawerPrevSummary', 'drawerPrevSummaryBody',
       'consentNote', 'consentText', 'startBtn',
-      'viewHub', 'hubBanner', 'hubTitle', 'hubSubtitle', 'hubOverallStat', 'hubChapters', 'hubToReviewBtn',
+      'viewHub', 'hubBanner', 'hubOverallStat', 'hubChapters', 'hubToReviewBtn',
+      'viewChapterDone', 'chapterDoneTitle', 'chapterDoneNote', 'chapterNextKicker', 'chapterNextTitle', 'chapterNextDesc', 'chapterNextBtn',
       'viewQuestion', 'qChapterBar', 'backToHubBtn', 'qChapterLabel', 'pauseToast', 'lockedNotice',
-      'qContextEcho', 'qContextEchoLabel', 'qContextEchoText', 'qTitle',
+      'qContextEcho', 'qContextEchoLabel', 'qContextEchoText', 'qTitle', 'qNotes',
       'qHintBox', 'qHintText', 'qProbesBox', 'qProbesList',
       'answerInput', 'voiceBtn', 'voiceBtnLabel', 'mobileMicTip', 'wordCountLabel', 'voiceStatus',
       'evidenceBox', 'evidenceReason', 'extraInput', 'extraVoiceBtn', 'extraVoiceBtnLabel', 'extraMobileMicTip',
       'skipEvidenceBtn',
       'savedExtraWrap', 'savedExtraInput', 'savedExtraToolbar', 'savedExtraVoiceBtn', 'savedExtraVoiceBtnLabel',
-      'prevBtn', 'skipBtn', 'pauseBtn', 'nextBtn',
+      'prevBtn', 'skipBtn', 'pauseBtn', 'reviewNav', 'reviewPrevBtn', 'reviewNextBtn', 'nextBtn',
       'viewBranch', 'branchABtn', 'branchBBtn',
-      'viewReview', 'reviewEyebrow', 'reviewTitle', 'reviewSub', 'reviewList', 'backFromReviewBtn', 'submitStageBtn', 'finishMissingBtn',
-      'viewDone', 'doneMessage', 'doneTimestamp', 'reopenReviewBtn',
+      'viewReview', 'reviewTitle', 'reviewSub', 'reviewList', 'backFromReviewBtn', 'submitStageBtn', 'finishMissingBtn',
+      'viewDone', 'doneTimestamp', 'reopenReviewBtn',
       'viewReport', 'reportTitle', 'reportMeta', 'reportBody', 'reportDecisionBtns', 'reportDecisionDone', 'reportToAnswersBtn', 'reportPrintBtn', 'reportContinueBtn', 'welcomeReportBtn',
       'drawerBackdrop', 'questionDrawer', 'drawerSummary', 'closeDrawerBtn', 'drawerBody', 'drawerToReviewBtn'
     ].forEach(function (id) { el[id] = $(id); });
@@ -191,6 +192,8 @@
     el.prevBtn.addEventListener('click', onPrevQuestion);
     el.skipBtn.addEventListener('click', onSkipQuestion);
     if (el.pauseBtn) el.pauseBtn.addEventListener('click', onPauseInterview);
+    el.reviewPrevBtn.addEventListener('click', function () { openReviewNeighbor(-1); });
+    el.reviewNextBtn.addEventListener('click', function () { openReviewNeighbor(1); });
     el.nextBtn.addEventListener('click', onNextQuestion);
     if (el.backToHubBtn) {
       el.backToHubBtn.addEventListener('click', function () {
@@ -203,21 +206,32 @@
     }
 
     // Lưu khẩn đa nền tảng khi khách đóng tab, chuyển app (iOS/Android) hoặc ẩn trình duyệt
+    var leaveSentHash = '';
     function flushBeforeLeave() {
       if (!state.session) return;
       var q = getCurrentQuestion();
-      if (q && !q.locked && !el.viewQuestion.classList.contains('hidden')) {
-        var rec = buildCurrentAnswerRecord();
-        if (rec) {
-          state.responses[q.code] = rec;
-          saveDraftToLocalStorage(q.code);
-          saveDraftToIdb(q.code, rec);
-          sendAnswerBeacon(rec);
-        }
+      if (!q || q.locked || el.viewQuestion.classList.contains('hidden')) return;
+
+      var previous = state.responses[q.code];
+      var rec = captureCurrentIntoState();
+      var saved = JSON.parse(state.lastSavedHashByCode[q.code] || '["",""]');
+      // Chưa gõ gì hoặc chữ không đổi so với bản đã lưu: giữ nguyên, không gửi đè
+      if ((!rec.answer && !rec.answer_extra) || (saved[0] === rec.answer && saved[1] === rec.answer_extra)) {
+        if (previous) state.responses[q.code] = previous;
+        else delete state.responses[q.code];
+        return;
       }
+
+      saveDraftToLocalStorage(q.code);
+      // visibilitychange và pagehide thường nổ liền nhau -> chỉ gửi một lần
+      var sentHash = q.code + hashResponse(rec);
+      if (sentHash === leaveSentHash) return;
+      leaveSentHash = sentHash;
+      sendAnswerBeacon(rec);
     }
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') flushBeforeLeave();
+      else leaveSentHash = '';
     });
     window.addEventListener('pagehide', flushBeforeLeave);
 
@@ -227,6 +241,16 @@
     el.branchBBtn.addEventListener('click', function () { chooseBranch('B'); });
 
     el.backFromReviewBtn.addEventListener('click', function () {
+      if (isActiveStageSubmitted()) {
+        if (state.session.report && !hasStageAfterReport()) {
+          renderReportView();
+        } else {
+          showOnly('viewDone');
+          updateHeaderProgress();
+          window.scrollTo(0, 0);
+        }
+        return;
+      }
       state.returnToReviewMode = false;
       state.openedUnansweredFromReview = false;
       openQuestionByIndex(state.currentIndex);
@@ -354,18 +378,17 @@
     el.appHeader.classList.remove('hidden');
     updateHeaderProgress();
 
-    var isLockedAndSubmitted = sessionData.client.stages_locked.indexOf(state.activeStage) !== -1 &&
-      Boolean(sessionData.submitted_stages && sessionData.submitted_stages[String(state.activeStage)]);
+    var gate = getChapterGate();
+    var showDoneScreen = isActiveStageSubmitted() && (isActiveStageLocked() || Boolean(gate && gate.allDone));
 
     if (sessionData.report && sessionData.client.has_consented && !hasStageAfterReport()) {
       // Chuyên gia đã duyệt gửi báo cáo chẩn đoán -> mở thẳng báo cáo
       renderReportView();
-    } else if (isLockedAndSubmitted) {
-      // Giai đoạn hiện tại đã nộp & khoá (đang chờ Thuận duyệt mở phần tiếp theo) -> hiện màn xác nhận hoàn tất
-      var consultantName = CFG.CONSULTANT_NAME || 'Thuận';
-      el.doneMessage.textContent = 'Cảm ơn ' + getAddressName() + '! Phần chuẩn bị đã được gởi tới ' + consultantName + '.';
+    } else if (showDoneScreen) {
+      // Đã nộp và khoá (hoặc đã nộp đủ mọi phần nhỏ) -> hiện màn cảm ơn
       el.doneTimestamp.textContent = 'Đã ghi nhận lúc ' + formatTimeVi(sessionData.submitted_stages[String(state.activeStage)]);
       showOnly('viewDone');
+      updateHeaderProgress();
     } else if (!sessionData.client.has_consented) {
       renderWelcomeScreen({ returning: false });
     } else if (isFreshlyOpenedStage()) {
@@ -445,7 +468,7 @@
 
     if (returning) {
       el.welcomeGreeting.textContent = 'Chào mừng ' + addr + ' quay lại';
-      el.welcomeIntro.textContent = txt('Phần chuẩn bị tiếp theo đã được mở ngay trên đường link này. Những điểm hai bên đã thống nhất nằm ở bên dưới để anh chị tiện xem lại trước khi trả lời.');
+      el.welcomeIntro.textContent = txt('Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
       if (el.welcomePrevSummary) el.welcomePrevSummary.open = true;
     } else {
       el.welcomeGreeting.textContent = 'Xin chào ' + addr;
@@ -464,7 +487,7 @@
     el.consentText.textContent = consent;
     el.consentNote.classList.toggle('hidden', returning);
     el.startBtn.disabled = false;
-    el.startBtn.textContent = returning ? 'Tiếp tục trả lời →' : 'Đồng ý & Bắt đầu →';
+    el.startBtn.textContent = returning ? 'Tiếp tục hành trình' : 'Đồng ý & Bắt đầu →';
     el.welcomeReportBtn.classList.toggle('hidden', !(state.session.report && client.has_consented));
 
     showOnly('viewWelcome');
@@ -503,78 +526,104 @@
     for (var i = 0; i < chs.length; i++) {
       for (var j = 0; j < chs[i].questions.length; j++) {
         if (chs[i].questions[j].code === code) {
-          return { chapter: chs[i], posInChapter: j + 1, totalChapters: chs.length };
+          return { chapter: chs[i], posInChapter: j + 1 };
         }
       }
     }
     return null;
   }
 
-  function openHubView(celebrationMsg) {
-    stopVoiceIfRunning();
+  function isActiveStageLocked() {
+    return state.session.client.stages_locked.indexOf(state.activeStage) !== -1;
+  }
+
+  function isActiveStageSubmitted() {
+    return Boolean(state.session.submitted_stages && state.session.submitted_stages[String(state.activeStage)]);
+  }
+
+  /** Tiến độ các phần nhỏ của giai đoạn đang làm; null khi giai đoạn không chia phần hoặc đã khoá (chỉ xem). */
+  function getChapterGate() {
+    if (!state.session || isActiveStageLocked()) return null;
     var chs = getActiveStageChapters();
-    if (!chs.length) {
+    return chs.length ? Logic.computeChapterProgress(chs, state.responses) : null;
+  }
+
+  /** Câu thuộc phần chưa mở khoá thì chưa hiện cho khách (mục lục, màn xem lại). */
+  function isQuestionRevealed(q, gate) {
+    if (!gate || q.stage !== state.activeStage) return true;
+    return gate.items.some(function (it) { return it.unlocked && it.chapter.questions.indexOf(q) !== -1; });
+  }
+
+  function needsBranchNow() {
+    return Boolean(state.session.needs_branch_choice) && !state.session.client.branch;
+  }
+
+  function openChapter(ch) {
+    state.returnToReviewMode = false;
+    state.openedUnansweredFromReview = false;
+    var target = ch.questions.filter(function (q) {
+      var r = state.responses[q.code];
+      return !(r && String(r.answer || '').trim());
+    })[0] || ch.questions[0];
+    openQuestionByIndex(state.session.questions.indexOf(target));
+  }
+
+  function openHubView(message) {
+    stopVoiceIfRunning();
+    var gate = getChapterGate();
+    if (!gate) {
       openQuestionByIndex(findFirstUnansweredIndex(state.activeStage));
       return;
     }
-    if (celebrationMsg) {
-      el.hubBanner.textContent = txt(celebrationMsg);
-      el.hubBanner.classList.remove('hidden');
-    } else {
-      el.hubBanner.classList.add('hidden');
+    if (gate.allDone && needsBranchNow()) {
+      showOnly('viewBranch');
+      return;
     }
+    el.hubBanner.textContent = txt(message || '');
+    el.hubBanner.classList.toggle('hidden', !message);
 
     var prog = Logic.computeStageProgress(state.session.questions, state.responses, state.activeStage);
     el.hubOverallStat.textContent = prog.answered + '/' + prog.total + ' câu';
 
-    var firstIncompleteFound = false;
-    el.hubChapters.innerHTML = chs.map(function (ch) {
-      var ansCount = 0;
-      var firstUnansGlobalIdx = -1;
-      var firstGlobalIdx = -1;
-      ch.questions.forEach(function (q) {
-        var gIdx = state.session.questions.indexOf(q);
-        if (firstGlobalIdx === -1) firstGlobalIdx = gIdx;
-        var r = state.responses[q.code];
-        if (r && String(r.answer || '').trim()) {
-          ansCount++;
-        } else if (firstUnansGlobalIdx === -1) {
-          firstUnansGlobalIdx = gIdx;
-        }
-      });
-      var isDone = ansCount >= ch.questions.length;
-      var isNext = !isDone && !firstIncompleteFound;
-      if (isNext) firstIncompleteFound = true;
-      var targetIdx = firstUnansGlobalIdx !== -1 ? firstUnansGlobalIdx : firstGlobalIdx;
-      var actionLabel = isDone ? 'Hoàn thành ✓' : (ansCount > 0 ? 'Làm tiếp →' : 'Bắt đầu →');
-
-      return '<button type="button" class="hub-chapter-item' + (isDone ? ' is-done' : '') + (isNext ? ' is-next' : '') + '" data-hub-idx="' + targetIdx + '">' +
+    if (gate.allDone) {
+      el.hubChapters.innerHTML = '<div class="hub-chapter-item is-done is-static">' +
         '<div class="hub-chapter-main">' +
-          '<div class="hub-chapter-kicker">Phần ' + ch.index + '/' + chs.length + ' · ~' + ch.estMinutes + ' phút</div>' +
+          '<div class="hub-chapter-title">' + escapeHtml(txt('Anh chị đã hoàn thành cả ' + gate.items.length + ' phần')) + '</div>' +
+          '<p class="hub-chapter-desc">' + escapeHtml(txt('Anh chị xem lại một lượt rồi bấm gửi nhé.')) + '</p>' +
+        '</div></div>';
+    } else {
+      var cur = gate.items[gate.currentPos];
+      var ch = cur.chapter;
+      el.hubChapters.innerHTML = '<button type="button" class="hub-chapter-item is-next">' +
+        '<div class="hub-chapter-main">' +
+          '<div class="hub-chapter-kicker">Phần ' + ch.index + ' · ~' + ch.estMinutes + ' phút</div>' +
           '<div class="hub-chapter-title">' + escapeHtml(txt(ch.title)) + '</div>' +
           '<p class="hub-chapter-desc">' + escapeHtml(txt(ch.subtitle)) + '</p>' +
-          '<div class="hub-chapter-meta">Đã trả lời ' + ansCount + '/' + ch.questions.length + ' câu</div>' +
+          '<div class="hub-chapter-meta">Đã trả lời ' + cur.answered + '/' + cur.total + ' câu</div>' +
         '</div>' +
-        '<span class="hub-chapter-action">' + actionLabel + '</span>' +
+        '<span class="hub-chapter-action">' + (cur.answered > 0 ? 'Làm tiếp →' : 'Bắt đầu →') + '</span>' +
       '</button>';
-    }).join('');
+      el.hubChapters.querySelector('button').addEventListener('click', function () { openChapter(ch); });
+    }
 
-    Array.prototype.forEach.call(el.hubChapters.querySelectorAll('[data-hub-idx]'), function (btn) {
-      btn.addEventListener('click', function () {
-        var idx = parseInt(btn.getAttribute('data-hub-idx'), 10);
-        state.returnToReviewMode = false;
-        state.openedUnansweredFromReview = false;
-        openQuestionByIndex(idx);
-      });
-    });
-
-    var consultant = CFG.CONSULTANT_NAME || 'Thuận';
-    var allDone = prog.total > 0 && prog.answered >= prog.total;
-    el.hubToReviewBtn.textContent = allDone ? ('Xem lại & Gửi cho ' + consultant + ' →') : ('Xem lại bài đã điền (' + prog.answered + '/' + prog.total + ')');
-    el.hubToReviewBtn.classList.toggle('btn-primary', allDone);
-    el.hubToReviewBtn.classList.toggle('btn-secondary', !allDone);
+    el.hubToReviewBtn.textContent = 'Xem lại & Gửi cho ' + (CFG.CONSULTANT_NAME || 'Thuận') + ' →';
+    el.hubToReviewBtn.classList.toggle('hidden', !gate.allDone);
 
     showOnly('viewHub');
+    updateHeaderProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openChapterDoneView(ch, next) {
+    stopVoiceIfRunning();
+    el.chapterDoneTitle.textContent = txt('Anh chị đã hoàn thành Phần ' + ch.index);
+    el.chapterDoneNote.textContent = txt(ch.doneNote);
+    el.chapterNextKicker.textContent = 'Tiếp theo: Phần ' + next.index + ' · ~' + next.estMinutes + ' phút';
+    el.chapterNextTitle.textContent = txt(next.title);
+    el.chapterNextDesc.textContent = txt(next.subtitle);
+    el.chapterNextBtn.textContent = 'Tiếp tục Phần ' + next.index + ' →';
+    el.chapterNextBtn.onclick = function () { openChapter(next); };
+    showOnly('viewChapterDone');
     updateHeaderProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -629,9 +678,9 @@
       return;
     }
     var html = prev.map(function (item) {
-      return '<div class="prev-sum-item">' +
-        '<div class="prev-sum-title">' + escapeHtml(stageName(item.stage)) + '</div>' +
-        '<div class="prev-sum-text">' + escapeHtml(item.summary).replace(/\n/g, '<br>') + '</div>' +
+      return '<div>' +
+        '<div class="prev-stage-title">' + escapeHtml(stageName(item.stage)) + '</div>' +
+        '<div class="prev-stage-text">' + escapeHtml(item.summary) + '</div>' +
       '</div>';
     }).join('');
     if (el.welcomePrevSummary && el.welcomePrevSummaryBody) {
@@ -690,12 +739,15 @@
     var chInfo = findChapterForCode(q.code);
     if (el.qChapterBar) {
       if (chInfo) {
-        el.qChapterLabel.textContent = 'Phần ' + chInfo.chapter.index + '/' + chInfo.totalChapters + ' · ' +
-          txt(chInfo.chapter.title) + ' · Câu ' + chInfo.posInChapter + '/' + chInfo.chapter.questions.length;
-        el.qChapterBar.classList.remove('hidden');
+        // Tên phần tự ẩn trên điện thoại để nhãn của mọi phần luôn gọn một dòng
+        el.qChapterLabel.innerHTML = 'Phần ' + chInfo.chapter.index + ' · ' +
+          '<span class="chapter-name">' + escapeHtml(txt(chInfo.chapter.title)) + ' · </span>Câu ' + chInfo.posInChapter + '/' + chInfo.chapter.questions.length;
       } else {
-        el.qChapterBar.classList.add('hidden');
+        // Giai đoạn không chia phần nhỏ vẫn dùng cùng một dòng nhãn, chỉ không có nút Tổng quan
+        var stageQs = qs.filter(function (x) { return x.stage === q.stage; });
+        el.qChapterLabel.textContent = stageName(q.stage) + ' · Câu ' + (stageQs.indexOf(q) + 1) + '/' + stageQs.length;
       }
+      el.backToHubBtn.classList.toggle('hidden', !chInfo);
     }
     var resp = state.responses[q.code] || { answer: '', answer_extra: '', input_mode: 'go', flags: [], matched_vague: [] };
 
@@ -703,7 +755,10 @@
     state.usedTypeOnCurrent = resp.input_mode === 'go' || resp.input_mode === 'hon_hop';
 
     renderContextEcho(q);
-    el.qTitle.textContent = txt(q.question_self);
+    var qParts = Logic.splitQuestion(txt(q.question_self));
+    el.qTitle.textContent = qParts.main;
+    el.qNotes.innerHTML = qParts.notes.map(function (n) { return '<p>' + escapeHtml(n) + '</p>'; }).join('');
+    el.qNotes.classList.toggle('hidden', !qParts.notes.length);
 
     if (q.self_hint) {
       el.qHintText.textContent = txt(q.self_hint);
@@ -756,13 +811,49 @@
       el.nextBtn.textContent = getNextButtonLabel();
     }
 
+    // Đang xem lại: thay "Tạm nghỉ" bằng cặp nút câu trước / câu tiếp theo để kiểm tra lần lượt từng câu
+    el.pauseBtn.classList.toggle('hidden', state.returnToReviewMode);
+    // Câu đã trả lời thì không còn gì để "Làm sau"; câu còn trống vẫn giữ nút này
+    var answeredReview = state.returnToReviewMode && Boolean(String(resp.answer || '').trim());
+    if (answeredReview) el.skipBtn.classList.add('hidden');
+    // Khi nút chính đã là "Lưu & Về trang xem lại" thì không lặp thêm nút quay về
+    var hideBack = answeredReview && !q.locked && computeNextTarget().type !== 'question';
+    el.prevBtn.classList.toggle('hidden', hideBack);
+    el.prevBtn.parentNode.classList.toggle('hidden', hideBack);
+    var hasReviewPrev = state.returnToReviewMode && findReviewNeighbor(-1) !== -1;
+    var hasReviewNext = state.returnToReviewMode && findReviewNeighbor(1) !== -1;
+    el.reviewPrevBtn.classList.toggle('hidden', !hasReviewPrev);
+    el.reviewNextBtn.classList.toggle('hidden', !hasReviewNext);
+    el.reviewNav.classList.toggle('hidden', !hasReviewPrev && !hasReviewNext);
+    // Phần đã khóa không có gì để lưu: chỉ cần cặp nút qua lại và nút quay về
+    el.nextBtn.classList.toggle('hidden', state.returnToReviewMode && Boolean(q.locked));
+
     updateWordCountDisplay();
     updateHeaderProgress();
     showOnly('viewQuestion');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /** Bước kế tiếp theo phần nhỏ; null khi đang xem lại / giai đoạn không chia phần -> dùng điều hướng tuần tự cũ. */
+  function computeChapterStep(assumeCurrentAnswered) {
+    var q = getCurrentQuestion();
+    if (!q || state.returnToReviewMode || q.stage !== state.activeStage || isActiveStageLocked()) return null;
+    return Logic.findChapterStep({
+      chapters: getActiveStageChapters(),
+      responses: state.responses,
+      code: q.code,
+      needsBranch: needsBranchNow(),
+      assumeCurrentAnswered: Boolean(assumeCurrentAnswered)
+    });
+  }
+
   function getNextButtonLabel() {
+    var step = computeChapterStep(true);
+    if (step) {
+      if (step.type === 'finish') return 'Hoàn thành & Gửi cho ' + (CFG.CONSULTANT_NAME || 'Thuận') + ' →';
+      if (step.type === 'chapterDone') return 'Hoàn thành Phần ' + step.chapter.index + ' →';
+      return 'Lưu & Tiếp →';
+    }
     var target = computeNextTarget();
     if (state.returnToReviewMode) {
       return target.type === 'question' ? 'Lưu & Tới câu chưa làm →' : 'Lưu & Về trang xem lại ✓';
@@ -937,10 +1028,39 @@
     openQuestionByIndex(state.currentIndex - 1);
   }
 
+  /** Câu liền trước (-1) hoặc liền sau (1) trong danh sách của màn Xem lại; -1 khi không còn. */
+  function findReviewNeighbor(dir) {
+    var gate = getChapterGate();
+    var qs = state.session.questions;
+    for (var i = state.currentIndex + dir; i >= 0 && i < qs.length; i += dir) {
+      if (qs[i].stage === state.activeStage && isQuestionRevealed(qs[i], gate)) return i;
+    }
+    return -1;
+  }
+
+  function openReviewNeighbor(dir) {
+    stopVoiceIfRunning();
+    persistCurrentAnswer({ forceServer: false });
+    var idx = findReviewNeighbor(dir);
+    if (idx === -1) {
+      openReviewView();
+      return;
+    }
+    var r = state.responses[state.session.questions[idx].code];
+    state.openedUnansweredFromReview = !(r && String(r.answer || '').trim());
+    openQuestionByIndex(idx);
+  }
+
   function onSkipQuestion() {
     var q = getCurrentQuestion();
     if (!q || q.locked) return;
     persistCurrentAnswer({ forceServer: false, extraOverrides: { addFlag: 'lam_sau' } });
+    var step = computeChapterStep(false);
+    if (step && step.type === 'finish') {
+      // "Làm sau" không bao giờ tự gửi bài, kể cả khi câu cuối đã có chữ
+      openHubView('');
+      return;
+    }
     goForwardAfterCurrent();
   }
 
@@ -968,7 +1088,7 @@
         el.extraInput.value = '';
         el.evidenceReason.textContent = txt(check.reason);
         el.evidenceBox.classList.remove('hidden');
-        el.nextBtn.textContent = 'Lưu & Tiếp →';
+        el.nextBtn.textContent = getNextButtonLabel();
         // Lưu nền luôn câu trả lời chính trong lúc anh chị đọc nhắc bằng chứng
         persistCurrentAnswer({ forceServer: false });
         el.extraInput.focus();
@@ -1003,18 +1123,23 @@
   }
 
   function goForwardAfterCurrent() {
-    var curQ = getCurrentQuestion();
     var target = computeNextTarget();
 
-    // Khi hoàn thành câu cuối cùng của 1 phần nhỏ (Micro-Chapter), nhẹ nhàng đưa khách về màn Tổng quan để nghỉ hoặc chọn phần tiếp
-    if (curQ && !state.returnToReviewMode && target.type === 'question') {
-      var curCh = findChapterForCode(curQ.code);
-      var nextQ = state.session.questions[target.index];
-      var nextCh = nextQ ? findChapterForCode(nextQ.code) : null;
-      if (curCh && nextCh && curCh.chapter.id !== nextCh.chapter.id) {
-        openHubView('Tuyệt vời! Anh chị đã đi hết Phần ' + curCh.chapter.index + ' (' + curCh.chapter.title + '). Anh chị có thể nghỉ tay, tắt trang bất cứ lúc nào hoặc chọn tiếp Phần ' + nextCh.chapter.index + ' khi thấy thoải mái.');
-        return;
+    // Giai đoạn chia phần nhỏ: xong đủ câu của phần này mới mở phần kế tiếp, xong phần cuối thì gửi & hiện màn cảm ơn
+    var step = computeChapterStep(false);
+    if (step) {
+      if (step.type === 'question') {
+        openQuestionByIndex(state.session.questions.findIndex(function (q) { return q.code === step.code; }));
+      } else if (step.type === 'chapterDone') {
+        openChapterDoneView(step.chapter, step.next);
+      } else if (step.type === 'finish') {
+        onSubmitStage();
+      } else if (step.type === 'pending') {
+        openHubView('Phần ' + step.chapter.index + ' còn ' + step.remaining + ' câu chưa trả lời. Anh chị hoàn thành nốt để mở phần tiếp theo nhé.');
+      } else {
+        openHubView('');
       }
+      return;
     }
 
     if (target.type === 'question') {
@@ -1027,6 +1152,13 @@
       return;
     }
     openReviewView();
+  }
+
+  /** Sau khi chọn nhánh có thêm câu mới: vào phần đang làm (nếu chia phần nhỏ) hoặc câu kế tiếp như thường. */
+  function openAfterBranchChoice(prevCount) {
+    var gate = getChapterGate();
+    if (gate && !gate.allDone) openChapter(gate.items[gate.currentPos].chapter);
+    else openQuestionByIndex(Math.min(prevCount, state.session.questions.length - 1));
   }
 
   function chooseBranch(branch) {
@@ -1042,7 +1174,7 @@
       state.returnToReviewMode = false;
       state.openedUnansweredFromReview = false;
       updateHeaderProgress();
-      openQuestionByIndex(Math.min(prevCount, state.session.questions.length - 1));
+      openAfterBranchChoice(prevCount);
 
       state.inFlightCount++;
       setSyncStatus('saving', 'Đang lưu nhánh ' + branch + '...');
@@ -1094,7 +1226,7 @@
         });
         updateHeaderProgress();
 
-        openQuestionByIndex(Math.min(prevCount, state.session.questions.length - 1));
+        openAfterBranchChoice(prevCount);
       })
       .catch(function (err) {
         el.branchABtn.disabled = false;
@@ -1105,39 +1237,60 @@
 
   // ==================== REVIEW & SUBMIT ====================
 
+  /** Gom câu hỏi theo phần nhỏ (nếu có) để màn xem lại và mục lục cùng một cấu trúc. */
+  function groupByChapter(questions) {
+    var chs = getActiveStageChapters();
+    if (!chs.length) return [{ title: '', questions: questions }];
+    return chs.map(function (ch) {
+      return {
+        title: 'Phần ' + ch.index + ': ' + ch.title,
+        questions: ch.questions.filter(function (q) { return questions.indexOf(q) !== -1; })
+      };
+    }).filter(function (g) { return g.questions.length > 0; });
+  }
+
   function openReviewView() {
     stopVoiceIfRunning();
     state.returnToReviewMode = false;
     state.openedUnansweredFromReview = false;
 
     var stage = state.activeStage;
-    var stageQs = state.session.questions.filter(function (q) { return q.stage === stage; });
+    var gate = getChapterGate();
+    var stageQs = state.session.questions.filter(function (q) { return q.stage === stage && isQuestionRevealed(q, gate); });
     var progress = Logic.computeStageProgress(state.session.questions, state.responses, stage);
     var isStageLocked = state.session.client.stages_locked.indexOf(stage) !== -1;
 
-    el.reviewEyebrow.textContent = 'XEM LẠI TRƯỚC KHI GỬI';
     el.reviewTitle.textContent = txt('Anh chị đã trả lời ' + progress.answered + '/' + progress.total + ' câu');
-    el.reviewSub.textContent = txt(progress.remaining > 0
+    var isSubmitted = isActiveStageSubmitted();
+    el.backFromReviewBtn.textContent = isSubmitted ? '← Trở lại' : '← Sửa tiếp';
+    el.reviewSub.textContent = txt(isStageLocked
+      ? 'Phần này đã được chốt. Anh chị có thể xem lại câu trả lời của mình bất cứ lúc nào.'
+      : isSubmitted && !progress.remaining
+      ? 'Phần này đã được gửi. Nếu muốn bổ sung, anh chị chọn câu cần sửa rồi gửi lại nhé.'
+      : gate && !gate.allDone
+      ? 'Còn ' + progress.remaining + ' câu chưa trả lời. Anh chị hoàn thành nốt rồi gửi nhé.'
+      : progress.remaining > 0
       ? 'Còn ' + progress.remaining + ' câu chưa trả lời — có thể làm nốt ngay, hoặc gửi luôn phần đã chuẩn bị (những câu còn lại sẽ trao đổi trong buổi gặp).'
       : 'Tuyệt vời! Anh chị đã hoàn thành toàn bộ. Rà nhanh một lượt rồi bấm Gửi cho chuyên gia nhé.');
 
-    el.reviewList.innerHTML = stageQs.map(function (q) {
-      var globalIdx = state.session.questions.indexOf(q);
-      var r = state.responses[q.code];
-      var hasAns = Boolean(r && String(r.answer || '').trim());
-      var badge = hasAns
-        ? '<span class="badge" style="background:var(--success-bg);color:var(--success);">Đã trả lời (' + Logic.countWords(r.answer) + ' từ)</span>'
-        : '<span class="badge" style="background:var(--amber-bg);color:var(--amber);">Chưa trả lời</span>';
-      var preview = hasAns
-        ? '<span class="review-item-a">' + escapeHtml(r.answer) + (r.answer_extra ? '\n[Bổ sung]: ' + escapeHtml(r.answer_extra) : '') + '</span>'
-        : '<span class="review-item-a review-empty">Chạm để trả lời câu này →</span>';
-      var pos = stageQs.indexOf(q) + 1;
-
-      return '<button type="button" class="review-item' + (hasAns ? '' : ' is-empty') + '" data-index="' + globalIdx + '" data-unanswered="' + (hasAns ? '0' : '1') + '">' +
-        '<span class="review-item-head"><span class="review-num">Câu ' + pos + '</span>' + badge + '</span>' +
-        '<span class="review-item-q">' + escapeHtml(txt(q.question_self)) + '</span>' +
-        preview +
-        '</button>';
+    el.reviewList.innerHTML = groupByChapter(stageQs).map(function (group) {
+      return (group.title ? '<h2 class="review-group-title">' + escapeHtml(txt(group.title)) + '</h2>' : '') +
+        '<div class="review-list">' + group.questions.map(function (q) {
+          var r = state.responses[q.code];
+          var hasAns = Boolean(r && String(r.answer || '').trim());
+          var extra = hasAns ? String(r.answer_extra || '').trim() : '';
+          return '<button type="button" class="review-item' + (hasAns || isStageLocked ? '' : ' is-empty') + '" data-index="' + state.session.questions.indexOf(q) + '" data-unanswered="' + (hasAns ? '0' : '1') + '">' +
+            '<span class="review-num">' + (stageQs.indexOf(q) + 1) + '</span>' +
+            '<span class="review-item-main">' +
+              '<span class="review-item-q">' + escapeHtml(txt(q.question_self)) + '</span>' +
+              (hasAns
+                ? '<span class="review-item-a">' + escapeHtml(String(r.answer).trim()) + '</span>'
+                : '<span class="review-item-missing">Chưa trả lời</span>') +
+              (extra ? '<span class="review-item-extra"><span class="review-item-extra-label">Dẫn chứng bổ sung</span>' + escapeHtml(extra) + '</span>' : '') +
+            '</span>' +
+            '<span class="review-item-edit">' + (isStageLocked ? 'Xem' : (hasAns ? 'Sửa' : 'Trả lời')) + '</span>' +
+          '</button>';
+        }).join('') + '</div>';
     }).join('');
 
     Array.prototype.forEach.call(el.reviewList.querySelectorAll('.review-item'), function (node) {
@@ -1150,10 +1303,13 @@
 
     var consultant = CFG.CONSULTANT_NAME || 'Thuận';
     el.submitStageBtn.disabled = isStageLocked;
-    el.submitStageBtn.textContent = isStageLocked ? 'Phần này đã được khóa'
-      : (progress.remaining > 0 ? 'Gửi luôn' : 'Gửi cho ' + consultant + ' →');
+    el.submitStageBtn.textContent = (progress.remaining > 0 ? 'Gửi luôn' : (isSubmitted ? 'Gửi lại cho ' : 'Gửi cho ') + consultant + ' →');
     el.submitStageBtn.classList.toggle('btn-primary', !(progress.remaining > 0) || isStageLocked);
     el.submitStageBtn.classList.toggle('btn-secondary', progress.remaining > 0 && !isStageLocked);
+    // Giai đoạn chia phần nhỏ phải hoàn thành đủ mọi phần mới gửi được
+    el.submitStageBtn.classList.toggle('hidden', isStageLocked || Boolean(gate && !gate.allDone));
+    // Đã có nút "Làm nốt" thì không cần thêm nút quay lại sửa
+    el.backFromReviewBtn.classList.toggle('hidden', progress.remaining > 0 && !isStageLocked && !isSubmitted);
     el.finishMissingBtn.classList.toggle('hidden', !(progress.remaining > 0) || isStageLocked);
     el.finishMissingBtn.classList.toggle('btn-primary', progress.remaining > 0);
     el.finishMissingBtn.classList.toggle('btn-secondary', false);
@@ -1164,13 +1320,22 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /** Máy chủ có thể khoá phần vừa nộp: cập nhật trạng thái để màn xem lại không mời khách sửa phần đã khoá. */
+  function refreshLocksAfterSubmit() {
+    callApi('getSession', {}).then(function (fresh) {
+      state.session.client.stages_locked = fresh.client.stages_locked;
+      state.session.questions.forEach(function (q) {
+        q.locked = fresh.client.stages_locked.indexOf(q.stage) !== -1;
+      });
+      if (!el.viewReview.classList.contains('hidden')) openReviewView();
+    }).catch(function () { /* lần mở trang kế tiếp sẽ tự cập nhật */ });
+  }
+
   function onSubmitStage() {
     var stageToSubmit = state.activeStage;
     var roundToSubmit = state.session.round;
-    var consultantName = CFG.CONSULTANT_NAME || 'Thuận';
 
     // Phản hồi 0ms tức thì: chuyển ngay sang màn xác nhận, đồng bộ lưu & gửi xác nhận chạy nền
-    el.doneMessage.textContent = 'Cảm ơn ' + getAddressName() + '! Phần chuẩn bị đã được gởi tới ' + consultantName + '.';
     el.doneTimestamp.textContent = 'Đang đồng bộ xác nhận với hệ thống…';
     setSyncStatus('saving', 'Đang gửi xác nhận...');
     showOnly('viewDone');
@@ -1193,6 +1358,9 @@
       .then(function (res) {
         setSyncStatus('saved', 'Đã gửi ✓');
         el.doneTimestamp.textContent = 'Đã ghi nhận lúc ' + formatTimeVi(res.submitted_at);
+        state.session.submitted_stages = state.session.submitted_stages || {};
+        state.session.submitted_stages[String(stageToSubmit)] = res.submitted_at;
+        refreshLocksAfterSubmit();
       })
       .catch(function (err) {
         setSyncStatus('offline', 'Chưa đồng bộ xong');
@@ -1206,21 +1374,10 @@
   function updateHeaderProgress() {
     if (!state.session) return;
     var prog = Logic.computeStageProgress(state.session.questions, state.responses, state.activeStage);
-    var stageQs = state.session.questions.filter(function (q) { return q.stage === state.activeStage; });
-    var curQ = getCurrentQuestion();
-    var posInStage = curQ && curQ.stage === state.activeStage ? (stageQs.indexOf(curQ) + 1) : Math.max(1, prog.answered);
-
     var total = Logic.estimateStageTotal(prog.total, state.session.needs_branch_choice,
       Boolean(state.session.client && state.session.client.branch), state.session.pending_branch_count);
-    var onSummaryView = !el.viewReview.classList.contains('hidden') || !el.viewDone.classList.contains('hidden') || !el.viewHub.classList.contains('hidden');
-    var chInfo = curQ ? findChapterForCode(curQ.code) : null;
-    if (onSummaryView) {
-      el.progressPillText.textContent = 'Đã làm ' + prog.answered + '/' + Math.max(1, total);
-    } else if (chInfo) {
-      el.progressPillText.textContent = 'Phần ' + chInfo.chapter.index + ' · Câu ' + chInfo.posInChapter + '/' + chInfo.chapter.questions.length;
-    } else {
-      el.progressPillText.textContent = 'Câu ' + Math.max(1, posInStage) + '/' + Math.max(1, total);
-    }
+    // Ô tiến độ luôn nói một điều ở mọi màn; vị trí câu đã có trên dòng nhãn của câu hỏi
+    el.progressPillText.textContent = 'Đã làm ' + prog.answered + '/' + Math.max(1, total);
     el.progressBarFill.style.width = (total > 0 ? Math.round((prog.answered / total) * 100) : 0) + '%';
   }
 
@@ -1229,9 +1386,13 @@
     var prog = Logic.computeStageProgress(state.session.questions, state.responses, state.activeStage);
     el.drawerSummary.textContent = 'Đã làm ' + prog.answered + '/' + prog.total + ' câu';
 
+    var gate = getChapterGate();
+    el.drawerToReviewBtn.classList.toggle('hidden', Boolean(gate && !gate.allDone));
+
     var grouped = {};
     var stages = [];
     state.session.questions.forEach(function (q, idx) {
+      if (!isQuestionRevealed(q, gate)) return;
       if (!grouped[q.stage]) {
         grouped[q.stage] = [];
         stages.push(q.stage);
@@ -1239,27 +1400,35 @@
       grouped[q.stage].push({ q: q, idx: idx });
     });
 
+    function drawerItemHtml(entry, pos) {
+      var r = state.responses[entry.q.code];
+      var hasAns = Boolean(r && String(r.answer || '').trim());
+      var isSkipped = !hasAns && Boolean(r && r.flags && r.flags.indexOf('lam_sau') !== -1);
+      var qText = txt(entry.q.question_self);
+      return '<button class="drawer-item' + (hasAns ? ' done' : '') + (isSkipped ? ' skipped' : '') + (entry.idx === state.currentIndex ? ' active' : '') + '" data-idx="' + entry.idx + '" type="button">' +
+        '<span class="drawer-item-status">' + (hasAns ? '✓' : pos) + '</span>' +
+        '<span class="drawer-item-text">' + escapeHtml(qText.length > 74 ? qText.slice(0, 74) + '…' : qText) +
+          (isSkipped ? '<span class="drawer-item-note">Để làm sau</span>' : '') + '</span>' +
+        '</button>';
+    }
+
     el.drawerBody.innerHTML = stages.map(function (s) {
       var locked = state.session.client.stages_locked.indexOf(s) !== -1;
-      var header = stages.length > 1
-        ? '<div class="drawer-stage-title">' + escapeHtml(stageName(s)) + (locked ? ' · 🔒 Chỉ xem' : '') + '</div>'
+      var entries = grouped[s];
+      var groups = s === state.activeStage ? groupByChapter(entries.map(function (e) { return e.q; })) : [];
+      var hasChapters = groups.length > 0 && Boolean(groups[0].title);
+      var header = stages.length > 1 && !hasChapters
+        ? '<div class="drawer-stage-label">' + escapeHtml(stageName(s)) + (locked ? ' (chỉ xem)' : '') + '</div>'
         : '';
-      var items = grouped[s].map(function (entry) {
-        var r = state.responses[entry.q.code];
-        var hasAns = r && String(r.answer || '').trim();
-        var isSkipped = !hasAns && r && r.flags && r.flags.indexOf('lam_sau') !== -1;
-        var icon = entry.q.locked ? '🔒' : (hasAns ? '✓' : (isSkipped ? '⏳' : '○'));
-        var color = hasAns ? 'color:var(--success);font-weight:700;' : (isSkipped ? 'color:var(--amber);' : 'color:var(--ink-muted);');
-        var isCurrent = entry.idx === state.currentIndex ? ' current' : '';
-        var qText = txt(entry.q.question_self);
-        var shortText = qText.length > 74 ? qText.slice(0, 74) + '…' : qText;
-
-        return '<button class="drawer-item' + isCurrent + '" data-idx="' + entry.idx + '" type="button">' +
-          '<span class="drawer-status" style="' + color + '">' + icon + '</span>' +
-          '<span class="drawer-item-text">' + escapeHtml(shortText) + '</span>' +
-          '</button>';
+      if (!hasChapters) {
+        return header + entries.map(function (e, i) { return drawerItemHtml(e, i + 1); }).join('');
+      }
+      return groups.map(function (g) {
+        return '<div class="drawer-stage-label">' + escapeHtml(txt(g.title)) + '</div>' + g.questions.map(function (q) {
+          var i = entries.findIndex(function (e) { return e.q === q; });
+          return drawerItemHtml(entries[i], i + 1);
+        }).join('');
       }).join('');
-      return header + items;
     }).join('');
 
     Array.prototype.forEach.call(el.drawerBody.querySelectorAll('.drawer-item'), function (btn) {
@@ -1712,7 +1881,7 @@
   }
 
   function showOnly(viewId) {
-    ['viewLoading', 'viewError', 'viewWelcome', 'viewHub', 'viewQuestion', 'viewBranch', 'viewReview', 'viewDone', 'viewReport'].forEach(function (id) {
+    ['viewLoading', 'viewError', 'viewWelcome', 'viewHub', 'viewChapterDone', 'viewQuestion', 'viewBranch', 'viewReview', 'viewDone', 'viewReport'].forEach(function (id) {
       if (el[id]) el[id].classList.toggle('hidden', id !== viewId);
     });
     document.body.classList.toggle('printing-report', viewId === 'viewReport');

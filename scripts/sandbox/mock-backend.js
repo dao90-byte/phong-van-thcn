@@ -79,7 +79,21 @@
     });
   };
 
+  // Kênh gửi khi khách rời trang cũng phải đi vào DB giả, không bao giờ chạm hệ thống thật
+  var realBeacon = navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : null;
+  var beaconLog = [];
+  navigator.sendBeacon = function (url, data) {
+    var api = window.APP_CONFIG && window.APP_CONFIG.API_URL;
+    if (String(url) !== api) return realBeacon ? realBeacon(url, data) : false;
+    if (localStorage.getItem('thcn_sandbox_offline') === '1') return false;
+    Promise.resolve(data && data.text ? data.text() : data).then(function (body) {
+      beaconLog.push({ body: JSON.parse(body), result: JSON.parse(handle(body)) });
+    });
+    return true;
+  };
+
   window.__THCN_SANDBOX__ = {
+    beacons: beaconLog,
     reset: function () { localStorage.removeItem(DB_KEY); localStorage.removeItem(MAIL_KEY); },
     mails: function () { return JSON.parse(localStorage.getItem(MAIL_KEY) || '[]'); },
     db: function () { restoreDb(); return env; },
