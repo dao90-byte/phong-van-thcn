@@ -57,16 +57,16 @@ function answerStage(token, stage, text) {
   });
 }
 
-// ==================== 1. Nâng cấp v5 an toàn trên dữ liệu v4 ====================
+// ==================== 1. Khởi tạo V3.2 + 4 Specialized Modules (A/B/C/D) ====================
 var env = resetGasMock();
 setupWorkbook();
 setAdminPin_('246810');
-var legacy = ccCreateClient({ name: 'Khách Cũ', field: 'Luật', template: 'chuan' });
+var soloClient = ccCreateClient({ name: 'Khách Solo', field: 'Luật', template: 'v32-solo' });
 var up1 = upgradeToV5_();
 var up2 = upgradeToV5_();
 assert(up1.journeyCreated === 0 && up2.journeyCreated === 0,
   'Khách tạo sau khi đã có tab Journey được gắn hành trình ngay khi tạo (không cần nâng cấp lại)');
-assert(sub(legacy.client_id) === 'LEGACY', 'Khách template cũ → hành trình LEGACY');
+assert(sub(soloClient.client_id) === 'S3-PREWORK', 'Khách template v32-solo → hành trình S3-PREWORK');
 ['Journey', 'Jobs', 'AiRuns', 'AiSteps', 'Evidence', 'Artifacts', 'Gates', 'Pipelines', 'GatePolicy'].forEach(function (t) {
   assert(Boolean(env.ss.getSheetByName(t)), 'Tạo tab ' + t);
 });
@@ -78,15 +78,15 @@ var schemaOk = getPipelineSteps_('S3_DIAGNOSIS').every(function (s) {
 });
 assert(schemaOk, 'Mỗi bước có schema JSON (additionalProperties:false) và model claude-opus-5-5');
 
-// Khách v4 tạo trước khi nâng cấp → upgradeToV5_ gắn LEGACY
+// Khách tạo trước khi có tab Journey → upgradeToV5_ gắn hành trình S3-PREWORK
 var env0 = resetGasMock();
 setupWorkbook();
 env0.ss.deleteSheet && env0.ss.deleteSheet(env0.ss.getSheetByName('Journey'));
 var preJourney = !env0.ss.getSheetByName('Journey');
 if (preJourney) {
-  var old = ccCreateClient({ name: 'Trước nâng cấp', field: 'Y khoa', template: 'chuan' });
+  var old = ccCreateClient({ name: 'Trước nâng cấp', field: 'Y khoa', template: 'v32' });
   var upOld = upgradeToV5_();
-  assert(upOld.journeyCreated === 1 && sub(old.client_id) === 'LEGACY', 'upgradeToV5_ gắn hành trình LEGACY cho khách có sẵn');
+  assert(upOld.journeyCreated === 1 && sub(old.client_id) === 'S3-PREWORK', 'upgradeToV5_ gắn hành trình S3-PREWORK cho khách V3.2 có sẵn');
 }
 
 // ==================== 2. Khách mới mặc định V3.2 + cổng khách ====================
@@ -245,9 +245,11 @@ var c4 = callAdmin('ccCompleteAndOpenNextStage', { client_id: cid, stage: 4 });
 assert(c4.ok && c4.data.opened_stage === 5 && findClientById_(cid).stages_open.indexOf(5) !== -1, 'v32: chốt Buổi 3 (phần 4) → mở Buổi 4 (phần 5)');
 var c5 = callAdmin('ccCompleteAndOpenNextStage', { client_id: cid, stage: 5 });
 assert(c5.ok && c5.data.opened_stage === null, 'v32: phần 5 là phần cuối');
-var leg4 = ccCreateClient({ name: 'Cũ Bốn Phần', field: 'Luật', template: 'chuan' });
-var l4 = callAdmin('ccCompleteAndOpenNextStage', { client_id: leg4.client_id, stage: 4 });
-assert(l4.ok && l4.data.opened_stage === null && findClientById_(leg4.client_id).stages_open.indexOf(5) === -1, 'Template cũ vẫn 4 phần');
+var solo4 = ccCreateClient({ name: 'Solo Module A', field: 'Luật', template: 'v32-solo' });
+var soloSess = handleGetSession_(findClientById_(solo4.client_id), {});
+assert(soloSess.ok && solo4.client.template === 'v32-solo' &&
+  resolveClientQuestions_(findClientById_(solo4.client_id), getStaticBundle_(), { stageFilter: 3, includeLive: true }).questions.some(function (q) { return q.code === 'A1'; }),
+  'Template v32-solo kèm 8 câu Module A (A1–A8) ở Buổi 2');
 // Sheet đã có template v32 bản 3 phần → setup nâng 1 lần, không đụng lần 2
 upsertRowByHeader_(TABS.TEMPLATES, {
   codes: getSeedQuestionsV32_().filter(function (q) { return q.stage <= 3; }).map(function (q) { return q.code; }).join('|'),
@@ -264,7 +266,7 @@ env = resetGasMock();
 setupWorkbook();
 setAdminPin_('246810');
 setConfig('ai_mode', 'live');
-var noKeyClient = ccCreateClient({ name: 'Chưa Có Khóa', field: 'Tài chính', template: 'chuan' });
+var noKeyClient = ccCreateClient({ name: 'Chưa Có Khóa', field: 'Tài chính', template: 'v32' });
 callAdmin('ccJourneyEvent', { client_id: noKeyClient.client_id, event: 'RUN_DIAGNOSIS' });
 tickAll(2);
 assert(sub(noKeyClient.client_id) === 'S3-AI-ERROR' && getJourney_(noKeyClient.client_id).note.indexOf('khóa Claude API') !== -1,
@@ -273,9 +275,9 @@ assert(ccLoadSnapshot().v5.today.tasks.some(function (t) { return t.client_id ==
   'Lỗi AI hiện trên màn Hôm nay');
 
 env.propsStore[PROP_KEYS.ANTHROPIC_API_KEY] = 'sk-ant-test';
-var live = ccCreateClient({ name: 'Lê Minh Quân', field: 'Kiến trúc', template: 'chuan', salutation: 'anh' });
+var live = ccCreateClient({ name: 'Lê Minh Quân', field: 'Kiến trúc', template: 'v32', salutation: 'anh' });
 var lid = live.client_id;
-ccSaveResponse && ccSaveResponse({ client_id: lid, round: 'R1', stage: 1, code: getStaticBundle_().templates.chuan.codes[0], answer: 'Tôi thiết kế 20 công trình nhà phố, 5 năm kinh nghiệm.' });
+ccSaveResponse && ccSaveResponse({ client_id: lid, round: 'R1', stage: 1, code: 'Q01A', answer: 'Tôi thiết kế 20 công trình nhà phố, 5 năm kinh nghiệm.' });
 
 var api = { batches: {}, seq: 0, posts: [], qaCalls: 0 };
 var fakeCtx = { client: { salutation: 'anh' }, displayName: 'Lê Minh Quân', answered: [{ code: 'Q', answer: 'Tôi thiết kế 20 công trình' }] };
@@ -339,7 +341,7 @@ assert(refusalErr.indexOf('refusal') !== -1, 'stop_reason refusal → báo lỗi
 
 // Lỗi tạm thời (529) → động cơ thử lại có giãn cách
 __urlFetchHandler = function () { return { code: 529, body: { error: { message: 'overloaded' } } }; };
-var retryClient = ccCreateClient({ name: 'Thử Lại', field: 'Y', template: 'chuan' });
+var retryClient = ccCreateClient({ name: 'Thử Lại', field: 'Y', template: 'v32' });
 callAdmin('ccJourneyEvent', { client_id: retryClient.client_id, event: 'RUN_DIAGNOSIS' });
 forceDue();
 runOrchestrator_(60000);
@@ -358,7 +360,7 @@ setupWorkbook();
 setAdminPin_('246810');
 setConfig('ai_mode', 'mock');
 upsertRowByHeader_(TABS.GATE_POLICY, { gate: 'G2', mode: 'AUTO' }, function (r) { return String(r.gate) === 'G2'; });
-var au = ccCreateClient({ name: 'Tự Động', field: 'Marketing', template: 'chuan' });
+var au = ccCreateClient({ name: 'Tự Động', field: 'Marketing', template: 'v32' });
 callAdmin('ccJourneyEvent', { client_id: au.client_id, event: 'RUN_DIAGNOSIS' });
 tickAll(6);
 var autoGate = readGates_(au.client_id)[0];
@@ -370,7 +372,7 @@ setConfig('ai_mode', 'live');
 env.propsStore[PROP_KEYS.ANTHROPIC_API_KEY] = 'sk-ant-test';
 setConfig('ai_monthly_budget_usd', '0.0001');
 appendRowByHeader_(TABS.AI_STEPS, { run_id: 'RUN-OLD', step_key: 'x', status: 'done', cost_usd: 5, finished_at: nowIso_() });
-var bud = ccCreateClient({ name: 'Ngân Sách', field: 'HR', template: 'chuan' });
+var bud = ccCreateClient({ name: 'Ngân Sách', field: 'HR', template: 'v32' });
 callAdmin('ccJourneyEvent', { client_id: bud.client_id, event: 'RUN_DIAGNOSIS' });
 tickAll(2);
 assert(sub(bud.client_id) === 'S3-AI-ERROR' && getJourney_(bud.client_id).note.indexOf('ngân sách') !== -1, 'Chạm trần ngân sách tháng → dừng AI, báo rõ');
@@ -527,10 +529,9 @@ var legacyChecklistOk = [1, 2, 3, 4].every(function (s) {
   var arr = STAGE_CHECKLIST_LABELS[s];
   return Array.isArray(arr) && arr.length === 4 && arr.every(function (x) { return typeof x === 'string' && x.trim().length > 0; });
 });
-assert(legacyChecklistOk &&
-  STAGE_CHECKLIST_LABELS[1][0].indexOf('[F]') !== -1 &&
-  STAGE_CHECKLIST_LABELS[2][3].indexOf('1.1.5') !== -1,
-  'STAGE_CHECKLIST_LABELS (legacy 1..4) được bảo toàn nguyên vẹn');
+assert(STAGE_CHECKLIST_LABELS === STAGE_CHECKLIST_LABELS_V32 &&
+  JSON.stringify(STAGE_CHECKLIST_LABELS).indexOf('1.1.5') === -1,
+  'STAGE_CHECKLIST_LABELS thống nhất hoàn toàn với chuẩn V3.2 (0 dấu vết 1.1.5 MECE cũ)');
 
 var v32ChecklistOk = typeof STAGE_CHECKLIST_LABELS_V32 === 'object' &&
   [1, 2, 3, 4, 5].every(function (s) {
@@ -546,10 +547,10 @@ assert(v32ChecklistOk &&
   'STAGE_CHECKLIST_LABELS_V32 đủ 5 giai đoạn (Chuẩn bị + Buổi 1..4) khớp V3.2 & SOP V1.5');
 
 var snapV32 = ccLoadSnapshot();
-assert(snapV32.checklistLabels && snapV32.checklistLabels[1].length === 4 && !snapV32.checklistLabels[5] &&
+assert(snapV32.checklistLabels && snapV32.checklistLabels[1].length === 4 && snapV32.checklistLabels[5].length === 4 &&
   snapV32.checklistLabelsV32 && snapV32.checklistLabelsV32[1].length === 4 && snapV32.checklistLabelsV32[5].length === 4 &&
   JSON.stringify(snapV32.checklistLabelsV32) === JSON.stringify(STAGE_CHECKLIST_LABELS_V32),
-  'ccLoadSnapshot() trả về checklistLabelsV32 song song với checklistLabels');
+  'ccLoadSnapshot() trả về checklistLabels & checklistLabelsV32 đồng nhất 5 giai đoạn V3.2');
 
 // 9.2 COS_STAGE_NAMES[5] & buildTodayTasks_ S4-RECEIVED
 assert(COS_STAGE_NAMES[5] === 'Đề xuất & Hợp đồng',
@@ -586,7 +587,7 @@ assert(anchorS2.indexOf('[Q03A]: 6 giờ mỗi tuần') !== -1 &&
 assert(evalS2.indexOf('(Q01A/Q01B, Q12)') !== -1 && evalS2.indexOf('(1.4.1)') === -1,
   'ExportEngine v32 ẩn danh dùng gợi ý (Q01A/Q01B, Q12) thay cho (1.4.1)');
 assert(evalS2.indexOf(STAGE_CHECKLIST_LABELS_V32[2][0]) !== -1 &&
-  evalS2.indexOf(STAGE_CHECKLIST_LABELS[2][0]) === -1,
+  evalS2.indexOf('1.1.5') === -1,
   'ExportEngine v32 Buổi 1 (stage 2) dùng STAGE_CHECKLIST_LABELS_V32[2]');
 
 var evalS3 = buildEvalMarkdown_(expClientA.client_id, 3, 'R1', {});
@@ -606,14 +607,14 @@ var anchorB2 = extractAnchorBlock(buildPrereadMarkdown_(expClientB.client_id, 2,
 assert(anchorB2.indexOf('[Q03B]: 4 giờ cuối tuần') !== -1 && anchorB2.indexOf('[Q15]') === -1,
   'ExportEngine v32 tự nhận diện Q03B trên stage 2 khi có dữ liệu nhánh B');
 
-// Khách legacy vẫn giữ anchor 1.1.3/1.1.5, checklist cũ & (1.4.1)
-var legExp = ccCreateClient({ name: 'Khách Legacy', field: 'Luật', template: 'chuan' });
-var evalLeg2 = buildEvalMarkdown_(legExp.client_id, 2, 'R1', { anonymize: true });
-var anchorLeg2 = extractAnchorBlock(evalLeg2);
-assert(anchorLeg2.indexOf('[1.1.3]') !== -1 && anchorLeg2.indexOf('[1.1.5]') !== -1 &&
-  evalLeg2.indexOf(STAGE_CHECKLIST_LABELS[2][0]) !== -1 &&
-  evalLeg2.indexOf('(1.4.1)') !== -1,
-  'ExportEngine legacy giữ nguyên neo 1.1.3/1.1.5, checklist 1..4 và (1.4.1)');
+// Khách chuyên biệt Module B (v32-sme) dùng chung chuẩn V3.2 (Q03A/Q15, checklist V3.2 & (Q01A/Q01B, Q12))
+var smeExp = ccCreateClient({ name: 'Khách SME', field: 'Luật', template: 'v32-sme' });
+var evalSme2 = buildEvalMarkdown_(smeExp.client_id, 2, 'R1', { anonymize: true });
+var anchorSme2 = extractAnchorBlock(evalSme2);
+assert(anchorSme2.indexOf('[Q03A]') !== -1 &&
+  evalSme2.indexOf(STAGE_CHECKLIST_LABELS_V32[2][0]) !== -1 &&
+  evalSme2.indexOf('(Q01A/Q01B, Q12)') !== -1,
+  'ExportEngine thống nhất chuẩn V3.2 (neo Q03A, checklist V3.2 và Q01A/Q01B, Q12) cho mọi template V3.2');
 
 // 9.4 Bất biến cấu trúc gas/CommandCenter.html & docs/admin.html
 var ccHtml = readFile('gas/CommandCenter.html');

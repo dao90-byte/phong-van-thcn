@@ -16,3 +16,26 @@
 2. Commit trên `main` (chỉ các file dự án, bỏ qua `system file/`) và chạy `./scripts/release.sh --push` để đồng bộ nhánh `gas` (15 file phẳng) và đẩy `main` + `gas` lên `origin`.
 3. Nâng cấp cấu trúc/dữ liệu mới trên Sheet thật `1GW8ldtGK-AYyr1R2uHgRv_X2LC_uu3M28v7TYKtrIMw` trong nền qua `AGY_ACCOUNT=daothuan90@gmail.com gsheets` (bổ sung cột/seed còn thiếu, idempotent, `--value-input RAW`).
 4. Triển khai Apps Script `THCN_App` (`1h8RuMF8BA6NCb0Q13AczVN8bS1H3qzxaR1dMtfX4zeBa9Hnx0rb9mqym`, tài khoản `daothuan90@gmail.com`) trong nền bằng `clasp` (khi `~/.clasprc.json` đã đăng nhập) vào đúng deployment hiện tại để giữ nguyên URL `/exec`, rồi xác minh endpoint `/exec` và dữ liệu Sheet.
+
+## 4. Kiến trúc hệ thống chuẩn V3.2 (Tuyệt đối không dùng bộ 39 câu MECE cũ)
+- Toàn bộ hệ thống vận hành duy nhất theo **Interview & Diagnostic System V3.2** (`IDS-REL-2026-001`, 14/12/2026) và **Stage 3 SOP V1.5**:
+  - **Universal Core (37 câu hỏi gốc, 5 phần trên cổng khách)**: Phần 1 Pre-work A/B (`Q01A`–`Q04B`), Phần 2 Buổi 1 – Human Discovery (`Q05`–`Q15`), Phần 3 Buổi 2 – Positioning & Business Diagnosis (`Q16A`/`Q16B`, `Q17`–`Q22`, `Q23A`–`Q25B`), Phần 4 Buổi 3 – Content & Asset Architecture (`Q26`–`Q31`), Phần 5 Buổi 4 – Growth Review & Thought Leadership (`Q32`–`Q37`).
+  - **4 Specialized Modules**: Module A – Solopreneur (`A1`–`A8`), Module B – Founder SME (`B1`–`B10`), Module C – Platform Founder (`C1`–`C12`), Module D – Personal Worldview & Vision Discovery (`D1`–`D18`, kích hoạt có điều kiện và chấm điểm riêng 6 chiều, không cộng vào điểm sẵn sàng 8 chiều).
+  - **4 Template chuẩn**: `v32` (mặc định), `v32-solo`, `v32-sme`, `v32-platform`.
+  - **Hệ phân loại dữ liệu 9 mã**: `[F1]`, `[F2]`, `[O]`, `[V]`, `[A]`, `[G]`, `[I]`, `[R]`, `[U]`.
+- Cấm khôi phục hoặc tạo mới bất kỳ thành phần nào của bộ 39 câu MECE cũ (`1.1.1`–`4.2.3`, `chuyen-gia-co-KD`, `moi-bat-dau`, `chuan`).
+
+## 5. Hệ thống Thiết kế Chủ đạo — Master Design System (Bắt buộc cho MỌI cấu phần hệ thống)
+Mọi trang web, biểu mẫu, cổng phỏng vấn, trang cảm ơn, trang trạng thái, báo cáo khách hàng và Trung tâm Điều khiển trong hệ thống **bắt buộc dùng chung một ngôn ngữ thiết kế thống nhất theo tinh thần chủ đạo của trang đăng ký (`docs/dang-ky.css`)**, không cần người dùng nhắc lại:
+- **Nguồn token duy nhất**: [docs/brand-system.css](file:///Users/doping/antigravity/PROJECT/DAO%20THUAN'S%20BRAND/interview/docs/brand-system.css) (đồng bộ 100% OKLCH tokens với `docs/dang-ky.css`).
+- **Bảng màu 65 / 25 / 10 (Apple Porcelain + Midnight Navy 80% Dark + Champagne & Bronze Gold)**:
+  - **Nền sáng Apple Porcelain**: `--bg: oklch(0.976 0.004 255)` kèm 2 dải sáng radial ấm (Champagne Gold) + lạnh (Midnight Navy) rất nhẹ ở phía trên; bề mặt thẻ `--surface: oklch(1 0 0)` và `--surface-warm: oklch(0.988 0.006 74)`.
+  - **Mảng nhấn tối Midnight Navy (80% đen / 20% deep royal navy)**: `--navy-80: oklch(0.165 0.032 254)` → `--navy-85: oklch(0.132 0.026 254)` dùng cho khối Hero chào mừng, nút hành động chính (Primary CTA), thẻ được chọn nổi bật và đầu trang Báo cáo Chẩn đoán.
+  - **Điểm nhấn Champagne & Bronze Gold**: `--gold: oklch(0.60 0.088 70)`, `--gold-bright: oklch(0.80 0.082 75)`, `--gold-border`, `--gold-soft` dùng cho đường hairline đỉnh khối Hero, thanh tiến độ, viền focus và chỉ báo trọng tâm.
+  - **Chữ (Ink)**: `--ink` (tiêu đề), `--ink-body` (nội dung), `--ink-secondary`, `--ink-muted` trên nền sáng; `--on-navy` / `--on-navy-body` / `--on-navy-muted` trên nền Midnight Navy.
+- **Typography**:
+  - Display / Tiêu đề / Nhãn thương hiệu: `Montserrat` (500, 600, 700), tracking siết gọn (`-0.02em` → `-0.028em`).
+  - UI / Nội dung chính: `Be Vietnam Pro` (300, 400, 500, 600, 700), tối ưu dấu tiếng Việt.
+  - Trích dẫn / Thư / Báo cáo dài: `Lora` (500, 600).
+- **Nhận diện thương hiệu**: Luôn dùng logo chính thức `logo-dao-thuan.svg` ở góc trái đầu trang và `favicon-dt.svg`; không đặt lặp logo ở cuối trang.
+- **Thẩm mỹ & Tương tác**: Khối thẻ bo góc lớn (`--radius-xl: 24px`, `--radius-lg: 18px`), đổ bóng đa tầng mềm (`--shadow-module`, `--shadow-navy`), chuyển động gọn mượt (`220ms cubic-bezier(0.22, 1, 0.36, 1)`), tôn trọng `prefers-reduced-motion`, không chèn icon/emoji trang trí lòe loẹt hoặc badge rác.

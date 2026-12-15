@@ -349,11 +349,11 @@
     var addr = getAddressName();
 
     if (returning) {
-      el.welcomeGreeting.textContent = 'Chào mừng ' + addr + ' quay lại 👋';
+      el.welcomeGreeting.textContent = 'Chào mừng ' + addr + ' quay lại';
       el.welcomeIntro.textContent = txt('Phần chuẩn bị tiếp theo đã được mở ngay trên đường link này. Những điểm hai bên đã thống nhất nằm ở bên dưới để anh/chị tiện xem lại trước khi trả lời.');
       if (el.welcomePrevSummary) el.welcomePrevSummary.open = true;
     } else {
-      el.welcomeGreeting.textContent = 'Xin chào ' + addr + ' 👋';
+      el.welcomeGreeting.textContent = 'Xin chào ' + addr;
       el.welcomeIntro.textContent = txt(client.intro || 'Cảm ơn anh/chị đã dành thời gian chuẩn bị dữ kiện trước buổi làm việc trực tiếp.');
     }
     el.welcomeCount.textContent = count + ' câu';

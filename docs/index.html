@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Phỏng vấn Thương hiệu Cá nhân</title>
+  <title>Đào Thuận | Personal Brand Architecture — Phỏng vấn Chẩn đoán</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FAFAFC">
+  <link rel="icon" type="image/svg+xml" href="favicon-dt.svg">
   <script>
     (function () {
       var h = String(window.location.hash || '');
@@ -19,33 +22,36 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:wght@500;600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="brand-system.css?v=20261215b">
+  <link rel="stylesheet" href="styles.css?v=20261215b">
 </head>
 <body>
-  <!-- Banner cảnh báo Zalo / Messenger In-App Browser -->
+  <!-- Cảnh báo trình duyệt nhúng Zalo / Messenger -->
   <div id="inAppBanner" class="inapp-banner hidden" role="alert">
     <div class="inapp-content">
       <div class="inapp-text">
         <strong>Anh/chị đang mở link trong <span id="inAppName">trình duyệt ứng dụng</span>.</strong>
-        Để tránh mất bài khi thoát ứng dụng và dùng giọng nói mượt hơn, anh/chị hãy bấm dấu <b>⋮</b> hoặc <b>⋯</b> ở góc màn hình rồi chọn <b>"Mở bằng Safari / Chrome"</b>.
+        Để tránh mất dữ liệu khi thoát ứng dụng và dùng giọng nói mượt hơn, anh/chị hãy bấm dấu <b>⋮</b> hoặc <b>⋯</b> ở góc màn hình rồi chọn <b>"Mở bằng Safari / Chrome"</b>.
       </div>
-      <button id="dismissInAppBtn" class="icon-btn" aria-label="Đóng thông báo">✕</button>
+      <button id="dismissInAppBtn" class="icon-btn" type="button" aria-label="Đóng thông báo">✕</button>
     </div>
   </div>
 
-  <!-- Thanh đầu trang tối giản -->
+  <!-- Thanh đầu trang thương hiệu Đào Thuận -->
   <header id="appHeader" class="app-header hidden">
     <div class="header-inner">
       <div class="brand-wrap">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <span id="brandTitle" class="brand-title">Phỏng vấn Thương hiệu Cá nhân</span>
+        <img src="logo-dao-thuan.svg" class="brand-logo" alt="Đào Thuận — Personal Brand Architecture">
+        <span id="brandTitle" class="sr-only">Đào Thuận — Personal Brand Architecture</span>
       </div>
       <div class="header-right">
         <span id="syncBadge" class="sync-badge sync-idle">Sẵn sàng</span>
         <button id="drawerTrigger" class="progress-pill" type="button" aria-haspopup="dialog">
-          <span id="progressPillText">Câu 1/9</span>
-          <span aria-hidden="true">▾</span>
+          <span id="progressPillText">Câu 1/4</span>
+          <svg class="pill-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </button>
       </div>
     </div>
@@ -54,63 +60,86 @@
     </div>
   </header>
 
-  <!-- Nội dung chính -->
+  <!-- Không gian phỏng vấn chính -->
   <main class="main-container">
     <!-- Màn hình Đang tải -->
-    <section id="viewLoading" class="card center-card">
+    <section id="viewLoading" class="surface-card center-card">
       <div class="spinner" aria-hidden="true"></div>
-      <p class="muted">Đang tải hồ sơ phỏng vấn của anh/chị...</p>
+      <p class="muted loading-copy">Đang tải hồ sơ phỏng vấn của anh/chị…</p>
     </section>
 
     <!-- Màn hình Lỗi / Hết hạn / Thiếu link -->
-    <section id="viewError" class="card center-card hidden">
-      <div class="status-icon" id="errorIcon">🔒</div>
-      <h1 id="errorTitle" class="h2">Không mở được liên kết</h1>
-      <p id="errorMessage" class="muted"></p>
+    <section id="viewError" class="surface-card center-card hidden">
+      <div class="status-mark" id="errorIcon" aria-hidden="true">!</div>
+      <h1 id="errorTitle" class="section-heading">Không mở được liên kết</h1>
+      <p id="errorMessage" class="muted error-desc"></p>
       <div class="error-actions">
         <button id="retryBtn" class="btn btn-primary hidden" type="button">Thử lại</button>
       </div>
       <p id="errorHelp" class="muted small error-help">Nếu vẫn chưa mở được, anh/chị nhắn lại chuyên gia qua Zalo để nhận đường link mới nhé.</p>
     </section>
 
-    <!-- Màn hình 1: Chào & Đồng ý bảo mật -->
-    <section id="viewWelcome" class="card hidden">
-      <h1 class="h1" id="welcomeGreeting">Xin chào anh/chị</h1>
-      <p id="welcomeIntro" class="lead"></p>
+    <!-- Màn hình 1: Chào mừng (Executive Midnight Navy Showcase + Khung chuẩn bị Apple Porcelain) -->
+    <section id="viewWelcome" class="welcome-shell hidden">
+      <div class="hero-showcase">
+        <div class="hero-inner">
+          <h1 class="hero-title" id="welcomeGreeting">Xin chào anh/chị</h1>
+          <div class="hero-divider" aria-hidden="true"></div>
+          <p id="welcomeIntro" class="hero-intro"></p>
+          <div class="hero-meta-strip" aria-label="Thông tin phần chuẩn bị">
+            <div class="hero-meta-item">
+              <span class="hero-meta-k">Khối lượng</span>
+              <strong id="welcomeCount">4 câu</strong>
+            </div>
+            <div class="hero-meta-item">
+              <span class="hero-meta-k">Thời gian dự kiến</span>
+              <strong id="welcomeDuration">10–15 phút</strong>
+            </div>
+            <div class="hero-meta-item" id="welcomeDeadlineBox">
+              <span class="hero-meta-k">Mốc hoàn thành</span>
+              <strong id="welcomeDeadline">Trước buổi gặp</strong>
+            </div>
+          </div>
+        </div>
+      </div>
 
-      <ul class="meta-chips" aria-label="Thông tin phần chuẩn bị">
-        <li class="meta-chip"><span class="meta-chip-k">Số câu</span><strong id="welcomeCount">9 câu</strong></li>
-        <li class="meta-chip"><span class="meta-chip-k">Thời gian</span><strong id="welcomeDuration">20–30 phút</strong></li>
-        <li class="meta-chip" id="welcomeDeadlineBox"><span class="meta-chip-k">Hạn</span><strong id="welcomeDeadline">Trước buổi gặp</strong></li>
-      </ul>
+      <div class="surface-card welcome-body-card">
+        <ul class="prep-list">
+          <li>
+            <span class="prep-marker" aria-hidden="true"></span>
+            <span><strong>Tự động lưu sau mỗi câu</strong> — anh/chị có thể điền dần và mở lại đúng đường link này bất cứ lúc nào.</span>
+          </li>
+          <li>
+            <span class="prep-marker" aria-hidden="true"></span>
+            <span><strong>Chủ động nhịp trả lời</strong> — nếu câu nào cần tra cứu số liệu, bấm <b>Làm sau</b> để chuyển sang câu tiếp theo.</span>
+          </li>
+          <li>
+            <span class="prep-marker" aria-hidden="true"></span>
+            <span><strong>Hỗ trợ nhập giọng nói</strong> — anh/chị có thể nói trực tiếp bằng micro để giữ nguyên cách diễn đạt tự nhiên.</span>
+          </li>
+        </ul>
 
-      <ul class="tips-list">
-        <li><span class="tip-ic" aria-hidden="true">💾</span><span>Tự lưu sau mỗi câu — làm dần, quay lại link này bất cứ lúc nào.</span></li>
-        <li><span class="tip-ic" aria-hidden="true">⏭</span><span>Câu cần lục số liệu? Bấm <b>Làm sau</b> để sang câu khác trước.</span></li>
-        <li><span class="tip-ic" aria-hidden="true">🎤</span><span>Lười gõ? Bấm micro trên bàn phím điện thoại để nói thành chữ.</span></li>
-      </ul>
+        <details id="welcomePrevSummary" class="prev-summary-box hidden">
+          <summary>Xem lại Tóm tắt đã thống nhất ở phần trước</summary>
+          <div id="welcomePrevSummaryBody" class="prev-summary-body"></div>
+        </details>
 
-      <details id="welcomePrevSummary" class="prev-summary-box hidden">
-        <summary>📌 Xem lại Tóm tắt đã thống nhất ở Giai đoạn trước</summary>
-        <div id="welcomePrevSummaryBody" class="prev-summary-body"></div>
-      </details>
-
-      <div class="welcome-actions sticky-actions">
-        <button id="startBtn" class="btn btn-primary btn-lg btn-block" type="button">
-          Đồng ý &amp; Bắt đầu →
-        </button>
-        <button id="welcomeReportBtn" class="btn btn-secondary btn-block hidden" type="button">Xem báo cáo chẩn đoán</button>
-        <p id="consentNote" class="consent-note">
-          <span aria-hidden="true">🔒</span>
-          <span>Khi bấm bắt đầu, anh/chị xác nhận: “<span id="consentText"></span>”</span>
-        </p>
+        <div class="welcome-actions sticky-actions">
+          <button id="startBtn" class="btn btn-primary btn-lg btn-block" type="button">
+            Đồng ý &amp; Bắt đầu →
+          </button>
+          <button id="welcomeReportBtn" class="btn btn-secondary btn-block hidden" type="button">Xem báo cáo chẩn đoán</button>
+          <p id="consentNote" class="consent-note">
+            <span>Khi bấm bắt đầu, anh/chị xác nhận: “<span id="consentText"></span>”</span>
+          </p>
+        </div>
       </div>
     </section>
 
-    <!-- Màn hình 2: Câu hỏi (mỗi màn 1 câu) -->
-    <section id="viewQuestion" class="card hidden">
+    <!-- Màn hình 2: Câu hỏi (mỗi màn 1 câu tập trung cao độ) -->
+    <section id="viewQuestion" class="surface-card question-card hidden">
       <div id="lockedNotice" class="locked-notice hidden">
-        🔒 <b>Phần này đã được chốt</b> sau buổi làm việc trước. Anh/chị có thể xem lại câu trả lời của mình nhưng không cần chỉnh sửa thêm.
+        <b>Phần này đã được chốt</b> sau buổi làm việc trước. Anh/chị có thể xem lại câu trả lời của mình mà không cần chỉnh sửa thêm.
       </div>
 
       <div id="qContextEcho" class="context-echo hidden">
@@ -136,49 +165,49 @@
           <div class="toolbar-left">
             <button id="voiceBtn" class="voice-btn hidden" type="button">
               <span class="voice-dot"></span>
-              <span id="voiceBtnLabel">🎤 Nói thành chữ</span>
+              <span id="voiceBtnLabel">Nói thành chữ</span>
             </button>
-            <span id="mobileMicTip" class="mic-tip">💡 Mẹo: dùng phím micro trên bàn phím điện thoại để đọc nhanh</span>
+            <span id="mobileMicTip" class="mic-tip">Mẹo: dùng phím micro trên bàn phím điện thoại để đọc nhanh</span>
           </div>
           <span id="wordCountLabel" class="word-count">0 từ</span>
         </div>
         <div id="voiceStatus" class="voice-status hidden"></div>
       </div>
 
-      <!-- Khung bổ sung sau nhắc đóng đinh bằng chứng -->
+      <!-- Khung bổ sung sau nhắc đóng đinh bằng chứng (Evidence Pinning) -->
       <div id="evidenceBox" class="evidence-box hidden">
         <div class="evidence-head">
-          <span class="evidence-icon">✦</span>
+          <span class="evidence-icon" aria-hidden="true">✦</span>
           <div>
-            <strong>Thêm một chút dẫn chứng cụ thể nhé!</strong>
+            <strong>Bổ sung thêm một dẫn chứng cụ thể</strong>
             <p id="evidenceReason" class="evidence-reason"></p>
           </div>
         </div>
-        <p class="evidence-prompt">Anh/chị có thể kể thêm <b>1 con số</b>, <b>1 sự việc cụ thể</b> hoặc <b>1 câu nói nguyên văn</b> không?</p>
+        <p class="evidence-prompt">Anh/chị có thể ghi thêm <b>1 con số</b>, <b>1 tình huống thực tế</b> hoặc <b>1 câu nói nguyên văn</b> không?</p>
         <textarea id="extraInput" class="answer-textarea extra-textarea" rows="3" placeholder="Ví dụ: tháng 8 vừa rồi có 3 khách nhắn hỏi, doanh thu tăng 25%..."></textarea>
         <div class="editor-toolbar extra-toolbar">
           <div class="toolbar-left">
             <button id="extraVoiceBtn" class="voice-btn hidden" type="button">
               <span class="voice-dot"></span>
-              <span id="extraVoiceBtnLabel">🎤 Nói thành chữ</span>
+              <span id="extraVoiceBtnLabel">Nói thành chữ</span>
             </button>
-            <span id="extraMobileMicTip" class="mic-tip">💡 Có thể dùng micro trên bàn phím điện thoại</span>
+            <span id="extraMobileMicTip" class="mic-tip">Có thể dùng micro trên bàn phím điện thoại</span>
           </div>
         </div>
         <div class="evidence-actions">
-          <button id="skipEvidenceBtn" class="btn btn-link" type="button">Bỏ qua phần này</button>
+          <button id="skipEvidenceBtn" class="btn btn-link" type="button">Bỏ qua phần bổ sung này</button>
         </div>
       </div>
 
-      <!-- Hiển thị phần bổ sung đã lưu (khi quay lại xem hoặc ở chế độ chỉ đọc) -->
+      <!-- Hiển thị phần bổ sung đã lưu -->
       <div id="savedExtraWrap" class="saved-extra hidden">
-        <span class="saved-extra-label">Bổ sung bằng chứng đã lưu:</span>
+        <span class="saved-extra-label">Dẫn chứng bổ sung đã lưu</span>
         <textarea id="savedExtraInput" class="answer-textarea extra-textarea" rows="2" placeholder="Bổ sung dẫn chứng (tuỳ chọn)..."></textarea>
         <div class="editor-toolbar extra-toolbar" id="savedExtraToolbar">
           <div class="toolbar-left">
             <button id="savedExtraVoiceBtn" class="voice-btn hidden" type="button">
               <span class="voice-dot"></span>
-              <span id="savedExtraVoiceBtnLabel">🎤 Nói thành chữ</span>
+              <span id="savedExtraVoiceBtnLabel">Nói thành chữ</span>
             </button>
           </div>
         </div>
@@ -195,30 +224,30 @@
       </div>
     </section>
 
-    <!-- Màn hình 2.5: Chọn nhánh A / B trước nhóm 2.3 -->
-    <section id="viewBranch" class="card hidden">
-      <h2 class="h2">Hiện tại anh/chị đã có mô hình kinh doanh / sản phẩm dịch vụ đang bán chưa?</h2>
-      <p class="muted">Câu trả lời giúp hệ thống mở đúng bộ câu hỏi phù hợp nhất cho anh/chị ở phần tiếp theo.</p>
+    <!-- Màn hình 2.5: Chọn nhánh A / B (V3.2 Pre-work & Buổi 2) -->
+    <section id="viewBranch" class="surface-card branch-surface hidden">
+      <h2 class="section-heading">Hiện tại anh/chị đã có doanh nghiệp hoặc mô hình kinh doanh riêng chưa?</h2>
+      <p class="muted branch-lead">Lựa chọn này giúp hệ thống mở đúng bộ câu hỏi chẩn đoán phù hợp nhất với giai đoạn hiện tại của anh/chị.</p>
 
       <div class="branch-grid">
         <button id="branchABtn" class="branch-card" type="button">
           <span class="branch-tag">Nhánh A</span>
-          <strong>Đã có sản phẩm / dịch vụ đang bán</strong>
-          <span>Hỏi về sản phẩm biên lợi nhuận tốt nhất, trải nghiệm đội ngũ và năng lực cung ứng khi khách tăng.</span>
+          <strong>Đã có doanh nghiệp / mô hình kinh doanh</strong>
+          <span>Tập trung vào dự án và kết quả khách hàng thực tế, sản phẩm chủ lực, khả năng chuyển giao và năng lực cung ứng khi tăng trưởng.</span>
         </button>
         <button id="branchBBtn" class="branch-card" type="button">
           <span class="branch-tag">Nhánh B</span>
-          <strong>Chưa có mô hình kinh doanh riêng</strong>
-          <span>Hỏi về tín hiệu sẵn sàng chi trả của thị trường và nhóm 5 người đầu tiên có thể mời thử nghiệm.</span>
+          <strong>Mới chuyển hướng / chưa có mô hình kinh doanh riêng</strong>
+          <span>Tập trung vào bài toán chuyên môn đã giải quyết, hướng thương mại hóa phù hợp và tín hiệu trả tiền ban đầu.</span>
         </button>
       </div>
     </section>
 
     <!-- Màn hình 3: Xem lại & Gửi bài -->
-    <section id="viewReview" class="card hidden">
-      <div class="eyebrow" id="reviewEyebrow">XEM LẠI TRƯỚC KHI GỬI</div>
-      <h2 class="h2" id="reviewTitle">Kiểm tra lại các câu trả lời</h2>
-      <p id="reviewSub" class="muted"></p>
+    <section id="viewReview" class="surface-card hidden">
+      <div class="review-meta-line" id="reviewEyebrow">Xem lại trước khi gửi</div>
+      <h2 class="section-heading" id="reviewTitle">Kiểm tra lại các câu trả lời</h2>
+      <p id="reviewSub" class="muted review-sub"></p>
 
       <div id="reviewList" class="review-list"></div>
 
@@ -226,20 +255,20 @@
         <button id="backFromReviewBtn" class="btn btn-ghost" type="button">← Sửa tiếp</button>
         <div class="review-actions-right">
           <button id="finishMissingBtn" class="btn btn-secondary hidden" type="button">Làm nốt câu còn thiếu</button>
-          <button id="submitStageBtn" class="btn btn-primary btn-lg" type="button">Gửi cho chuyên gia ✓</button>
+          <button id="submitStageBtn" class="btn btn-primary btn-lg" type="button">Gửi cho chuyên gia →</button>
         </div>
       </div>
     </section>
 
     <!-- Màn hình 4: Hoàn tất -->
-    <section id="viewDone" class="card center-card hidden">
-      <div class="done-badge">✓</div>
-      <h1 class="h2">Đã gửi dữ liệu thành công!</h1>
-      <p id="doneMessage" class="lead"></p>
+    <section id="viewDone" class="surface-card center-card done-card hidden">
+      <div class="done-badge" aria-hidden="true">✓</div>
+      <h1 class="section-heading">Đã gửi dữ liệu thành công</h1>
+      <p id="doneMessage" class="done-lead"></p>
       <ol class="next-steps" aria-label="Bước tiếp theo">
-        <li><b>Chuyên gia đọc kỹ</b> phần chuẩn bị của anh/chị.</li>
-        <li><b>Liên hệ anh/chị</b> để hẹn buổi làm việc trực tiếp.</li>
-        <li>Trong buổi gặp, hai bên <b>đào sâu</b> những điểm đáng giá nhất.</li>
+        <li><b>Chuyên gia đọc kỹ</b> toàn bộ phần chuẩn bị và kiểm tra bằng chứng của anh/chị.</li>
+        <li><b>Liên hệ anh/chị</b> để xác nhận lịch buổi làm việc trực tiếp.</li>
+        <li>Trong buổi gặp, hai bên <b>đào sâu đúng trọng tâm</b> thay vì hỏi lại thông tin nền.</li>
       </ol>
       <p id="doneTimestamp" class="muted small"></p>
       <div class="done-actions">
@@ -247,27 +276,34 @@
       </div>
     </section>
 
-    <!-- Màn hình 5: Báo cáo chẩn đoán (hiện khi chuyên gia đã duyệt gửi) -->
-    <section id="viewReport" class="card hidden">
-      <div class="report-kicker">Báo cáo chẩn đoán thương hiệu cá nhân</div>
-      <h1 id="reportTitle" class="h2"></h1>
-      <p id="reportMeta" class="muted small"></p>
-      <article id="reportBody" class="report-body"></article>
-      <div class="report-decision">
-        <h3>Anh/chị muốn đi tiếp thế nào?</h3>
-        <p class="muted small">Chọn một hướng, chuyên gia sẽ liên hệ theo đúng lựa chọn của anh/chị.</p>
-        <div id="reportDecisionBtns" class="decision-grid"></div>
-        <p id="reportDecisionDone" class="decision-done hidden"></p>
+    <!-- Màn hình 5: Báo cáo chẩn đoán (khi chuyên gia đã duyệt gửi) -->
+    <section id="viewReport" class="report-shell hidden">
+      <div class="hero-showcase report-hero">
+        <div class="hero-inner">
+          <h1 id="reportTitle" class="hero-title report-hero-title">Báo cáo chẩn đoán thương hiệu cá nhân</h1>
+          <div class="hero-divider" aria-hidden="true"></div>
+          <p id="reportMeta" class="report-meta"></p>
+        </div>
       </div>
-      <div class="done-actions">
-        <button id="reportContinueBtn" class="btn btn-primary hidden" type="button"></button>
-        <button id="reportPrintBtn" class="btn btn-secondary" type="button">In / Lưu PDF</button>
-        <button id="reportToAnswersBtn" class="btn btn-secondary" type="button">Xem lại câu trả lời của anh/chị</button>
+
+      <div class="surface-card report-body-card">
+        <article id="reportBody" class="report-body"></article>
+        <div class="report-decision">
+          <h3>Anh/chị muốn đi tiếp theo hướng nào?</h3>
+          <p class="muted small">Chọn một hướng phù hợp, chuyên gia sẽ liên hệ theo đúng lựa chọn của anh/chị.</p>
+          <div id="reportDecisionBtns" class="decision-grid"></div>
+          <p id="reportDecisionDone" class="decision-done hidden"></p>
+        </div>
+        <div class="done-actions report-actions">
+          <button id="reportContinueBtn" class="btn btn-primary hidden" type="button"></button>
+          <button id="reportPrintBtn" class="btn btn-secondary" type="button">In / Lưu PDF</button>
+          <button id="reportToAnswersBtn" class="btn btn-secondary" type="button">Xem lại câu trả lời của anh/chị</button>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- Drawer mục lục câu hỏi (nhảy cóc bất kỳ câu nào) -->
+  <!-- Drawer mục lục câu hỏi -->
   <div id="drawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
   <aside id="questionDrawer" class="drawer hidden" role="dialog" aria-label="Danh sách câu hỏi">
     <div class="drawer-header">
@@ -278,17 +314,17 @@
       <button id="closeDrawerBtn" class="icon-btn" type="button" aria-label="Đóng mục lục">✕</button>
     </div>
     <details id="drawerPrevSummary" class="prev-summary-box drawer-prev-summary hidden">
-      <summary>📌 Tóm tắt đã chốt GĐ trước</summary>
+      <summary>Tóm tắt đã chốt phần trước</summary>
       <div id="drawerPrevSummaryBody" class="prev-summary-body"></div>
     </details>
     <div id="drawerBody" class="drawer-body"></div>
     <div class="drawer-footer">
-      <button id="drawerToReviewBtn" class="btn btn-primary" type="button" style="width:100%;">Đi tới màn Xem lại &amp; Nộp bài</button>
+      <button id="drawerToReviewBtn" class="btn btn-primary btn-block" type="button">Đi tới màn Xem lại &amp; Nộp bài</button>
     </div>
   </aside>
 
-  <script src="config.js"></script>
-  <script src="logic.js"></script>
-  <script src="app.js"></script>
+  <script src="config.js?v=20261215b"></script>
+  <script src="logic.js?v=20261215b"></script>
+  <script src="app.js?v=20261215b"></script>
 </body>
 </html>
