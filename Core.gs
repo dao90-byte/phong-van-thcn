@@ -191,10 +191,9 @@ var PROP_KEYS = {
 
 var STAGE_TITLES = {
   1: 'Chuẩn bị trước buổi gặp',
-  2: 'Buổi 1 – Con người & năng lực',
-  3: 'Buổi 2 – Khách hàng, định vị & kinh doanh',
-  4: 'Buổi 3 – Nội dung & tài sản',
-  5: 'Buổi 4 – Rà soát tăng trưởng & dẫn dắt tư tưởng'
+  2: 'Khám phá & Chẩn đoán chiến lược',
+  3: 'Nội dung & tài sản',
+  4: 'Rà soát tăng trưởng & dẫn dắt tư tưởng'
 };
 
 var STAGE_CHECKLIST_LABELS_V32 = {
@@ -205,24 +204,18 @@ var STAGE_CHECKLIST_LABELS_V32 = {
     'Nắm được gu nội dung tham chiếu và phong cách muốn tránh (Q04A/Q04B)'
   ],
   2: [
-    'Tách bạch Sự thật [F1]/[F2] và Giả định [A], có Evidence Pinning cho case/lợi thế (Q07/Q08)',
-    'Thu thập VoC nguyên văn của khách/đồng nghiệp (Q09) và giữ ranh giới riêng tư (Q11/Q13)',
-    'Chốt KPI ưu tiên 6–12 tháng & hiện trạng đo lường (Q15)',
-    'Đánh giá rõ tín hiệu Module D (nếu có) và không trộn điểm Module D vào điểm sẵn sàng'
+    'Tách bạch Sự thật [F1]/[F2] và Giả định [A], có Evidence Pinning cho case/lợi thế (Q07/Q08) & VoC (Q09)',
+    'Rõ ranh giới riêng tư (Q11/Q13), KPI 6–12 tháng (Q15) & tín hiệu Module D (chấm riêng 6 chiều nếu bật)',
+    'ICP & hành vi mua (Q16–Q18), POV, Edge, Anti-positioning & Tuyên bố định vị kiểm chứng được (Q19–Q22)',
+    'Mô hình kinh doanh, dòng tiền & nút thắt cung ứng khớp quỹ thời gian (Q23–Q25) — đủ dữ kiện xét duyệt Gate G2'
   ],
   3: [
-    'ICP & hành vi mua của khách hàng mục tiêu có bằng chứng cụ thể (Q16–Q18)',
-    'POV, Unfair Advantage, Anti-positioning & Tuyên bố định vị kiểm chứng được (Q19–Q22)',
-    'Mô hình kinh doanh, dòng tiền & nút thắt cung ứng khớp quỹ thời gian (Q23–Q25)',
-    'Đủ dữ kiện tổng hợp báo cáo chẩn đoán 8 phần & xét duyệt Gate G2'
-  ],
-  4: [
     'Trụ cột giáo dục & câu chuyện cá nhân bám sát định vị, đúng ranh giới (Q26–Q27)',
     'Lead Magnet & Product Bridge dẫn mượt về dịch vụ lõi, không ép bán (Q28–Q29)',
     'Định dạng & kênh phân phối vừa sức quỹ thời gian thực tế (Q30–Q31)',
     'Chốt được kế hoạch sản xuất thử 30 ngày đầu'
   ],
-  5: [
+  4: [
     'Đo lường chất lượng tiếp cận và tỷ lệ đúng tệp mục tiêu (Q32)',
     'Xác định được điểm nghẽn niềm tin & phản đối thường gặp khi chốt (Q33)',
     'Tái phân bổ nguồn lực theo hiệu quả nội dung 80/20 (Q34)',

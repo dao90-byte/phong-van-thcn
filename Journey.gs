@@ -213,8 +213,8 @@ function journeyOnEvent_(clientId, event, data) {
 
     case 'PORTAL_SUBMITTED':
       if (v32 && parseInt(data.stage, 10) === P.PREWORK && sub === 'S3-PREWORK') {
-        // Mở sẵn phiên Buổi 1 để khách trả lời trước (giảm thời gian buổi gặp)
-        setPortalStages_(client, [P.PREWORK, P.SESSION1], [P.PREWORK]);
+        // Khoá Pre-work chờ chuyên gia duyệt; TUYỆT ĐỐI KHÔNG tự mở phần Khám phá & Chẩn đoán (Stage 2)
+        setPortalStages_(client, [P.PREWORK], [P.PREWORK]);
         if (toBool_(getConfigValue_('ai_auto_run_brief', 'TRUE'))) {
           startAiRun_(clientId, 'S3_BRIEF', 'system');
           return setJourney_(clientId, { substate: 'S3-BRIEF' });
@@ -224,12 +224,12 @@ function journeyOnEvent_(clientId, event, data) {
       return j;
 
     case 'SESSION1_DONE':
-      if (v32) setPortalStages_(client, [P.PREWORK, P.SESSION1, P.SESSION2], [P.PREWORK, P.SESSION1]);
+      if (v32) setPortalStages_(client, [P.PREWORK, P.DISCOVERY], [P.PREWORK]);
       return setJourney_(clientId, { substate: 'S3-SESSION2' });
 
     case 'SESSION2_DONE':
     case 'RUN_DIAGNOSIS':
-      if (v32) setPortalStages_(client, [P.PREWORK, P.SESSION1, P.SESSION2], [P.PREWORK, P.SESSION1, P.SESSION2]);
+      if (v32) setPortalStages_(client, [P.PREWORK, P.DISCOVERY], [P.PREWORK, P.DISCOVERY]);
       startAiRun_(clientId, 'S3_DIAGNOSIS', data.by || 'consultant');
       return setJourney_(clientId, { substate: 'S3-ANALYSIS' });
 

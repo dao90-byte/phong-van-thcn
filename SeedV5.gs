@@ -9,11 +9,11 @@
  * Mọi seed chỉ THÊM dòng còn thiếu (theo khóa), không ghi đè nội dung đã tùy biến trong Sheet.
  */
 
-var V32_STAGE_TITLES = 'Chuẩn bị trước buổi gặp|Buổi 1 – Con người & năng lực|Buổi 2 – Khách hàng, định vị & kinh doanh|' +
-  'Buổi 3 – Nội dung & tài sản|Buổi 4 – Rà soát tăng trưởng & dẫn dắt tư tưởng';
-var V32_PORTAL_STAGE = { PREWORK: 1, SESSION1: 2, SESSION2: 3, SESSION3: 4, SESSION4: 5 };
-/** Phạm vi chẩn đoán Stage 3 (Brief + Chẩn đoán): chỉ Chuẩn bị · Buổi 1 · Buổi 2. */
-var V32_DIAGNOSIS_MAX_STAGE = 3;
+var V32_STAGE_TITLES = 'Chuẩn bị trước buổi gặp|Khám phá & Chẩn đoán chiến lược|' +
+  'Nội dung & tài sản|Rà soát tăng trưởng & dẫn dắt tư tưởng';
+var V32_PORTAL_STAGE = { PREWORK: 1, DISCOVERY: 2, SESSION1: 2, SESSION2: 2, SESSION3: 3, SESSION4: 4 };
+/** Phạm vi chẩn đoán Stage 3 (Brief + Chẩn đoán): Chuẩn bị (1) + Khám phá & Chẩn đoán chiến lược (2, gộp Buổi 1 & 2). */
+var V32_DIAGNOSIS_MAX_STAGE = 2;
 
 function v32Q_(code, stage, group, order, mode, branch, output, qLive, qSelf, hint, goal, probes, minWords, checkVague) {
   return {
@@ -555,7 +555,7 @@ function getSeedTemplatesV5_() {
       template_id: 'v32',
       default_branch: '',
       codes: coreCodes.join('|'),
-      description: 'V3.2 Universal Core — Bộ chẩn đoán chuẩn 37 câu gốc (Pre-work A/B · Buổi 1 · Buổi 2 · Buổi 3 · Buổi 4). Tự chọn nhánh A/B ở đầu.',
+      description: 'V3.2 Universal Core — Bộ chẩn đoán chuẩn 37 câu gốc (4 phần: Chuẩn bị A/B · Khám phá & Chẩn đoán gộp Buổi 1–2 · Nội dung · Tăng trưởng).',
       stage_titles: V32_STAGE_TITLES
     },
     {
