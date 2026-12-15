@@ -775,7 +775,7 @@
     }
     .mini-copy:hover { background: var(--surface-warm); border-color: var(--gold-border); color: var(--ink); }
 
-    .q-row { padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); transition: background var(--transition); }
+    .q-row { padding: 18px 16px; border-bottom: 1px solid var(--border-subtle); transition: background var(--transition); }
     .q-row:last-child { border-bottom: none; }
     .q-row.is-attached { background: var(--surface-warm); box-shadow: inset 3px 0 0 var(--gold); }
     .q-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; row-gap: 4px; flex-wrap: wrap; margin-bottom: 7px; }
@@ -792,7 +792,9 @@
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
     }
-    .q-text { font-weight: 600; color: var(--ink); font-size: 13.5px; line-height: 1.5; }
+    .q-text { font-weight: 500; color: var(--ink-secondary); font-size: 13.5px; line-height: 1.55; }
+    /* Phỏng vấn trực tiếp: câu hỏi là thứ chuyên gia cần đọc nên giữ nét đậm */
+    [data-live-qcard] .q-text { font-weight: 600; color: var(--ink); font-size: 14.5px; }
     .q-head-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
     .q-tag { font-size: 11px; color: var(--ink-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .q-tag.live { color: var(--ink); background: var(--gold-soft); border: 1px solid var(--gold-border); padding: 1px 8px; border-radius: var(--radius-pill); font-weight: 600; }
@@ -800,29 +802,30 @@
     .q-tag.missing { color: var(--warning); background: var(--warning-bg); border: 1px solid var(--warning-border); padding: 1px 8px; border-radius: var(--radius-pill); font-weight: 600; }
     .q-tag.hybrid { color: var(--ink); background: var(--surface-subtle); border: 1px solid var(--border); padding: 1px 8px; border-radius: var(--radius-pill); font-weight: 600; }
 
+    /* Chuẩn hỏi – đáp chung với màn Xem lại của khách (docs/styles.css): câu hỏi lùi về sau, lời khách là trọng tâm (Lora) */
     .q-ans {
       white-space: pre-wrap;
-      padding: 10px 13px;
-      border-radius: 8px;
-      background: var(--surface-subtle);
-      border-left: 3px solid var(--gold);
+      overflow-wrap: anywhere;
+      max-width: 78ch;
+      font-family: var(--font-editorial);
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.65;
       color: var(--ink);
-      font-size: 13.5px;
-      line-height: 1.6;
     }
-    .q-ans.empty { border-left-color: var(--border-strong); color: var(--ink-muted); font-style: italic; background: transparent; padding: 4px 10px; }
+    .q-ans.empty { font-family: var(--font-body); font-size: 13.5px; color: var(--ink-muted); }
     .q-extra {
-      margin-top: 8px;
-      background: var(--warning-bg);
-      border: 1px solid var(--warning-border);
-      border-radius: 8px;
-      padding: 9px 12px;
-      font-size: 12.5px;
+      margin-top: 10px;
+      max-width: 78ch;
+      font-family: var(--font-editorial);
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.6;
       color: var(--ink-body);
       white-space: pre-wrap;
-      line-height: 1.55;
+      overflow-wrap: anywhere;
     }
-    .q-extra-lbl { font-weight: 700; font-size: 11.5px; color: var(--warning); margin-bottom: 2px; display: block; }
+    .q-extra-lbl { font-family: var(--font-body); font-weight: 600; font-size: 12px; color: var(--gold); margin-bottom: 2px; display: block; }
     .q-flags { margin-top: 7px; display: flex; gap: 5px; flex-wrap: wrap; }
     .flag-chip {
       font-size: 11px;
@@ -1013,24 +1016,16 @@
     }
     .prep-ta:focus { outline: none; border-color: var(--ink); }
     .hybrid-ref {
-      background: var(--surface-subtle);
-      border-left: 3px solid var(--gold);
-      border-radius: 0 7px 7px 0;
-      padding: 8px 11px;
-      margin: 6px 0 8px;
-      font-size: 12.5px;
-      color: var(--ink);
+      margin: 10px 0;
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-family: var(--font-editorial);
+      font-size: 15.5px;
+      font-weight: 500;
+      line-height: 1.65;
+      color: var(--ink);
     }
-    .hybrid-ref-lbl {
-      font-family: var(--font-display);
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--gold);
-      text-transform: uppercase;
-      display: block;
-      margin-bottom: 2px;
-    }
+    .hybrid-ref-lbl { display: block; margin-bottom: 2px; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--gold); }
 
     /* Checklist & Stage Review */
     .chk-list { display: flex; flex-direction: column; gap: 9px; }
@@ -1706,27 +1701,27 @@
     .lead-qa-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+      gap: 0 32px;
     }
     .lead-qa-item {
-      padding: 11px 13px;
-      border-radius: 12px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border-subtle);
+      padding: 12px 0 14px;
+      border-top: 1px solid var(--border-subtle);
     }
     .lead-qa-item.wide { grid-column: 1 / -1; }
     .lead-qa-q {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
       margin-bottom: 4px;
-      line-height: 1.4;
+      line-height: 1.45;
     }
     .lead-qa-a {
-      font-size: 13px;
+      font-family: var(--font-editorial);
+      font-size: 15px;
+      font-weight: 500;
       color: var(--ink);
       white-space: pre-wrap;
-      line-height: 1.55;
+      line-height: 1.6;
       word-break: break-word;
     }
     .lead-action-dock {
