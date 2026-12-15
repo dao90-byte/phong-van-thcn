@@ -2,7 +2,7 @@
  * SeedData.gs
  * Cấu hình lõi và bộ lời nhắc (prompt) chuẩn cho Interview & Diagnostic System V3.2
  * (IDS-REL-2026-001 — Universal Core 37 câu gốc + 4 Specialized Modules A/B/C/D).
- * Đã loại bỏ hoàn toàn bộ 39 câu MECE cũ. Danh xưng thống nhất: anh/chị.
+ * Đã loại bỏ hoàn toàn bộ 39 câu MECE cũ. Danh xưng thống nhất: anh chị.
  */
 
 function getSeedConfig_() {
@@ -29,12 +29,12 @@ function getSeedConfig_() {
     },
     {
       key: 'zalo_invite_template',
-      value: 'Chào anh/chị {name},\n\nGửi anh/chị đường link chuẩn bị dữ kiện cho chương trình Chẩn đoán & Kiến trúc Thương hiệu Cá nhân:\n{link}\n\n{deadline_line}Anh/chị có thể điền dần khi rảnh (hệ thống tự lưu nháp sau mỗi câu) và nên mở bằng Safari/Chrome để dùng nhập giọng nói mượt nhất nhé!',
+      value: 'Chào anh chị {name},\n\nGửi anh chị đường link chuẩn bị dữ kiện cho chương trình Chẩn đoán & Kiến trúc Thương hiệu Cá nhân:\n{link}\n\n{deadline_line}Anh chị có thể điền dần khi rảnh (hệ thống tự lưu nháp sau mỗi câu) và nên mở bằng Safari/Chrome để dùng nhập giọng nói mượt nhất nhé!',
       note: 'Mẫu tin nhắn Zalo 1-click Copy khi tạo khách mới (biến: {name}, {field}, {link}, {deadline_line})'
     },
     {
       key: 'zalo_next_stage_template',
-      value: 'Chào anh/chị {name},\n\nPhần chuẩn bị cho Giai đoạn {next_stage} đã được mở sẵn ngay trên đường link cũ của anh/chị:\n{link}\n\nAnh/chị mở lại đường link này để điền tiếp trước buổi làm việc sắp tới nhé!',
+      value: 'Chào anh chị {name},\n\nPhần chuẩn bị cho Giai đoạn {next_stage} đã được mở sẵn ngay trên đường link cũ của anh chị:\n{link}\n\nAnh chị mở lại đường link này để điền tiếp trước buổi làm việc sắp tới nhé!',
       note: 'Mẫu tin nhắn Zalo 1-click Copy sau khi chốt giai đoạn cũ & mở giai đoạn tiếp theo'
     },
     {

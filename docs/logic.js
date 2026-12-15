@@ -127,7 +127,7 @@
     }
 
     if (checkVague && Array.isArray(vagueWords) && vagueWords.length > 0) {
-      // Ngoại lệ: nếu anh/chị đã đưa số liệu cụ thể hoặc trích dẫn nguyên văn -> không báo động giả
+      // Ngoại lệ: nếu anh chị đã đưa số liệu cụ thể hoặc trích dẫn nguyên văn -> không báo động giả
       if (!hasHardEvidenceSignal(text)) {
         var lower = text.toLowerCase();
         for (var i = 0; i < vagueWords.length; i++) {
@@ -259,14 +259,14 @@
   }
 
   /**
-   * Thay "anh/chị" chung bằng đúng xưng hô của khách ('anh' | 'chị'), giữ chữ hoa đầu câu.
+   * Thay "anh chị" chung bằng đúng xưng hô của khách ('anh' | 'chị'), giữ chữ hoa đầu câu.
    */
   function personalize(text, salutation) {
     var s = String(text || '');
     var sal = String(salutation || '').trim().toLowerCase();
     if (sal !== 'anh' && sal !== 'chị') return s;
     var cap = sal.charAt(0).toUpperCase() + sal.slice(1);
-    return s.replace(/Anh\/chị/g, cap).replace(/anh\/chị/g, sal);
+    return s.replace(/Anh[ \/]chị/g, cap).replace(/anh[ \/]chị/g, sal);
   }
 
   /**

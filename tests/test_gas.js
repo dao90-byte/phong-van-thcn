@@ -439,14 +439,14 @@ assert(formatLocalTime_('2026-11-27T20:15:00.000Z') === '03:15 28/11/2026',
 assert(buildAddressName_({ name: 'Lê Thu Hà', salutation: 'chị' }) === 'chị Hà' &&
   buildAddressName_({ name: 'Lê Thu Hà', salutation: '' }) === 'Lê Thu Hà',
   'v4.2: buildAddressName_ gọi tên thân mật "chị Hà", không chọn xưng hô thì giữ họ tên');
-assert(personalizeText_('Chào anh/chị, Anh/chị có thể...', { salutation: 'anh' }) === 'Chào anh, Anh có thể...',
-  'v4.2: personalizeText_ thay anh/chị đúng xưng hô và giữ chữ hoa đầu câu');
+assert(personalizeText_('Chào anh chị, Anh chị có thể...', { salutation: 'anh' }) === 'Chào anh, Anh có thể...',
+  'v4.2: personalizeText_ thay anh chị đúng xưng hô và giữ chữ hoa đầu câu');
 
 var cSal = ccCreateClient({ name: 'Lê Thu Hà', field: 'Nha khoa', template: 'v32-sme', salutation: 'chị' });
-assert(cSal.client.salutation === 'chị' && cSal.zaloInvite.indexOf('Chào chị Hà,') === 0 && cSal.zaloInvite.indexOf('anh/chị') === -1,
+assert(cSal.client.salutation === 'chị' && cSal.zaloInvite.indexOf('Chào chị Hà,') === 0 && cSal.zaloInvite.indexOf('anh chị') === -1,
   'v4.2: Tin Zalo mời khách mở đầu "Chào chị Hà," và xưng đúng "chị" toàn bài');
 var salSession = handleGetSession_(findClientById_(cSal.client_id), {});
-assert(salSession.ok && salSession.data.client.address_name === 'chị Hà' && salSession.data.client.intro.indexOf('anh/chị') === -1,
+assert(salSession.ok && salSession.data.client.address_name === 'chị Hà' && salSession.data.client.intro.indexOf('anh chị') === -1,
   'v4.2: getSession trả address_name và lời chào đã cá nhân hoá xưng hô');
 var updSal = ccUpdateClient({ client_id: cSal.client_id, salutation: 'anh' });
 assert(updSal.client.salutation === 'anh', 'v4.2: ccUpdateClient đổi được xưng hô');

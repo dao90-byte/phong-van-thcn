@@ -171,12 +171,12 @@ assert(!Logic.evaluateEvidence(caseQ, richShort, []).needsPrompt,
   'v4.2: Câu có số liệu cụ thể và đạt >= 60% số từ tối thiểu không bị nhắc "khá ngắn" (hết báo động giả)');
 assert(Logic.evaluateEvidence(caseQ, 'Có 3 khách.', []).needsPrompt,
   'v4.2: Câu quá ngắn dù có số vẫn được nhắc bổ sung bằng chứng');
-assert(Logic.personalize('Anh/chị hãy kể... của anh/chị', 'chị') === 'Chị hãy kể... của chị' &&
-  Logic.personalize('Anh/chị', '') === 'Anh/chị',
-  'v4.2: personalize thay đúng xưng hô, không chọn thì giữ anh/chị');
-assert(Logic.stripQuestionCodes('Nhóm khách hàng anh/chị đã chọn ở câu 2.1.1:') === 'Nhóm khách hàng anh/chị đã chọn ở trên:' &&
+assert(Logic.personalize('Anh chị hãy kể... của anh chị', 'chị') === 'Chị hãy kể... của chị' &&
+  Logic.personalize('Anh chị', '') === 'Anh chị',
+  'v4.2: personalize thay đúng xưng hô, không chọn thì giữ anh chị');
+assert(Logic.stripQuestionCodes('Nhóm khách hàng anh chị đã chọn ở câu 2.1.1:') === 'Nhóm khách hàng anh chị đã chọn ở trên:' &&
   Logic.stripQuestionCodes('Các câu 2.1.2, 2.1.3 tiếp theo sẽ xoay quanh nhóm này.') === 'Các câu tiếp theo sẽ xoay quanh nhóm này.' &&
-  Logic.stripQuestionCodes('Nhóm khách hàng anh/chị nêu ở 2.1.1 thường') === 'Nhóm khách hàng anh/chị nêu ở trên thường',
+  Logic.stripQuestionCodes('Nhóm khách hàng anh chị nêu ở 2.1.1 thường') === 'Nhóm khách hàng anh chị nêu ở trên thường',
   'v4.2: stripQuestionCodes ẩn mã câu nội bộ khỏi văn bản hiển thị cho khách');
 assert(Logic.estimateStageTotal(5, true, false, 3) === 8 && Logic.estimateStageTotal(8, true, true, 3) === 8,
   'v4.2: estimateStageTotal tính trước số câu nhánh A/B để thanh tiến độ không nhảy lùi');

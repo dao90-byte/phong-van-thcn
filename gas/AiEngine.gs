@@ -407,7 +407,7 @@ function buildAiDossier_(clientId, anonymize) {
   var mdLabel = (typeof MODULE_D_STATUSES !== 'undefined' && MODULE_D_STATUSES[mdStatus]) ? MODULE_D_STATUSES[mdStatus] : mdStatus;
 
   var lines = [];
-  lines.push('Khách: ' + displayName + ' | Xưng hô: ' + (client.salutation || 'anh/chị') + ' | Lĩnh vực: ' + (client.field || 'chưa rõ') +
+  lines.push('Khách: ' + displayName + ' | Xưng hô: ' + (client.salutation || 'anh chị') + ' | Lĩnh vực: ' + (client.field || 'chưa rõ') +
     ' | Nhánh: ' + (resolved.effectiveBranch === 'A' ? 'A – đã có mô hình kinh doanh' : resolved.effectiveBranch === 'B' ? 'B – chưa có mô hình kinh doanh' : 'chưa chọn'));
   lines.push('Module D (Thế giới quan & tầm nhìn): ' + mdLabel + (j && j.module_d_rationale ? (' | Lý do: ' + j.module_d_rationale) : ''));
   lines.push('');
@@ -659,7 +659,7 @@ function renderReportMarkdown_(rep, scoring, moduleD) {
   if (moduleD && moduleD.section_markdown) {
     var synthMd = String(moduleD.section_markdown || '').trim();
     if (synthMd.indexOf('giả thuyết') === -1 && moduleD.d07_thought_leadership_hypothesis) {
-      synthMd += '\n\n*Lưu ý: Thought Leadership Hypothesis là giả thuyết chiến lược từ dữ liệu khám phá, cần được anh/chị phản hồi và xác nhận trước khi dùng chính thức.*';
+      synthMd += '\n\n*Lưu ý: Thought Leadership Hypothesis là giả thuyết chiến lược từ dữ liệu khám phá, cần được anh chị phản hồi và xác nhận trước khi dùng chính thức.*';
     }
     md.push('## Worldview & Vision Synthesis (Module D)\n\n' + synthMd);
   }
@@ -707,7 +707,7 @@ function aiTagLiveNotes_(clientId, notes) {
       return { note_index: n.index, code: hasNum ? 'F2' : (/"|“/.test(t) ? 'V' : 'O'),
         descriptor: /tầm nhìn|di sản|thế giới|muốn thay đổi/i.test(t) ? 'ASPIRATION' : '',
         confidence: hasNum ? 'Trung bình' : 'Thấp',
-        needs_pinning: vague, pinning_question: vague ? 'Anh/chị kể một lần cụ thể gần đây nhất: lúc đó là ai, vấn đề gì, anh/chị đã làm gì và kết quả ra sao?' : '' };
+        needs_pinning: vague, pinning_question: vague ? 'Anh chị kể một lần cụ thể gần đây nhất: lúc đó là ai, vấn đề gì, anh chị đã làm gì và kết quả ra sao?' : '' };
     }) };
   } else {
     if (!getAnthropicKey_()) throw new Error('Chưa đặt khóa Claude API (menu ⚙️ → Đặt khóa Claude API).');
@@ -734,7 +734,7 @@ function aiTagLiveNotes_(clientId, notes) {
 
 // ==================== AI GIẢ LẬP (ai_mode = mock) ====================
 function mockStepOutput_(stepKey, ctx, byKey) {
-  var who = (ctx.client.salutation || 'Anh/chị') + ' ' + ctx.displayName;
+  var who = (ctx.client.salutation || 'Anh chị') + ' ' + ctx.displayName;
   var ans = ctx.answered || [];
   function pick(i) { return ans[i] ? ans[i].answer.slice(0, 160) : 'Chưa có dữ liệu'; }
   function sec(summary) {
@@ -747,7 +747,7 @@ function mockStepOutput_(stepKey, ctx, byKey) {
         opening_note: 'Mở đầu bằng việc cảm ơn ' + who + ' đã chuẩn bị kỹ và hỏi về trải nghiệm gần nhất.',
         verify_questions: [{ question: 'Kết quả cụ thể nhất gần đây là gì, đo bằng gì?', why: 'Các câu trả lời chưa có số liệu kiểm tra được.' }],
         contradictions: [],
-        deep_dive: [{ topic: 'Năng lực cốt lõi', why: 'Cần bằng chứng cụ thể', probe: 'Kể lại một lần gần đây nhất mà khách hàng nói “nhờ anh/chị mà…”?' }],
+        deep_dive: [{ topic: 'Năng lực cốt lõi', why: 'Cần bằng chứng cụ thể', probe: 'Kể lại một lần gần đây nhất mà khách hàng nói “nhờ anh chị mà…”?' }],
         evidence_gaps: ['Số liệu kết quả của 1–2 khách gần nhất'],
         module_d_assessment: {
           status: 'signal',
@@ -827,7 +827,7 @@ function mockStepOutput_(stepKey, ctx, byKey) {
           core_problem: 'Lệch pha giữa hình ảnh truyền thông và năng lực thật',
           distinctive_perspective: 'Lấy bằng chứng và cấu trúc làm gốc thay vì phô trương',
           future_narrative: 'Xây chuẩn nghề minh bạch và bền vững',
-          contribution: 'Khung thực hành kiểm chứng được', confirmation_status: 'Giả thuyết — chờ anh/chị xác nhận', evidence_ids: ['E-001']
+          contribution: 'Khung thực hành kiểm chứng được', confirmation_status: 'Giả thuyết — chờ anh chị xác nhận', evidence_ids: ['E-001']
         },
         unknown_contradictions: ['[U] Chưa có dữ liệu định lượng về khả năng mở rộng phạm vi ảnh hưởng'],
         module_d_scoring: V5_MODULE_D_DIMENSIONS.map(function (d, i) {

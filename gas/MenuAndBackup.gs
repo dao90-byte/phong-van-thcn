@@ -101,7 +101,7 @@ function menuSetAdminPin() {
 
   ui.alert(
     'Đã lưu mã PIN Trung tâm Web',
-    'Anh/chị có thể mở trực tiếp Trung tâm Điều khiển toàn màn hình tại:\n\n' +
+    'Anh chị có thể mở trực tiếp Trung tâm Điều khiển toàn màn hình tại:\n\n' +
     adminUrl + '\n\n' +
     'Ghim đường dẫn này lên thanh dấu trang (Bookmark) của trình duyệt — chỉ cần nhập mã PIN 1 lần đầu, các lần sau mở thẳng tức thì không cần vào Google Sheet.',
     ui.ButtonSet.OK

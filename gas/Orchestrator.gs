@@ -180,7 +180,7 @@ function jobReminderPrework_(job) {
     return { done: true };
   }
   var link = buildClientLink_(client.token, getClientAppBaseUrl_());
-  var who = (client.salutation || 'Anh/chị');
+  var who = (client.salutation || 'Anh chị');
   MailApp.sendEmail(client.email,
     'Nhắc nhẹ: phần Chuẩn bị trước buổi gặp',
     'Chào ' + who + ' ' + client.name + ',\n\n' +
@@ -198,7 +198,7 @@ function jobSendReportEmail_(job) {
   var client = findClientById_(job.client_id);
   if (!client || !client.email) return { done: true };
   var link = buildClientLink_(client.token, getClientAppBaseUrl_());
-  var who = (client.salutation || 'Anh/chị');
+  var who = (client.salutation || 'Anh chị');
   var options = {};
   var attachNote = '';
   if (g.artifact_id && toBool_(getConfigValue_('client_email_attach_pdf', 'TRUE'))) {

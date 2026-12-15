@@ -698,7 +698,7 @@ function buildTodayTasks_(clients, journeyMap, runs, jobs) {
     else if (sub === 'S3-HOLD') add(2, 'Bổ sung dữ liệu rồi chạy lại AI', j.note || 'Báo cáo đang tạm dừng (G2 HOLD).', 'open_ai', 'amber');
     else if (sub === 'S3-SESSION1') add(2, 'Buổi 1 – Brief đã sẵn sàng', 'Mở Copilot để dẫn buổi gặp. Xong buổi bấm "Xong Buổi 1".', 'open_session', 'accent');
     else if (sub === 'S3-SESSION2') add(2, 'Buổi 2 – Khách hàng, định vị & kinh doanh', 'Xong buổi bấm "Xong Buổi 2" để AI chẩn đoán.', 'open_session', 'accent');
-    else if (sub === 'S3-REPORT-SENT') add(3, 'Ghi lựa chọn của khách sau báo cáo', 'Khách có thể tự chọn trên link; hoặc anh/chị ghi thay.', 'open_ai', 'accent');
+    else if (sub === 'S3-REPORT-SENT') add(3, 'Ghi lựa chọn của khách sau báo cáo', 'Khách có thể tự chọn trên link; hoặc anh chị ghi thay.', 'open_ai', 'accent');
     else if (sub === 'S4-RECEIVED') add(3, 'Khách đi tiếp – chuẩn bị thiết kế giải pháp', 'Khách đã xác nhận đi tiếp – chuẩn bị thiết kế giải pháp & chọn module (Stage 4).', 'open_ai', 'green');
     else if (sub === 'LEGACY') {
       var hasRun = (runsByClient[c.client_id] || []).some(function (r) { return r.pipeline === 'S3_DIAGNOSIS'; });

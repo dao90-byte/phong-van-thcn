@@ -76,10 +76,15 @@ done
 rm -rf "$INLINE_TMP"
 echo "✅ Syntax inline <script> (CommandCenter.html & admin.html) OK"
 
-echo "=== 2. Kiểm tra danh xưng anh/chị ==="
+echo "=== 2. Kiểm tra danh xưng anh chị (0 'bạn', 0 'anh/chị') ==="
 if grep -rn -i "bạn" docs/ gas/ >/dev/null 2>&1; then
   echo "❌ Phát hiện còn chữ 'bạn' trong docs/ hoặc gas/:"
   grep -rn -i "bạn" docs/ gas/
+  exit 1
+fi
+if grep -rn -i "anh/chị" docs/ gas/ >/dev/null 2>&1; then
+  echo "❌ Phát hiện còn dấu '/' trong 'anh/chị' tại docs/ hoặc gas/:"
+  grep -rn -i "anh/chị" docs/ gas/
   exit 1
 fi
 echo "✅ 0 lỗi danh xưng trong docs/ và gas/"

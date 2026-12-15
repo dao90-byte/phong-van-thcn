@@ -14,46 +14,46 @@
   var CFG = window.APP_CONFIG || {};
 
   var DEFAULT_WELCOME_INTRO =
-    'Chào mừng anh/chị!\n\n' +
-    'Thuận rất vui được đồng hành cùng anh/chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\n' +
-    'Anh/chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
+    'Chào mừng anh chị!\n\n' +
+    'Thuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\n' +
+    'Anh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
 
   // Bộ câu Pre-work V3.2 dự phòng giúp chuyển nhánh 0ms tức thì ngay cả trước khi server trả về branch_preview
   var V32_PREWORK_PREVIEW = {
     A: [
       { code: 'Q01A', stage: 1, group: 'PW', order: 1, mode: 'self', branch: 'A', output: 'Hồ sơ dữ liệu nền',
-        question_self: 'Anh/chị cung cấp các link kênh cá nhân, website, bài viết hoặc phỏng vấn công khai tiêu biểu nhất. Có dấu ấn uy tín nào (giải thưởng, chứng nhận, dự án lớn) chưa xuất hiện công khai mà anh/chị muốn bổ sung không?',
-        self_hint: 'Ngoài ra, có khách hàng cũ nào sẵn sàng xác nhận chất lượng làm việc của anh/chị khi cần không?',
+        question_self: 'Anh chị cung cấp các link kênh cá nhân, website, bài viết hoặc phỏng vấn công khai tiêu biểu nhất. Có dấu ấn uy tín nào (giải thưởng, chứng nhận, dự án lớn) chưa xuất hiện công khai mà anh chị muốn bổ sung không?',
+        self_hint: 'Ngoài ra, có khách hàng cũ nào sẵn sàng xác nhận chất lượng làm việc của anh chị khi cần không?',
         probes: [], min_words: 0, check_vague: false, locked: false },
       { code: 'Q02A', stage: 1, group: 'PW', order: 2, mode: 'self', branch: 'A', output: 'Kho bằng chứng thô',
-        question_self: 'Đâu là 2–3 kết quả công việc hoặc dự án cụ thể mà anh/chị tâm đắc nhất từng tạo ra cho doanh nghiệp hoặc khách hàng?',
-        self_hint: 'Anh/chị ghi nhanh con số trước và sau khi có sự tham gia của mình (có thể ước lượng và bổ sung báo cáo chi tiết sau).',
+        question_self: 'Đâu là 2–3 kết quả công việc hoặc dự án cụ thể mà anh chị tâm đắc nhất từng tạo ra cho doanh nghiệp hoặc khách hàng?',
+        self_hint: 'Anh chị ghi nhanh con số trước và sau khi có sự tham gia của mình (có thể ước lượng và bổ sung báo cáo chi tiết sau).',
         probes: [], min_words: 25, check_vague: true, locked: false },
       { code: 'Q03A', stage: 1, group: 'PW', order: 3, mode: 'self', branch: 'A', output: 'Mức độ sẵn sàng',
-        question_self: 'Mỗi tuần, anh/chị có thể dành trực tiếp khoảng bao nhiêu thời gian cho việc chia sẻ thông tin hoặc ghi hình cùng đội ngũ?',
-        self_hint: 'Anh/chị muốn tự thực hiện nội dung hay cần đội ngũ hỗ trợ trọn gói (viết/quay dựng/đăng bài)? Ngân sách dự kiến hằng tháng khoảng bao nhiêu?',
+        question_self: 'Mỗi tuần, anh chị có thể dành trực tiếp khoảng bao nhiêu thời gian cho việc chia sẻ thông tin hoặc ghi hình cùng đội ngũ?',
+        self_hint: 'Anh chị muốn tự thực hiện nội dung hay cần đội ngũ hỗ trợ trọn gói (viết/quay dựng/đăng bài)? Ngân sách dự kiến hằng tháng khoảng bao nhiêu?',
         probes: [], min_words: 10, check_vague: false, locked: false },
       { code: 'Q04A', stage: 1, group: 'PW', order: 4, mode: 'self', branch: 'A', output: 'Gu nội dung',
-        question_self: 'Anh/chị thường thích đọc hoặc theo dõi 2–3 nhân vật nào trên mạng xã hội mỗi tuần (trong hoặc ngoài ngành)?',
-        self_hint: 'Điểm gì ở cách họ chia sẻ khiến anh/chị thấy cuốn hút, và có phong cách nào ở họ mà anh/chị không muốn áp dụng cho mình?',
+        question_self: 'Anh chị thường thích đọc hoặc theo dõi 2–3 nhân vật nào trên mạng xã hội mỗi tuần (trong hoặc ngoài ngành)?',
+        self_hint: 'Điểm gì ở cách họ chia sẻ khiến anh chị thấy cuốn hút, và có phong cách nào ở họ mà anh chị không muốn áp dụng cho mình?',
         probes: [], min_words: 0, check_vague: false, locked: false }
     ],
     B: [
       { code: 'Q01B', stage: 1, group: 'PW', order: 1, mode: 'self', branch: 'B', output: 'Hồ sơ dữ liệu nền',
-        question_self: 'Anh/chị gửi giúp link trang cá nhân chính (Facebook/LinkedIn) và chia sẻ nhanh 1–2 cột mốc công việc hoặc kỹ năng khiến anh/chị tự hào nhất đến hiện tại nhé?',
-        self_hint: 'Không cần thành tích quá lớn — chỉ cần là công việc hoặc dự án nội bộ mà đồng nghiệp/cấp trên luôn tin tưởng giao cho anh/chị.',
+        question_self: 'Anh chị gửi giúp link trang cá nhân chính (Facebook/LinkedIn) và chia sẻ nhanh 1–2 cột mốc công việc hoặc kỹ năng khiến anh chị tự hào nhất đến hiện tại nhé?',
+        self_hint: 'Không cần thành tích quá lớn — chỉ cần là công việc hoặc dự án nội bộ mà đồng nghiệp/cấp trên luôn tin tưởng giao cho anh chị.',
         probes: [], min_words: 0, check_vague: false, locked: false },
       { code: 'Q02B', stage: 1, group: 'PW', order: 2, mode: 'self', branch: 'B', output: 'Kho bằng chứng thô',
-        question_self: 'Đâu là 2–3 bài toán thực tế khó nhằn nhất mà anh/chị từng tự tay giải quyết thành công cho công ty hoặc hỗ trợ người khác vượt qua?',
-        self_hint: 'Lúc đó vấn đề ban đầu là gì và kết quả sau khi anh/chị xử lý thay đổi ra sao?',
+        question_self: 'Đâu là 2–3 bài toán thực tế khó nhằn nhất mà anh chị từng tự tay giải quyết thành công cho công ty hoặc hỗ trợ người khác vượt qua?',
+        self_hint: 'Lúc đó vấn đề ban đầu là gì và kết quả sau khi anh chị xử lý thay đổi ra sao?',
         probes: [], min_words: 25, check_vague: true, locked: false },
       { code: 'Q03B', stage: 1, group: 'PW', order: 3, mode: 'self', branch: 'B', output: 'Mức độ sẵn sàng',
-        question_self: 'Với lịch làm việc hiện tại, mỗi tuần anh/chị có thể dành bao nhiêu giờ cho việc xây dựng nội dung và chuẩn bị sản phẩm chuyên môn đầu tiên?',
-        self_hint: 'Anh/chị dự định tự viết/quay là chính hay có ngân sách thuê hỗ trợ từng phần? Ngân sách dự kiến hằng tháng (nếu có) khoảng bao nhiêu?',
+        question_self: 'Với lịch làm việc hiện tại, mỗi tuần anh chị có thể dành bao nhiêu giờ cho việc xây dựng nội dung và chuẩn bị sản phẩm chuyên môn đầu tiên?',
+        self_hint: 'Anh chị dự định tự viết/quay là chính hay có ngân sách thuê hỗ trợ từng phần? Ngân sách dự kiến hằng tháng (nếu có) khoảng bao nhiêu?',
         probes: [], min_words: 10, check_vague: false, locked: false },
       { code: 'Q04B', stage: 1, group: 'PW', order: 4, mode: 'self', branch: 'B', output: 'Gu nội dung',
-        question_self: 'Anh/chị thường thích đọc hoặc theo dõi 2–3 người làm nội dung nào mỗi tuần (trong hoặc ngoài ngành)?',
-        self_hint: 'Điểm gì ở cách họ chia sẻ khiến anh/chị thấy cuốn hút, và có phong cách nào ở họ mà anh/chị không muốn áp dụng cho mình?',
+        question_self: 'Anh chị thường thích đọc hoặc theo dõi 2–3 người làm nội dung nào mỗi tuần (trong hoặc ngoài ngành)?',
+        self_hint: 'Điểm gì ở cách họ chia sẻ khiến anh chị thấy cuốn hút, và có phong cách nào ở họ mà anh chị không muốn áp dụng cho mình?',
         probes: [], min_words: 0, check_vague: false, locked: false }
     ]
   };
@@ -233,7 +233,7 @@
     window.addEventListener('beforeunload', function (e) {
       if (state.inFlightCount > 0 || state.pendingQueue.length > 0) {
         e.preventDefault();
-        e.returnValue = 'Hệ thống đang lưu câu trả lời của anh/chị. Vui lòng chờ vài giây trước khi đóng trang.';
+        e.returnValue = 'Hệ thống đang lưu câu trả lời của anh chị. Vui lòng chờ vài giây trước khi đóng trang.';
         return e.returnValue;
       }
     });
@@ -284,7 +284,7 @@
         var icon = err.code === 'SESSION_CLOSED' ? '✅' : (fatal ? '🔒' : '📶');
         var title = err.code === 'SESSION_CLOSED' ? 'Phiên phỏng vấn đã đóng'
           : (fatal ? 'Đường link chưa đúng hoặc đã hết hạn' : 'Chưa kết nối được máy chủ');
-        showError(icon, title, err.message || 'Anh/chị vui lòng kiểm tra kết nối mạng rồi thử lại.', {
+        showError(icon, title, err.message || 'Anh chị vui lòng kiểm tra kết nối mạng rồi thử lại.', {
           retry: !fatal,
           help: err.code !== 'SESSION_CLOSED'
         });
@@ -352,7 +352,7 @@
 
   function getAddressName() {
     var c = (state.session && state.session.client) || {};
-    return c.address_name || c.name || 'anh/chị';
+    return c.address_name || c.name || 'anh chị';
   }
 
   function txt(s) {
@@ -361,7 +361,7 @@
   }
 
   /**
-   * Cá nhân hoá 1 lần toàn bộ chữ tĩnh trên trang ("anh/chị" -> "chị") khi đã biết xưng hô của khách.
+   * Cá nhân hoá 1 lần toàn bộ chữ tĩnh trên trang ("anh chị" -> "chị") khi đã biết xưng hô của khách.
    */
   function personalizeStaticDom() {
     var sal = state.session && state.session.client && state.session.client.salutation;
@@ -369,7 +369,7 @@
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
     var node;
     while ((node = walker.nextNode())) {
-      if (/anh\/chị/i.test(node.nodeValue)) node.nodeValue = Logic.personalize(node.nodeValue, sal);
+      if (/anh[ \/]chị/i.test(node.nodeValue)) node.nodeValue = Logic.personalize(node.nodeValue, sal);
     }
     Array.prototype.forEach.call(document.querySelectorAll('[placeholder]'), function (n) {
       n.setAttribute('placeholder', Logic.personalize(n.getAttribute('placeholder'), sal));
@@ -396,7 +396,7 @@
 
     if (returning) {
       el.welcomeGreeting.textContent = 'Chào mừng ' + addr + ' quay lại';
-      el.welcomeIntro.textContent = txt('Phần chuẩn bị tiếp theo đã được mở ngay trên đường link này. Những điểm hai bên đã thống nhất nằm ở bên dưới để anh/chị tiện xem lại trước khi trả lời.');
+      el.welcomeIntro.textContent = txt('Phần chuẩn bị tiếp theo đã được mở ngay trên đường link này. Những điểm hai bên đã thống nhất nằm ở bên dưới để anh chị tiện xem lại trước khi trả lời.');
       if (el.welcomePrevSummary) el.welcomePrevSummary.open = true;
     } else {
       el.welcomeGreeting.textContent = 'Xin chào ' + addr;
@@ -495,9 +495,9 @@
   function renderContextEcho(q) {
     if (!el.qContextEcho) return;
     var refMap = {
-      '2.1.2': { ref: '2.1.1', label: 'Nhóm khách hàng anh/chị đã chọn ở trên:' },
-      '2.1.3': { ref: '2.1.1', label: 'Nhóm khách hàng anh/chị đã chọn ở trên:' },
-      '3.2.2': { ref: '3.2.1', label: 'Tài sản trải nghiệm thử anh/chị đã nêu ở trên:' }
+      '2.1.2': { ref: '2.1.1', label: 'Nhóm khách hàng anh chị đã chọn ở trên:' },
+      '2.1.3': { ref: '2.1.1', label: 'Nhóm khách hàng anh chị đã chọn ở trên:' },
+      '3.2.2': { ref: '3.2.1', label: 'Tài sản trải nghiệm thử anh chị đã nêu ở trên:' }
     };
     var cfg = refMap[q.code];
     var refResp = cfg ? state.responses[cfg.ref] : null;
@@ -806,7 +806,7 @@
         el.evidenceReason.textContent = txt(check.reason);
         el.evidenceBox.classList.remove('hidden');
         el.nextBtn.textContent = 'Lưu & Tiếp →';
-        // Lưu nền luôn câu trả lời chính trong lúc anh/chị đọc nhắc bằng chứng
+        // Lưu nền luôn câu trả lời chính trong lúc anh chị đọc nhắc bằng chứng
         persistCurrentAnswer({ forceServer: false });
         el.extraInput.focus();
         el.evidenceBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -923,7 +923,7 @@
       .catch(function (err) {
         el.branchABtn.disabled = false;
         el.branchBBtn.disabled = false;
-        alert(err.message || 'Không thể lưu nhánh, anh/chị vui lòng thử lại.');
+        alert(err.message || 'Không thể lưu nhánh, anh chị vui lòng thử lại.');
       });
   }
 
@@ -940,10 +940,10 @@
     var isStageLocked = state.session.client.stages_locked.indexOf(stage) !== -1;
 
     el.reviewEyebrow.textContent = 'XEM LẠI TRƯỚC KHI GỬI';
-    el.reviewTitle.textContent = txt('Anh/chị đã trả lời ' + progress.answered + '/' + progress.total + ' câu');
+    el.reviewTitle.textContent = txt('Anh chị đã trả lời ' + progress.answered + '/' + progress.total + ' câu');
     el.reviewSub.textContent = txt(progress.remaining > 0
       ? 'Còn ' + progress.remaining + ' câu chưa trả lời — có thể làm nốt ngay, hoặc gửi luôn phần đã chuẩn bị (những câu còn lại sẽ trao đổi trong buổi gặp).'
-      : 'Tuyệt vời! Anh/chị đã hoàn thành toàn bộ. Rà nhanh một lượt rồi bấm Gửi cho chuyên gia nhé.');
+      : 'Tuyệt vời! Anh chị đã hoàn thành toàn bộ. Rà nhanh một lượt rồi bấm Gửi cho chuyên gia nhé.');
 
     el.reviewList.innerHTML = stageQs.map(function (q) {
       var globalIdx = state.session.questions.indexOf(q);
@@ -1020,8 +1020,8 @@
       })
       .catch(function (err) {
         setSyncStatus('offline', 'Chưa đồng bộ xong');
-        el.doneTimestamp.textContent = 'Kết nối tạm gián đoạn — anh/chị vui lòng bấm "Xem lại câu trả lời" và bấm Gửi lại giúp Thuận nhé.';
-        alert((err && err.message) || 'Chưa đồng bộ được xác nhận nộp bài do mạng yếu. Câu trả lời của anh/chị vẫn được lưu an toàn, anh/chị thử bấm gửi lại nhé.');
+        el.doneTimestamp.textContent = 'Kết nối tạm gián đoạn — anh chị vui lòng bấm "Xem lại câu trả lời" và bấm Gửi lại giúp Thuận nhé.';
+        alert((err && err.message) || 'Chưa đồng bộ được xác nhận nộp bài do mạng yếu. Câu trả lời của anh chị vẫn được lưu an toàn, anh chị thử bấm gửi lại nhé.');
       });
   }
 
@@ -1117,15 +1117,15 @@
   function getOsDictationTip() {
     var p = detectPlatformInfo();
     if (p.isIOS || p.isAndroid) {
-      return 'Trên điện thoại, anh/chị chạm vào ô trả lời rồi bấm biểu tượng micro trên bàn phím để nói thành chữ nhanh và chuẩn tiếng Việt nhất.';
+      return 'Trên điện thoại, anh chị chạm vào ô trả lời rồi bấm biểu tượng micro trên bàn phím để nói thành chữ nhanh và chuẩn tiếng Việt nhất.';
     }
     if (p.isMac) {
-      return 'Trên máy Mac, anh/chị chạm vào ô trả lời rồi bấm phím Fn 2 lần (hoặc chọn Sửa → Bắt đầu đọc chính tả) để nói thành chữ ngay trên mọi trình duyệt.';
+      return 'Trên máy Mac, anh chị chạm vào ô trả lời rồi bấm phím Fn 2 lần (hoặc chọn Sửa → Bắt đầu đọc chính tả) để nói thành chữ ngay trên mọi trình duyệt.';
     }
     if (p.isWin) {
-      return 'Trên Windows, anh/chị chạm vào ô trả lời rồi bấm tổ hợp phím Win + H để bật nhập giọng nói hệ thống ngay trên mọi trình duyệt.';
+      return 'Trên Windows, anh chị chạm vào ô trả lời rồi bấm tổ hợp phím Win + H để bật nhập giọng nói hệ thống ngay trên mọi trình duyệt.';
     }
-    return 'Anh/chị có thể mở trang bằng Chrome/Safari hoặc dùng tính năng nhập giọng nói tích hợp trên bàn phím thiết bị.';
+    return 'Anh chị có thể mở trang bằng Chrome/Safari hoặc dùng tính năng nhập giọng nói tích hợp trên bàn phím thiết bị.';
   }
 
   function setupVoiceAvailability() {
@@ -1216,9 +1216,9 @@
         state.wantVoiceActive = false;
         var msg = '';
         if (code === 'not-allowed' || code === 'service-not-allowed') {
-          msg = 'Trình duyệt chưa được cấp quyền micro. Anh/chị hãy cho phép Micro trên thanh địa chỉ, hoặc dùng cách nhanh sau: ' + getOsDictationTip();
+          msg = 'Trình duyệt chưa được cấp quyền micro. Anh chị hãy cho phép Micro trên thanh địa chỉ, hoặc dùng cách nhanh sau: ' + getOsDictationTip();
         } else if (code === 'audio-capture') {
-          msg = 'Chưa tìm thấy micro trên thiết bị. Anh/chị kiểm tra lại cài đặt âm thanh hoặc gõ trực tiếp nhé.';
+          msg = 'Chưa tìm thấy micro trên thiết bị. Anh chị kiểm tra lại cài đặt âm thanh hoặc gõ trực tiếp nhé.';
         } else if (code === 'network') {
           msg = 'Trình duyệt này đang chặn dịch vụ nhận diện giọng nói trực tuyến. ' + getOsDictationTip();
         } else {
@@ -1265,7 +1265,7 @@
         })
         .catch(function () {
           state.wantVoiceActive = false;
-          el.voiceStatus.textContent = txt('Trình duyệt chưa được cấp quyền micro. Anh/chị hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để bật Micro, hoặc dùng cách nhanh: ' + getOsDictationTip());
+          el.voiceStatus.textContent = txt('Trình duyệt chưa được cấp quyền micro. Anh chị hãy bấm biểu tượng ổ khóa trên thanh địa chỉ để bật Micro, hoặc dùng cách nhanh: ' + getOsDictationTip());
           el.voiceStatus.classList.remove('hidden');
           stopVoiceIfRunning();
         });
@@ -1438,7 +1438,7 @@
       })
       .catch(function (err) {
         renderDecisionButtons();
-        alert(err.message || 'Chưa ghi nhận được lựa chọn, anh/chị vui lòng bấm lại.');
+        alert(err.message || 'Chưa ghi nhận được lựa chọn, anh chị vui lòng bấm lại.');
       });
   }
 
