@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:wght@500;600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="brand-system.css?v=20261216a">
-  <link rel="stylesheet" href="styles.css?v=20261216c">
+  <link rel="stylesheet" href="styles.css?v=20261216l">
 </head>
 <body>
   <!-- Cảnh báo trình duyệt nhúng Zalo / Messenger -->
@@ -85,11 +85,11 @@
     <section id="viewWelcome" class="welcome-shell hidden">
       <div class="hero-showcase">
         <div class="hero-inner">
-          <h1 class="hero-title" id="welcomeGreeting">Xin chào anh chị</h1>
+          <h1 class="hero-title" id="welcomeGreeting">Mến chào anh chị!</h1>
           <div class="hero-divider" aria-hidden="true"></div>
           <p id="welcomeIntro" class="hero-intro"></p>
-          <p id="welcomeIntroCta" class="hero-intro-cta hidden"></p>
-          <div id="welcomeSign" class="hero-sign hidden">
+          <p id="welcomeIntroCta" class="hero-intro-cta"></p>
+          <div id="welcomeSign" class="hero-sign">
             <div>
               <p class="success-sign__regards">Thân mến!</p>
               <p class="success-sign__name">ĐÀO THUẬN</p>
@@ -117,7 +117,11 @@
         <ul class="prep-list">
           <li>
             <span class="prep-marker" aria-hidden="true"></span>
-            <span><strong>Tự động lưu sau mỗi câu</strong> — anh chị có thể điền dần và mở lại đúng đường link này bất cứ lúc nào.</span>
+            <span><strong>Tự động lưu sau mỗi câu</strong> — anh chị có thể thong thả hoàn thành và mở lại đúng đường link này bất cứ lúc nào.</span>
+          </li>
+          <li>
+            <span class="prep-marker" aria-hidden="true"></span>
+            <span><strong>Anh chị chia sẻ một cách thoải mái nhất có thể.</strong> Bởi chất lượng thông tin quan trọng hơn tốc độ hoàn thành.</span>
           </li>
           <li>
             <span class="prep-marker" aria-hidden="true"></span>
@@ -153,10 +157,14 @@
       <div class="surface-card hub-card">
         <div class="hub-head">
           <div class="muted hub-sub">
-            <p>Anh chị cứ thong thả hoàn thành từng phần nhỏ, không cần vội vàng.</p>
+            <p>Anh chị cứ thong thả hoàn thành từng phần nhé!</p>
             <p>Mọi câu trả lời sẽ được tự động lưu ngay khi anh chị nhập. Anh chị có thể nghỉ ngơi bất cứ khi nào anh chị muốn.</p>
             <p>Khi quay lại, anh chị chỉ cần mở lại đường link này trên bất kỳ thiết bị nào để tiếp tục. Toàn bộ thông tin đã nhập trước đó vẫn được lưu nguyên vẹn.</p>
-            <p>Hãy dành thời gian để chia sẻ một cách thoải mái. Chất lượng thông tin quan trọng hơn tốc độ hoàn thành.</p>
+            <p>Anh chị chia sẻ một cách thoải mái nhất có thể nhé. Bởi chất lượng thông tin quan trọng hơn tốc độ hoàn thành.</p>
+            <div class="hub-sign">
+              <p class="success-sign__regards">Thân mến!</p>
+              <p class="success-sign__name">ĐÀO THUẬN</p>
+            </div>
           </div>
           <div id="hubOverallStat" class="hub-stat">0/0 câu</div>
         </div>
@@ -173,10 +181,9 @@
     <!-- Màn hình 1.6: Hoàn thành 1 phần, mời sang phần kế tiếp -->
     <section id="viewChapterDone" class="welcome-shell hidden">
       <div class="hero-showcase">
-        <div class="hero-inner">
-          <h1 id="chapterDoneTitle" class="hero-title"></h1>
-          <div class="hero-divider" aria-hidden="true"></div>
-          <p id="chapterDoneNote" class="hero-intro chapter-done-note"></p>
+        <div class="milestone">
+          <h1 id="chapterDoneTitle" class="milestone-title"></h1>
+          <p id="chapterDoneNote" class="milestone-note"></p>
         </div>
       </div>
       <div class="surface-card welcome-body-card">
@@ -307,11 +314,9 @@
       <div class="branch-grid">
         <button id="branchABtn" class="branch-card" type="button">
           <strong>Đã có doanh nghiệp / mô hình kinh doanh</strong>
-          <span>Thuận sẽ hỏi về kết quả khách hàng thực tế, sản phẩm chủ lực và khả năng phục vụ khi đông khách hơn.</span>
         </button>
         <button id="branchBBtn" class="branch-card" type="button">
           <strong>Mới chuyển hướng / chưa có mô hình kinh doanh riêng</strong>
-          <span>Thuận sẽ hỏi về việc anh chị từng giải quyết tốt, hướng tạo thu nhập phù hợp và những người đầu tiên sẵn sàng trả phí.</span>
         </button>
       </div>
     </section>
@@ -429,7 +434,7 @@
   </aside>
 
   <script src="config.js?v=20261216a"></script>
-  <script src="logic.js?v=20261216f"></script>
-  <script src="app.js?v=20261216f"></script>
+  <script src="logic.js?v=20261216g"></script>
+  <script src="app.js?v=20261216m"></script>
 </body>
 </html>

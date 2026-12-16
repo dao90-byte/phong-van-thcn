@@ -14,14 +14,15 @@
   var CFG = window.APP_CONFIG || {};
 
   var DEFAULT_WELCOME_INTRO =
-    'Chào mừng anh chị!\n\n' +
-    'Thuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\n' +
+    'Thuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\n\n' +
     'Anh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
 
   var STAGE3_WELCOME_INTRO =
     'Chúng ta sẽ dành buổi trò chuyện này để cùng tìm hiểu rõ hơn về năng lực và định hướng phát triển của anh chị. ' +
     'Anh chị cứ thoải mái chia sẻ góc nhìn và trải nghiệm thực tế của mình, vì ở đây không có câu trả lời đúng hay sai, không có bất kì sự phán xét nào. ' +
     'Mục tiêu chung của chúng ta là làm rõ những giá trị anh chị đang có hoặc chưa được khám phá và chuyển hoá thành cơ hội để phát triển trong thời gian tới.';
+
+  var RETURN_WELCOME_QUOTE = 'Hành trình vạn dặm bắt đầu từ một bước chân.';
 
   // Bộ câu Pre-work V3.2 dự phòng giúp chuyển nhánh 0ms tức thì ngay cả trước khi server trả về branch_preview
   var V32_PREWORK_PREVIEW = {
@@ -154,7 +155,7 @@
       'inAppBanner', 'inAppName', 'dismissInAppBtn',
       'appHeader', 'brandTitle', 'syncBadge', 'drawerTrigger', 'progressPillText', 'progressBarFill',
       'viewLoading', 'viewError', 'errorIcon', 'errorTitle', 'errorMessage', 'retryBtn', 'errorHelp',
-      'viewWelcome', 'welcomeGreeting', 'welcomeIntro', 'welcomeIntroCta', 'welcomeSign',
+      'viewWelcome', 'welcomeGreeting', 'welcomeIntro', 'welcomeIntroCta',
       'welcomeCount', 'welcomeDuration', 'welcomeDeadlineBox', 'welcomeDeadline',
       'welcomePrevSummary', 'welcomePrevSummaryBody',
       'drawerPrevSummary', 'drawerPrevSummaryBody',
@@ -556,11 +557,6 @@
 
   // ==================== WELCOME & CONSENT ====================
 
-  function getAddressName() {
-    var c = (state.session && state.session.client) || {};
-    return c.address_name || c.name || 'anh chị';
-  }
-
   function txt(s) {
     var sal = state.session && state.session.client && state.session.client.salutation;
     return Logic.personalize(Logic.stripQuestionCodes(s), sal);
@@ -598,25 +594,22 @@
     var count = Logic.estimateStageTotal(stageQs.length, state.session.needs_branch_choice, Boolean(client.branch), state.session.pending_branch_count);
     var minMins = Math.max(5, round5(count * 1.5));
     var maxMins = Math.max(10, round5(count * 2.5));
-    var addr = getAddressName();
     function round5(n) { return Math.round(n / 5) * 5; }
 
-    var showStage3Intro = returning && state.activeStage === 2;
+    // Bài online đã đọc lời mở đầu ở lần đầu; khách gặp trực tiếp chỉ gặp lời này khi sang Phần 2
+    var showQuote = returning && (client.format === 'online' || state.activeStage !== 2);
     if (returning) {
-      el.welcomeGreeting.textContent = 'Chào mừng ' + addr + ' quay lại';
-      if (showStage3Intro) {
-        el.welcomeIntro.textContent = txt(STAGE3_WELCOME_INTRO);
-        if (el.welcomeIntroCta) el.welcomeIntroCta.textContent = txt('Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
-      } else {
-        el.welcomeIntro.textContent = txt((isFreshlyOpenedStage() ? partLabel(state.activeStage) + ' đã mở. ' : '') + 'Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
-      }
+      var opened = state.activeStage > 2 && isFreshlyOpenedStage() ? partLabel(state.activeStage) + ' đã mở. ' : '';
+      el.welcomeGreeting.textContent = txt('Mến chào anh chị đã quay trở lại!');
+      el.welcomeIntro.textContent = txt(showQuote ? RETURN_WELCOME_QUOTE : STAGE3_WELCOME_INTRO);
+      el.welcomeIntroCta.textContent = txt(opened + 'Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
       if (el.welcomePrevSummary) el.welcomePrevSummary.open = true;
     } else {
-      el.welcomeGreeting.textContent = 'Xin chào ' + addr;
+      el.welcomeGreeting.textContent = txt('Mến chào anh chị!');
       el.welcomeIntro.textContent = txt(client.intro || DEFAULT_WELCOME_INTRO);
+      el.welcomeIntroCta.textContent = txt('Anh chị bấm vào bên dưới để bắt đầu hành trình anh chị nhé!');
     }
-    if (el.welcomeIntroCta) el.welcomeIntroCta.classList.toggle('hidden', !showStage3Intro);
-    if (el.welcomeSign) el.welcomeSign.classList.toggle('hidden', !showStage3Intro);
+    el.welcomeIntro.classList.toggle('hero-intro--quote', showQuote);
     el.welcomeCount.textContent = count + ' câu';
     el.welcomeDuration.textContent = minMins + '–' + maxMins + ' phút';
     if (client.deadline) {
@@ -744,12 +737,14 @@
       var ch = cur.chapter;
       el.hubChapters.innerHTML = '<button type="button" class="hub-chapter-item is-next">' +
         '<div class="hub-chapter-main">' +
-          '<div class="hub-chapter-kicker">Chặng ' + ch.index + ' · ~' + ch.estMinutes + ' phút</div>' +
+          '<div class="hub-chapter-kicker">Chặng ' + ch.index + '</div>' +
           '<div class="hub-chapter-title">' + escapeHtml(txt(ch.title)) + '</div>' +
           '<p class="hub-chapter-desc">' + escapeHtml(txt(ch.subtitle)) + '</p>' +
-          '<div class="hub-chapter-meta">Đã trả lời ' + cur.answered + '/' + cur.total + ' câu</div>' +
         '</div>' +
-        '<span class="hub-chapter-action">' + (cur.answered > 0 ? 'Làm tiếp →' : 'Bắt đầu →') + '</span>' +
+        '<div class="hub-chapter-foot">' +
+          '<span class="hub-chapter-meta">' + (cur.answered > 0 ? 'Đã trả lời ' + cur.answered + '/' + cur.total + ' câu' : cur.total + ' câu, khoảng ' + ch.estMinutes + ' phút') + '</span>' +
+          '<span class="hub-chapter-action">' + (cur.answered > 0 ? 'Làm tiếp →' : 'Bắt đầu →') + '</span>' +
+        '</div>' +
       '</button>';
       el.hubChapters.querySelector('button').addEventListener('click', function () { openChapter(ch); });
     }
@@ -764,9 +759,9 @@
 
   function openChapterDoneView(ch, next) {
     stopVoiceIfRunning();
-    el.chapterDoneTitle.textContent = txt('Anh chị đã hoàn thành Chặng\u00a0' + ch.index);
+    el.chapterDoneTitle.innerHTML = escapeHtml(txt('Anh chị đã hoàn thành')) + ' <strong>Chặng ' + ch.index + '</strong>';
     el.chapterDoneNote.textContent = txt(ch.doneNote);
-    el.chapterNextKicker.textContent = 'Tiếp theo: Chặng ' + next.index + ' · ~' + next.estMinutes + ' phút';
+    el.chapterNextKicker.textContent = 'Tiếp theo: Chặng ' + next.index;
     el.chapterNextTitle.textContent = txt(next.title);
     el.chapterNextDesc.textContent = txt(next.subtitle);
     el.chapterNextBtn.textContent = 'Tiếp tục Chặng ' + next.index + ' →';

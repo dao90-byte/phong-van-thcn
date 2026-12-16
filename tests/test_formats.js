@@ -35,6 +35,12 @@ assert(s.needs_branch_choice && s.questions.length === 0, 'Online: hỏi hướn
 function shownIn(list, answers) { return list.filter(function (q) { return isShown_(q, answers || {}); }); }
 assert(s.pending_branch_count === 31 && shownIn(s.branch_preview.A).length === 31 && shownIn(s.branch_preview.B).length === 30, 'Online: 31 câu khi đã có doanh nghiệp, 30 câu khi mới bắt đầu, đủ cả câu trước đây chỉ hỏi trực tiếp');
 assert(!/buổi gặp|buổi trao đổi|chuẩn bị trước/i.test(JSON.stringify([s.client.intro, s.stage_titles[2], s.branch_preview])), 'Online: không nhắc tới buổi gặp ở bất cứ đâu');
+assert(/Chúng ta sẽ dành buổi trò chuyện này/.test(s.client.intro) && !/Chào mừng/.test(s.client.intro), 'Online: lời mở đầu mới, không lặp câu chào đã có ở tiêu đề');
+ccUpdateClient({ client_id: on.client_id, intro: OLD_DEFAULT_INTROS[1] });
+assert(session(on).client.intro === s.client.intro, 'Khách cũ đã lưu lời chào mặc định bản trước vẫn thấy lời mới');
+ccUpdateClient({ client_id: on.client_id, intro: 'Lời nhắn riêng.' });
+assert(session(on).client.intro === 'Lời nhắn riêng.', 'Lời nhắn riêng của chuyên gia được giữ nguyên');
+ccUpdateClient({ client_id: on.client_id, intro: '' });
 post('setBranch', on.token, { branch: 'A' });
 s = session(on);
 var codes = s.questions.map(function (q) { return q.code; });

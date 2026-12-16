@@ -48,6 +48,12 @@ function mails(re) { return env.sentEmails.filter(function (m) { return re.test(
 function todayOf(cid) { return admin('ccLoadSnapshot').data.v5.today.tasks.filter(function (t) { return t.client_id === cid; }).map(function (t) { return t.title; }).join(' | '); }
 
 var env = resetGasMock();
+
+(function () {
+  var seen = {}, dup = 0;
+  for (var i = 0; i < 200; i++) { var id = shortUid_('JB'); if (seen[id]) dup++; seen[id] = true; }
+  assert(dup === 0, 'Tạo 200 mã liên tiếp không trùng mã nào');
+})();
 setupWorkbook();
 setAdminPin_('246810');
 upgradeToV5_();
