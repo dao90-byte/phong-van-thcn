@@ -7,6 +7,12 @@
 var BACKUP_FOLDER_NAME = 'Backup_THCN';
 var BACKUP_KEEP_COUNT = 14;
 
+/** Sửa tay thẳng trong Google Sheet: bỏ dữ liệu đã chuẩn bị sẵn để khách thấy bản mới ngay. */
+function onEdit() {
+  putStamp_('all');
+  putStamp_('jobs');
+}
+
 function onOpen() {
   var ui = SpreadsheetApp.getUi();
   var adminMenu = ui.createMenu('Quản trị hệ thống')

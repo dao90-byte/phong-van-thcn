@@ -126,6 +126,13 @@ function dispatchClientAction_(action, token, payload) {
     return { ok: false, code: 'RATE_LIMITED', error: 'Hệ thống đang tạm giới hạn truy cập. Anh chị vui lòng thử lại sau 1 phút.' };
   }
 
+  var isDefaultRound = !payload || !payload.round || String(payload.round).trim() === DEFAULT_ROUND;
+  if (action === 'getSession' && isDefaultRound) {
+    var ready = readPreparedSession_(token);
+    if (ready) return ready;
+  }
+  var readAt = Date.now();
+
   var client = findClientByToken_(token);
   if (!client) {
     recordBadTokenAttempt_();
@@ -138,7 +145,9 @@ function dispatchClientAction_(action, token, payload) {
 
   switch (action) {
     case 'getSession':
-      return handleGetSession_(client, payload);
+      var session = handleGetSession_(client, payload);
+      if (isDefaultRound) storePreparedSessions_([{ token: token, cid: client.client_id, out: session }], readAt);
+      return session;
     case 'saveConsent':
       return handleSaveConsent_(client, payload);
     case 'setBranch':
@@ -152,6 +161,75 @@ function dispatchClientAction_(action, token, payload) {
     default:
       return { ok: false, code: 'UNKNOWN_ACTION', error: 'Hành động không được hỗ trợ.' };
   }
+}
+
+// ==================== PHIÊN CHUẨN BỊ SẴN ====================
+var SESSION_CACHE_PREFIX = 'thcn_session_';
+var SESSION_TTL_SECONDS = 1500;         // 25 phút
+var SESSION_REFRESH_MS = 10 * 60 * 1000; // quá 10 phút thì nhịp tự động dựng lại, phòng khi có người xóa dòng thẳng trong Sheet
+var SESSION_PREPARE_MAX = 40;
+
+function readPreparedSession_(token) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var raw = cache.get(SESSION_CACHE_PREFIX + token);
+    if (!raw) return null;
+    var entry = JSON.parse(raw);
+    var names = ['all', 'c_' + entry.cid];
+    var stamps = cache.getAll(names.map(function (n) { return STAMP_PREFIX + n; }));
+    return isFresh_(entry.at, stamps, names) ? entry.out : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** readAt: thời điểm TRƯỚC khi bắt đầu đọc Sheet. Phiên quá lớn (trên 100 KB) thì bỏ qua, khách vẫn mở được theo cách thường. */
+function storePreparedSessions_(items, readAt) {
+  var cache = CacheService.getScriptCache();
+  items.forEach(function (it) {
+    if (!it.out || !it.out.ok) return;
+    try {
+      cache.put(SESSION_CACHE_PREFIX + it.token, JSON.stringify({ at: readAt, cid: it.cid, out: it.out }), SESSION_TTL_SECONDS);
+    } catch (e) {}
+  });
+}
+
+/**
+ * Nhịp tự động gọi mỗi phút: dựng sẵn phiên cho khách đang hoạt động, chỉ làm lại khách vừa có thay đổi.
+ * Danh sách khách được nhớ lại nên khi không có gì đổi thì không mở Google Sheet. Trả về số phiên vừa dựng.
+ */
+function prepareSessions_() {
+  var cache = CacheService.getScriptCache();
+  var listKey = 'thcn_session_list';
+  var list = null, only = null;
+  try { list = JSON.parse(cache.get(listKey) || 'null'); } catch (e) {}
+  if (list && Date.now() - list.at < SESSION_REFRESH_MS) {
+    var cids = Object.keys(list.built);
+    var stamps = cache.getAll(['all', 'new'].concat(cids.map(function (c) { return 'c_' + c; })).map(function (n) { return STAMP_PREFIX + n; }));
+    if (isFresh_(list.at, stamps, ['all', 'new'])) {
+      only = cids.filter(function (c) { return !isFresh_(list.built[c], stamps, ['c_' + c]); });
+      if (!only.length) return 0;
+    }
+  }
+
+  resetExecutionCache_();
+  var readAt = Date.now();
+  var clients = readTabAsObjects_(TABS.CLIENTS).map(normalizeClient_).filter(function (c) {
+    return c.client_id && c.token.length >= 8 && c.status !== 'closed';
+  }).slice(-SESSION_PREPARE_MAX);
+  var next = only ? list : { at: readAt, built: {} };
+  (only || []).forEach(function (c) { delete next.built[c]; });
+  var todo = only ? clients.filter(function (c) { return only.indexOf(c.client_id) !== -1; }) : clients;
+  storePreparedSessions_(todo.map(function (c) {
+    next.built[c.client_id] = readAt;
+    try {
+      return { token: c.token, cid: c.client_id, out: handleGetSession_(c, {}) };
+    } catch (e) {
+      return {}; // một hồ sơ lỗi không được làm hỏng phần của khách khác
+    }
+  }), readAt);
+  cache.put(listKey, JSON.stringify(next), SESSION_TTL_SECONDS);
+  return todo.length;
 }
 
 function handleGetSession_(client, payload) {
