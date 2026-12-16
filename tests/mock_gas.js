@@ -64,7 +64,11 @@
         }
         return max;
       },
-      getMaxRows: function () { return Math.max(grid.length, 200); },
+      _maxRows: 200,
+      getMaxRows: function () { return Math.max(grid.length, this._maxRows); },
+      insertRowsAfter: function (row, n) { this._maxRows = this.getMaxRows() + n; },
+      appendRow: function (vals) { var r = this.getLastRow() + 1; if (r > this.getMaxRows()) this._maxRows = r; this.getRange(r, 1, 1, vals.length).setValues([vals]); },
+      getDataRange: function () { return this.getRange(1, 1, Math.max(this.getLastRow(), 1), Math.max(this.getLastColumn(), 1)); },
       deleteRows: function (row, n) { grid.splice(row - 1, n || 1); },
       setFrozenRows: function (n) { frozenRows = n; },
       getFrozenRows: function () { return frozenRows; },
@@ -83,6 +87,8 @@
       getRange: function (row, col, numRows, numCols) {
         var nr = numRows || 1;
         var nc = numCols || 1;
+        // Giống Google Sheet thật: ghi/đọc ra ngoài số dòng hiện có là báo lỗi
+        if (row + nr - 1 > sheet.getMaxRows()) throw new Error('The coordinates of the range are outside the dimensions of the sheet.');
         return {
           getSheet: function () { return sheet; },
           getRow: function () { return row; },
@@ -108,6 +114,14 @@
             }
             return this;
           },
+          getNumberFormats: function () {
+            var out = [];
+            for (var r = 0; r < nr; r++) {
+              out.push([]);
+              for (var c = 0; c < nc; c++) out[r].push(formats[(row + r) + ':' + (col + c)] || 'General');
+            }
+            return out;
+          },
           setFormulas: function (vals) { return this.setValues(vals); },
           setNumberFormat: function (fmt) {
             for (var r = 0; r < nr; r++) {
@@ -128,6 +142,7 @@
   }
 
   function resetGasMock() {
+    if (typeof global.resetExecutionCache_ === 'function') global.resetExecutionCache_(); // bảng tính mới: bỏ dữ liệu đã đọc
     var sheets = {};
     var sheetOrder = [];
     var activeSheet = null;

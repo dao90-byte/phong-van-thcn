@@ -62,7 +62,7 @@ function requireClient_(input) {
 }
 
 function withScriptLock_(fn) {
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   if (!lock.tryLock(15000)) throw new Error('Hệ thống đang bận, anh chị bấm lại sau vài giây.');
   try {
     return fn();

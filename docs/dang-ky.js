@@ -51,11 +51,17 @@
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'lead:' + action, token: token || '', payload: payload || {} })
+    }).catch(function () {
+      throw new Error('Mạng đang yếu nên chưa kết nối được. Anh chị thử lại giúp Thuận nhé.');
     }).then(function (r) {
       if (!r.ok) throw new Error('Kết nối máy chủ không thành công.');
       return r.json();
     }).then(function (res) {
-      if (!res || !res.ok) throw new Error((res && res.error) || 'Đã xảy ra lỗi khi gửi thông tin. Anh chị vui lòng thử lại.');
+      if (!res || !res.ok) {
+        var err = new Error((res && res.error) || 'Đã xảy ra lỗi khi gửi thông tin. Anh chị vui lòng thử lại.');
+        err.fromServer = true;
+        throw err;
+      }
       return res.data;
     });
   }
@@ -625,6 +631,7 @@
 
     bindFormEvents();
     showView('formView');
+    restoreDraft();
   }
 
   function bindFormEvents() {
@@ -686,6 +693,8 @@
     }
 
     form.addEventListener('submit', onFormSubmit);
+    form.oninput = form.onchange = function () { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 400); };
+    window.onpagehide = saveDraft;
   }
 
   function onFormSubmit(ev) {
@@ -716,18 +725,20 @@
 
     api('submit', '', payload).then(function (resp) {
       state.submitting = false;
+      state.sent = true;
+      writeStore(DRAFT_KEY, null);
       if (resp && resp.lead_token) {
         try { localStorage.setItem(STORE_KEY, resp.lead_token); } catch (e) {}
       }
       // SCREEN 02 — Success Page độc lập, chỉ hiện sau khi backend xác nhận đã lưu thành công
       $('successView').innerHTML = renderSuccessPage();
       showView('successView');
-    }).catch(function () {
+    }).catch(function (e) {
       state.submitting = false;
       btn.disabled = false;
       btn.textContent = 'GỬI THÔNG TIN KẾT NỐI';
       if (globalErr) {
-        globalErr.textContent = 'Đã xảy ra lỗi khi gửi thông tin. Anh chị vui lòng thử lại.';
+        globalErr.textContent = e && e.fromServer ? e.message : 'Mạng đang yếu nên chưa gửi được. Thông tin anh chị đã nhập vẫn còn, anh chị bấm gửi lại nhé.';
         globalErr.classList.remove('hidden');
       }
     });
@@ -735,10 +746,12 @@
 
   // ==================== STATUS VIEW (#l=<token>) ====================
 
-  function loadStatus(token) {
+  function loadStatus(token, quiet) {
     clearTimeout(pollTimer);
     $('statusHeaderSlot').innerHTML = renderBrandHeader(false);
     api('status', token).then(function (v) { renderStatus(token, v); }).catch(function (e) {
+      // Lượt tự cập nhật bị rớt mạng: giữ nguyên trang đang xem, lát nữa thử lại
+      if (quiet && !e.fromServer) { pollTimer = setTimeout(function () { loadStatus(token, true); }, 30000); return; }
       showMessage('<h1>Không mở được hồ sơ</h1><p>' + esc(e.message) + '</p><a class="btn btn--secondary" href="dang-ky.html">Quay lại biểu mẫu kết nối</a>');
     });
   }
@@ -755,8 +768,8 @@
 
     if (v.status === 'AI_REVIEW') {
       html = '<div class="status-card"><span class="status-badge">Đang xem xét</span><p>Thuận đã nhận thông tin và đang xem xét kỹ để đề xuất bước phù hợp nhất cho ' + who + '.</p>' +
-        '<p class="muted">Trang này tự cập nhật. ' + Who + ' cũng sẽ nhận email khi có kết quả – có thể đóng trang và quay lại bằng đúng đường link này.</p></div>';
-      if (pollCount < 30) { pollCount++; pollTimer = setTimeout(function () { loadStatus(token); }, 20000); }
+        '<p class="muted">Trang này tự cập nhật. ' + Who + (v.has_email === false ? ' có thể đóng trang và quay lại bằng đúng đường link này, Thuận cũng sẽ nhắn qua Zalo khi có kết quả.' : ' cũng sẽ nhận email khi có kết quả, có thể đóng trang và quay lại bằng đúng đường link này.') + '</p></div>';
+      if (pollCount < 30) { pollCount++; pollTimer = setTimeout(function () { loadStatus(token, true); }, 20000); }
     } else if (v.status === 'PENDING_INFO') {
       html = '<div class="status-card"><span class="status-badge status-badge--warn">Cần bổ sung thông tin</span><p>Để đánh giá chính xác hơn, ' + who + ' vui lòng chia sẻ thêm vài thông tin ngắn:</p>' +
         (v.questions || []).map(function (q, i) {
@@ -779,12 +792,12 @@
         '<dt>Nội dung</dt><dd>' + esc(v.pay_code) + ' <button type="button" class="copy-btn" data-copy="' + esc(v.pay_code) + '">Chép</button></dd></dl>' +
         (!v.qr_url && !bank.account ? '<p class="muted" style="margin-top:12px">Thuận sẽ gửi thông tin tài khoản qua Zalo/email. Khi chuyển khoản, ' + who + ' ghi đúng nội dung ở trên.</p>' : '') +
         (v.status === 'PAY_CLAIMED'
-          ? '<p style="margin-top:16px"><span class="status-badge status-badge--warn">Đang xác nhận khoản chuyển</span></p><p class="muted">Ngay khi xác nhận, hệ thống sẽ gửi email kèm link phần Chuẩn bị.</p>'
+          ? '<p style="margin-top:16px"><span class="status-badge status-badge--warn">Đang xác nhận khoản chuyển</span></p><p class="muted">Ngay khi xác nhận, ' + who + ' sẽ nhận link phần Chuẩn bị qua ' + (v.has_email === false ? 'Zalo' : 'email') + '.</p>'
           : '<button type="button" class="btn btn--secondary" id="paidBtn" style="margin-top:16px">TÔI ĐÃ CHUYỂN KHOẢN</button>') +
         '</div>' +
         (v.booking_url ? '<div class="status-card"><h2>Đặt lịch buổi gặp</h2>' + (v.booked ? '<p><span class="status-badge status-badge--ok">Đã chọn lịch</span></p>' : '') +
           '<a class="btn" id="bookBtn" target="_blank" rel="noopener" href="' + esc(v.booking_url) + '">' + (v.booked ? 'XEM / ĐỔI LỊCH' : 'CHỌN LỊCH') + '</a></div>' : '');
-      if (v.status === 'PAY_CLAIMED' && pollCount < 30) { pollCount++; pollTimer = setTimeout(function () { loadStatus(token); }, 30000); }
+      if (v.status === 'PAY_CLAIMED' && pollCount < 30) { pollCount++; pollTimer = setTimeout(function () { loadStatus(token, true); }, 30000); }
     } else if (v.status === 'CONVERTED') {
       title = 'Chào mừng ' + who + ' ' + v.name;
       html = '<div class="status-card"><span class="status-badge status-badge--ok">Đã xác nhận phí</span><p>Bước tiếp theo là phần Chuẩn bị (khoảng 15 phút) để buổi gặp đi thẳng vào điều quan trọng nhất với ' + who + '.</p>' +
@@ -838,11 +851,13 @@
     var paid = $('paidBtn');
     if (paid) paid.addEventListener('click', function () {
       paid.disabled = true;
+      paid.textContent = 'ĐANG GHI NHẬN...';
       api('claimPaid', token).then(function (v) { pollCount = 0; renderStatus(token, v); })
         .catch(function (e) {
           $('stErr').textContent = e.message;
           $('stErr').classList.remove('hidden');
           paid.disabled = false;
+          paid.textContent = 'TÔI ĐÃ CHUYỂN KHOẢN';
         });
     });
     var book = $('bookBtn');
@@ -854,7 +869,59 @@
   function boot() {
     var token = hashToken();
     if (token) { loadStatus(token); return; }
-    api('config').then(mountForm).catch(function () { mountForm({}); });
+    // Hiện biểu mẫu ngay bằng giá đã biết, máy chủ trả lời sau thì chỉ cập nhật chỗ khác đi
+    var known = readStore(CFG_KEY) || {};
+    mountForm(known.open === false ? {} : known);
+    api('config').then(function (cfg) {
+      writeStore(CFG_KEY, cfg);
+      if (cfg && cfg.open === false) mountForm(cfg);
+      else applyPrices(cfg);
+    }).catch(function () {});
+  }
+
+  function applyPrices(cfg) {
+    state.config = cfg || {};
+    [['svc_diagnostic', 'price_diagnosis'], ['svc_architecture', 'price_architecture'], ['svc_personal', 'price_personal']].forEach(function (x) {
+      var radio = $(x[0]), el = radio && radio.parentNode.querySelector('.service-card__price');
+      if (el && cfg && cfg[x[1]]) el.textContent = formatPriceParts(cfg[x[1]]).amount;
+    });
+  }
+
+  // ==================== GIỮ NHÁP BIỂU MẪU ====================
+  // Biểu mẫu mất 5–7 phút: khách lỡ tải lại trang hoặc chuyển qua ứng dụng khác thì chữ vẫn còn.
+  var CFG_KEY = 'thcn_lead_config_v1';
+  var DRAFT_KEY = 'thcn_lead_draft_v1';
+  var draftTimer = null;
+
+  function readStore(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function writeStore(k, v) {
+    try {
+      if (v) localStorage.setItem(k, JSON.stringify(v));
+      else localStorage.removeItem(k);
+    } catch (e) {}
+  }
+  function saveDraft() {
+    clearTimeout(draftTimer);
+    if ($('leadForm') && !state.sent) writeStore(DRAFT_KEY, { at: Date.now(), data: readFormData() });
+  }
+  function restoreDraft() {
+    var d = readStore(DRAFT_KEY), form = $('leadForm');
+    if (!d || !d.data || Date.now() - d.at > 7 * 86400000) return;
+    Object.keys(d.data).forEach(function (name) {
+      if (name === 'privacy_consent' || !d.data[name]) return; // khách tự đánh dấu đồng ý mỗi lần
+      Array.prototype.forEach.call(form.querySelectorAll('[name="' + name + '"]'), function (node) {
+        if (node.type === 'radio') {
+          node.checked = node.value === d.data[name];
+          var card = node.closest('.radio-card');
+          if (card) card.classList.toggle('is-selected', node.checked);
+        } else {
+          node.value = d.data[name];
+          if (node.tagName === 'TEXTAREA') autoExpandTextarea(node);
+        }
+      });
+    });
+    syncPronounOtherVisibility(false);
+    syncServiceCardButtons();
   }
 
   window.addEventListener('hashchange', function () { pollCount = 0; boot(); });

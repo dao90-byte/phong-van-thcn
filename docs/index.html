@@ -20,11 +20,13 @@
       }
     })();
   </script>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:wght@500;600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="brand-system.css?v=20261215x">
-  <link rel="stylesheet" href="styles.css?v=20261215x">
+  <link rel="stylesheet" href="brand-system.css?v=20261215k">
+  <link rel="stylesheet" href="styles.css?v=20261215k">
 </head>
 <body>
   <!-- Cảnh báo trình duyệt nhúng Zalo / Messenger -->
@@ -76,7 +78,7 @@
       <div class="error-actions">
         <button id="retryBtn" class="btn btn-primary hidden" type="button">Thử lại</button>
       </div>
-      <p id="errorHelp" class="muted small error-help">Nếu vẫn chưa mở được, anh chị nhắn lại chuyên gia qua Zalo để nhận đường link mới nhé.</p>
+      <p id="errorHelp" class="muted small error-help">Nếu vẫn chưa mở được, anh chị nhắn lại Thuận qua Zalo để nhận đường link mới nhé.</p>
     </section>
 
     <!-- Màn hình 1: Chào mừng (Executive Midnight Navy Showcase + Khung chuẩn bị Apple Porcelain) -->
@@ -93,7 +95,7 @@
             </div>
             <div class="hero-meta-item">
               <span class="hero-meta-k">Thời gian dự kiến</span>
-              <strong id="welcomeDuration">10–15 phút</strong>
+              <strong id="welcomeDuration">5–10 phút</strong>
             </div>
             <div class="hero-meta-item" id="welcomeDeadlineBox">
               <span class="hero-meta-k">Mốc hoàn thành</span>
@@ -295,14 +297,12 @@
 
       <div class="branch-grid">
         <button id="branchABtn" class="branch-card" type="button">
-          <span class="branch-tag">Nhánh A</span>
           <strong>Đã có doanh nghiệp / mô hình kinh doanh</strong>
-          <span>Tập trung vào dự án và kết quả khách hàng thực tế, sản phẩm chủ lực, khả năng chuyển giao và năng lực cung ứng khi tăng trưởng.</span>
+          <span>Thuận sẽ hỏi về kết quả khách hàng thực tế, sản phẩm chủ lực và khả năng phục vụ khi đông khách hơn.</span>
         </button>
         <button id="branchBBtn" class="branch-card" type="button">
-          <span class="branch-tag">Nhánh B</span>
           <strong>Mới chuyển hướng / chưa có mô hình kinh doanh riêng</strong>
-          <span>Tập trung vào bài toán chuyên môn đã giải quyết, hướng thương mại hóa phù hợp và tín hiệu trả tiền ban đầu.</span>
+          <span>Thuận sẽ hỏi về việc anh chị từng giải quyết tốt, hướng tạo thu nhập phù hợp và những người đầu tiên sẵn sàng trả phí.</span>
         </button>
       </div>
     </section>
@@ -324,7 +324,7 @@
           <button id="backFromReviewBtn" class="btn btn-ghost" type="button">← Sửa tiếp</button>
           <div class="review-actions-right">
             <button id="finishMissingBtn" class="btn btn-secondary hidden" type="button">Làm nốt câu còn thiếu</button>
-            <button id="submitStageBtn" class="btn btn-primary btn-lg" type="button">Gửi cho chuyên gia →</button>
+            <button id="submitStageBtn" class="btn btn-primary btn-lg" type="button">Gửi cho Thuận →</button>
           </div>
         </div>
       </div>
@@ -332,6 +332,17 @@
 
     <!-- Màn hình 4: Hoàn tất (cùng ngôn ngữ với màn Thank You của trang đăng ký) -->
     <section id="viewDone" class="hidden" aria-label="Xác nhận đã gửi thông tin">
+      <!-- Chỉ cảm ơn khi máy chủ đã nhận; trước đó khách thấy đúng trạng thái đang gửi hoặc chưa gửi được -->
+      <div id="sendState" class="surface-card center-card" role="status">
+        <div id="sendSpinner" class="spinner" aria-hidden="true"></div>
+        <h2 id="sendTitle" class="send-title">Đang gửi câu trả lời</h2>
+        <p id="sendText" class="muted"></p>
+        <div id="sendActions" class="done-actions hidden">
+          <button id="resendBtn" class="btn btn-primary" type="button">Gửi lại</button>
+          <button id="sendBackBtn" class="btn btn-ghost" type="button">Xem lại câu trả lời</button>
+        </div>
+      </div>
+      <div id="doneMain" class="hidden">
       <article class="success-screen">
         <div class="success-hero">
           <p class="success-kicker">ĐÃ TIẾP NHẬN THÔNG TIN</p>
@@ -358,6 +369,7 @@
       <div class="done-actions">
         <button id="reopenReviewBtn" class="btn btn-secondary" type="button">Xem lại câu trả lời của anh chị</button>
       </div>
+      </div>
     </section>
 
     <!-- Màn hình 5: Báo cáo chẩn đoán (khi chuyên gia đã duyệt gửi) -->
@@ -374,7 +386,7 @@
         <article id="reportBody" class="report-body"></article>
         <div class="report-decision">
           <h3>Anh chị muốn đi tiếp theo hướng nào?</h3>
-          <p class="muted small">Chọn một hướng phù hợp, chuyên gia sẽ liên hệ theo đúng lựa chọn của anh chị.</p>
+          <p class="muted small">Chọn một hướng phù hợp, Thuận sẽ liên hệ theo đúng lựa chọn của anh chị.</p>
           <div id="reportDecisionBtns" class="decision-grid"></div>
           <p id="reportDecisionDone" class="decision-done hidden"></p>
         </div>
@@ -407,8 +419,8 @@
     </div>
   </aside>
 
-  <script src="config.js?v=20261215x"></script>
-  <script src="logic.js?v=20261215x"></script>
-  <script src="app.js?v=20261215x"></script>
+  <script src="config.js?v=20261215k"></script>
+  <script src="logic.js?v=20261215k"></script>
+  <script src="app.js?v=20261215k"></script>
 </body>
 </html>

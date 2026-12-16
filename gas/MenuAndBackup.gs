@@ -74,6 +74,7 @@ function menuSetClientAppUrl() {
     var url = String(res.getResponseText() || '').trim();
     if (url && url.slice(-1) !== '/') url += '/';
     props.setProperty(PROP_KEYS.WEB_APP_URL, url);
+    resetExecutionCache_();
     SpreadsheetApp.getActiveSpreadsheet().toast('Đã lưu URL trang khách: ' + url, 'Tư vấn THCN', 4);
   }
 }

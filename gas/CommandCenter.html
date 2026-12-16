@@ -393,6 +393,7 @@
       guard: false,          // đang gõ dở ở biểu mẫu chưa lưu
       pick: null,            // đang chọn để xóa: { mã: true }
       rev: 0, loadedMs: 0, polling: false,
+      reloading: 0, heldBtns: [], // nút vừa bấm được khóa tới khi màn hình có dữ liệu mới
       liveDrafts: {}, reportDrafts: {}, noteDrafts: {}, reportEdit: '', reportPreview: false,
       view: {}, viewLoading: {}, cop: {}, openAnswer: '', loadError: '',
       voice: { activeCode: '', rec: null, baseText: '', finalText: '', usedByKey: {}, blocked: false }
@@ -428,7 +429,8 @@
     };
     var JOB_TEXT = {
       ai_run: 'AI phân tích', reminder_prework: 'Email nhắc khách làm Phần 1', send_report_email: 'Email báo cáo cho khách', export_doc: 'Xuất báo cáo ra Google Docs và PDF',
-      lead_qualify: 'AI đọc đăng ký', lead_notify: 'Email trả lời người đăng ký', lead_pending_timeout: 'Hết hạn chờ bổ sung', lead_nurture_review: 'Hẹn xem lại đăng ký'
+      lead_qualify: 'AI đọc đăng ký', lead_notify: 'Email trả lời người đăng ký', lead_pending_timeout: 'Hết hạn chờ bổ sung', lead_nurture_review: 'Hẹn xem lại đăng ký',
+      submit_notify: 'Email báo anh chị có khách vừa gửi bài'
     };
 
     var $ = function (id) { return document.getElementById(id); };
@@ -510,7 +512,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'admin:' + fnName, admin_pin: pin, payload: (args && args.length) ? args[0] : {} })
-      }).then(function (resp) {
+      }).catch(function () { throw new Error('mạng đang yếu, chưa kết nối được'); }).then(function (resp) {
         if (!resp.ok) throw new Error('máy chủ trả lỗi HTTP ' + resp.status);
         return resp.json();
       }).then(function (res) {
@@ -530,7 +532,13 @@
       var label = btn ? btn.textContent : '';
       if (btn) { btn.disabled = true; btn.textContent = 'Đang lưu…'; }
       function done() { if (btn) { btn.disabled = false; btn.textContent = label; } }
-      callServer(fnName, payload === null ? [] : [payload], function (res) { done(); if (onOk) onOk(res); }, function (e) {
+      callServer(fnName, payload === null ? [] : [payload], function (res) {
+        var before = S.reloading;
+        if (onOk) onOk(res);
+        // Đang lấy dữ liệu mới thì giữ nút khóa tới khi màn hình vẽ lại, để không bấm nhầm lần hai
+        if (S.reloading > before && btn && btn.isConnected) { btn.textContent = 'Đang cập nhật…'; S.heldBtns.push(done); }
+        else done();
+      }, function (e) {
         done();
         showToast('Chưa thực hiện được: ' + (e && e.message ? e.message : String(e)));
       });
@@ -539,25 +547,33 @@
     /** Lấy dữ liệu mới. Đang gõ dở thì chỉ cập nhật ngầm, không vẽ lại màn hình. */
     function reload(opts) {
       opts = opts || {};
+      S.reloading++;
+      function settled() {
+        S.reloading--;
+        if (!S.reloading) S.heldBtns.splice(0).forEach(function (f) { f(); });
+      }
       callServer('ccLoadSnapshot', [], function (snap) {
+        settled();
         S.loadError = '';
         setSnapshot(snap);
         if (opts.then) opts.then();
         // Anh chị đã sang màn khác và đang gõ thì không vẽ đè lên
-        if (isTyping() && !(opts.force && opts.at === hashOf())) { renderNav(); if (opts.note) showToast(opts.note); return; }
+        if (isTyping() && !(opts.force && opts.at === hashOf())) { renderNav(); return; }
         render(!(opts.top && opts.at === hashOf()));
         if (opts.note) showToast(opts.note);
       }, function (e) {
+        settled();
         if (opts.then) opts.then();
         if (!S.snap) { S.loadError = e && e.message ? e.message : String(e); render(); }
-        else if (!opts.silent) showToast((opts.note ? opts.note + '. ' : '') + 'Chưa lấy được dữ liệu mới: ' + (e && e.message ? e.message : e));
+        else if (!opts.silent) showToast('Chưa lấy được dữ liệu mới: ' + (e && e.message ? e.message : e));
       });
     }
     /** Sau khi đổi trạng thái: tải lại và đưa về đầu trang, nơi ghi bước tiếp theo. keep = giữ nguyên chỗ đang xem. */
     function afterChange(note, cid, keep) {
       if (cid) delete S.view[cid];
       S.guard = false;
-      reload({ force: true, note: note, top: !keep, at: hashOf() });
+      if (note) showToast(note);
+      reload({ force: true, top: !keep, at: hashOf() });
     }
     function isTyping() {
       var a = document.activeElement;
@@ -774,7 +790,8 @@
     /** Danh sách việc hôm nay: chỉ những gì thật sự tới lượt anh chị. */
     function todayTasks() {
       var out = [], nudged = lsGet(LS_NUDGED, {});
-      leads().forEach(function (l) {
+      // Người chờ lâu nhất đứng trước
+      leads().slice().sort(function (a, b) { return String(a.created_at).localeCompare(String(b.created_at)); }).forEach(function (l) {
         if (leadTurn(l) !== 'me') return;
         var pay = l.status === 'PAY_CLAIMED', re = l.status === 'NURTURE';
         if (l.resubmitted_at && !pay) {
@@ -816,7 +833,8 @@
     }
     function nextPartText(c, st) {
       var cfg = (S.snap && S.snap.config) || {};
-      return fillMsg(cfg.zalo_next_stage_template || 'Chào anh chị {name},\n\nPhần {next_stage} đã được mở trên đường link cũ:\n{link}\n\nAnh chị mở lại đường link này để trả lời tiếp trước buổi làm việc sắp tới nhé!', c, '', st);
+      // Mẫu cũ trong bảng Config còn ghi "Giai đoạn", trang khách thì ghi "Phần"
+      return fillMsg(String(cfg.zalo_next_stage_template || '').replace('Phần chuẩn bị cho Giai đoạn', 'Phần') || 'Chào anh chị {name},\n\nPhần {next_stage} đã được mở trên đường link cũ:\n{link}\n\nAnh chị mở lại đường link này để trả lời tiếp trước buổi làm việc sắp tới nhé!', c, '', st);
     }
     function fillMsg(tpl, c, due, st) {
       return personalizeMsg(String(tpl).replace(/\{name\}/g, c.name || '').replace(/\{field\}/g, c.field || '').replace(/\{link\}/g, c.link || '')
@@ -1857,13 +1875,18 @@
       'lead-paid': function (b, a) {
         var l = leadOf(a);
         confirmBox('Đã nhận tiền của ' + l.name + '?', 'Kiểm tra giao dịch có nội dung ' + l.pay_code + '. Xác nhận xong, hệ thống tạo hồ sơ' + (l.email ? ' và gửi khách link Phần 1 qua email.' : '. Khách không có email nên anh chị copy link gửi qua Zalo.'), 'Đã nhận tiền', function () {
-          act('ccLeadMarkPaid', { lead_id: a }, b, function () { tickThen(l.email ? 'Đã tạo hồ sơ khách và gửi link Phần 1' : 'Đã tạo hồ sơ khách, anh chị gửi link qua Zalo nhé'); });
+          act('ccLeadMarkPaid', { lead_id: a }, b, function () {
+            // Email gửi ngầm, anh chị không phải chờ
+            callServer('ccRunTickNow', [], function () {}, function () {});
+            afterChange(l.email ? 'Đã tạo hồ sơ khách và gửi link Phần 1' : 'Đã tạo hồ sơ khách, anh chị gửi link qua Zalo nhé');
+          });
         });
       }
     };
     /** Chạy ngay việc tự động rồi tải lại; động cơ bận thì vẫn tải lại bình thường. */
     function tickThen(note, cid) {
-      function go() { afterChange(note, cid); }
+      S.reloading++;
+      function go() { S.reloading--; afterChange(note, cid); }
       callServer('ccRunTickNow', [], go, go);
     }
 

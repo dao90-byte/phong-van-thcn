@@ -68,7 +68,12 @@
     responses: {}, // code -> { answer, answer_extra, input_mode, flags, matched_vague, updated_at }
     promptedCodes: {}, // Mỗi câu chỉ hiện nhắc đóng đinh bằng chứng tối đa 1 lần
     pendingQueue: [],
-    isFlushing: false,
+    flushPromise: null, // đợt gửi lại đang chạy (nếu có)
+    flushError: null,
+    rejectedCodes: {}, // câu máy chủ không nhận (phần đã khóa, câu đã gỡ)
+    retryTimer: null,
+    retryCount: 0,
+    submitting: false,
     syncChain: Promise.resolve(),
     inFlightCount: 0,
     speechSupported: false,
@@ -119,7 +124,7 @@
     }
 
     if (!apiConfigured) {
-      showError('⚙️', 'Chưa cấu hình API_URL', 'Chuyên gia chưa dán đường dẫn Google Apps Script Web App vào file docs/config.js.');
+      showError('!', 'Chưa cấu hình API_URL', 'Chuyên gia chưa dán đường dẫn Google Apps Script Web App vào file docs/config.js.');
       return;
     }
 
@@ -161,7 +166,7 @@
       'prevBtn', 'skipBtn', 'pauseBtn', 'reviewNav', 'reviewPrevBtn', 'reviewNextBtn', 'nextBtn',
       'viewBranch', 'branchABtn', 'branchBBtn',
       'viewReview', 'reviewTitle', 'reviewSub', 'reviewList', 'backFromReviewBtn', 'submitStageBtn', 'finishMissingBtn',
-      'viewDone', 'doneTimestamp', 'reopenReviewBtn',
+      'viewDone', 'doneTimestamp', 'doneMain', 'sendState', 'sendSpinner', 'sendTitle', 'sendText', 'sendActions', 'resendBtn', 'sendBackBtn', 'reopenReviewBtn',
       'viewReport', 'reportTitle', 'reportMeta', 'reportBody', 'reportDecisionBtns', 'reportDecisionDone', 'reportToAnswersBtn', 'reportPrintBtn', 'reportContinueBtn', 'welcomeReportBtn',
       'drawerBackdrop', 'questionDrawer', 'drawerSummary', 'closeDrawerBtn', 'drawerBody', 'drawerToReviewBtn'
     ].forEach(function (id) { el[id] = $(id); });
@@ -261,6 +266,8 @@
       openQuestionByIndex(idx);
     });
     el.reopenReviewBtn.addEventListener('click', openReviewView);
+    el.sendBackBtn.addEventListener('click', function () { clearPendingSubmit(); openReviewView(); });
+    el.resendBtn.addEventListener('click', function () { if (!state.submitting) sendStage(state.activeStage, state.session.round); });
     el.reportToAnswersBtn.addEventListener('click', openReviewView);
     el.reportPrintBtn.addEventListener('click', function () { window.print(); });
     el.reportContinueBtn.addEventListener('click', function () {
@@ -279,27 +286,36 @@
       openReviewView();
     });
 
-    window.addEventListener('online', function () { flushPendingQueue(); });
+    window.addEventListener('online', function () {
+      var unsent = state.session && !state.submitting && !el.viewDone.classList.contains('hidden') && readPendingSubmit();
+      if (unsent) sendStage(unsent.stage, unsent.round);
+      else if (state.session) flushPendingQueue();
+    });
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && state.session) {
         flushPendingQueue();
       }
     });
     window.addEventListener('beforeunload', function (e) {
-      if (state.inFlightCount > 0 || state.pendingQueue.length > 0) {
+      if (state.submitting || state.inFlightCount > 0 || state.pendingQueue.length > 0) {
         e.preventDefault();
         e.returnValue = 'Hệ thống đang lưu câu trả lời của anh chị. Vui lòng chờ vài giây trước khi đóng trang.';
         return e.returnValue;
       }
     });
-    window.addEventListener('offline', function () { setSyncStatus('offline', 'Mất mạng – đang lưu trên máy'); });
+    window.addEventListener('offline', function () { setSyncStatus('offline', 'Mất mạng, đã giữ trên máy'); });
   }
 
   // ==================== NETWORK / API LAYER ====================
 
-  function callApi(action, payload) {
+  function callApi(action, payload, opts) {
+    // Mạng chập chờn có thể treo mãi không trả lời: quá 45 giây thì coi như rớt để còn gửi lại
+    var abort = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (abort) abort.abort(); }, 45000);
     return fetch(CFG.API_URL, {
       method: 'POST',
+      signal: abort ? abort.signal : undefined,
+      keepalive: Boolean(opts && opts.keepalive), // khách đóng trang ngay sau khi bấm gửi thì yêu cầu vẫn đi tiếp
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
@@ -307,21 +323,22 @@
         token: state.token,
         payload: payload || {}
       })
-    }).then(function (resp) {
-      return resp.text().then(function (txt) {
-        var data;
-        try {
-          data = JSON.parse(txt);
-        } catch (err) {
-          throw new Error('Máy chủ trả về dữ liệu không hợp lệ (có thể quá tải hoặc chưa cấp quyền Web App).');
-        }
-        if (!data || !data.ok) {
-          var e = new Error((data && data.error) || 'Có lỗi xảy ra khi kết nối.');
-          e.code = data && data.code;
-          throw e;
-        }
-        return data.data;
-      });
+    }).then(function (resp) { return resp.text(); }).catch(function () {
+      throw new Error('Mạng đang yếu nên chưa kết nối được.');
+    }).finally(function () { clearTimeout(timer); }).then(function (txt) {
+      var data;
+      try {
+        data = JSON.parse(txt);
+      } catch (err) {
+        throw new Error('Hệ thống đang bận.');
+      }
+      if (!data || !data.ok) {
+        var e = new Error((data && data.error) || 'Có lỗi xảy ra khi kết nối.');
+        e.code = data && data.code;
+        e.missing = (data && data.missing) || [];
+        throw e;
+      }
+      return data.data;
     });
   }
 
@@ -336,7 +353,7 @@
           try { sessionStorage.removeItem('thcn_active_token'); } catch (e) {}
         }
         var fatal = err && (err.code === 'NOT_FOUND' || err.code === 'INVALID_TOKEN' || err.code === 'SESSION_CLOSED');
-        var icon = err.code === 'SESSION_CLOSED' ? '✅' : (fatal ? '🔒' : '📶');
+        var icon = err.code === 'SESSION_CLOSED' ? '✓' : '!';
         var title = err.code === 'SESSION_CLOSED' ? 'Phiên phỏng vấn đã đóng'
           : (fatal ? 'Đường link chưa đúng hoặc đã hết hạn' : 'Chưa kết nối được máy chủ');
         showError(icon, title, err.message || 'Anh chị vui lòng kiểm tra kết nối mạng rồi thử lại.', {
@@ -369,6 +386,7 @@
       if (!el.viewHub.classList.contains('hidden')) openHubView('');
     });
     restorePendingConsent();
+    restorePendingBranch();
     setupVoiceAvailability();
     personalizeStaticDom();
     renderPreviousSummaries();
@@ -383,7 +401,7 @@
       renderReportView();
     } else if (showDoneScreen) {
       // Đã nộp và khoá (hoặc đã nộp đủ mọi phần nhỏ) -> hiện màn cảm ơn
-      el.doneTimestamp.textContent = 'Đã ghi nhận lúc ' + formatTimeVi(sessionData.submitted_stages[String(state.activeStage)]);
+      setSendState('done', 'Đã ghi nhận lúc ' + formatTimeVi(sessionData.submitted_stages[String(state.activeStage)]));
       showOnly('viewDone');
       updateHeaderProgress();
     } else if (!sessionData.client.has_consented) {
@@ -397,8 +415,13 @@
       openQuestionByIndex(findFirstUnansweredIndex(state.activeStage));
     }
 
-    if (state.pendingQueue.length > 0 && navigator.onLine) {
-      flushPendingQueue();
+    var unsent = readPendingSubmit();
+    if (unsent && unsent.stage === state.activeStage && !isActiveStageLocked() && !sessionData.submitted_stages[String(unsent.stage)]) {
+      // Lần trước khách đã bấm gửi nhưng đóng trang khi chưa gửi xong: gửi tiếp giúp khách
+      sendStage(unsent.stage, unsent.round);
+    } else {
+      clearPendingSubmit();
+      if (state.pendingQueue.length > 0 && navigator.onLine) flushPendingQueue();
     }
   }
 
@@ -459,13 +482,14 @@
     var client = state.session.client;
     var stageQs = state.session.questions.filter(function (q) { return q.stage === state.activeStage; });
     var count = Logic.estimateStageTotal(stageQs.length, state.session.needs_branch_choice, Boolean(client.branch), state.session.pending_branch_count);
-    var minMins = Math.max(10, count * 2);
-    var maxMins = Math.max(15, count * 3);
+    var minMins = Math.max(5, round5(count * 1.5));
+    var maxMins = Math.max(10, round5(count * 2.5));
     var addr = getAddressName();
+    function round5(n) { return Math.round(n / 5) * 5; }
 
     if (returning) {
       el.welcomeGreeting.textContent = 'Chào mừng ' + addr + ' quay lại';
-      el.welcomeIntro.textContent = txt('Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
+      el.welcomeIntro.textContent = txt((isFreshlyOpenedStage() ? 'Phần ' + state.activeStage + ' đã mở. ' : '') + 'Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
       if (el.welcomePrevSummary) el.welcomePrevSummary.open = true;
     } else {
       el.welcomeGreeting.textContent = 'Xin chào ' + addr;
@@ -593,7 +617,7 @@
       var ch = cur.chapter;
       el.hubChapters.innerHTML = '<button type="button" class="hub-chapter-item is-next">' +
         '<div class="hub-chapter-main">' +
-          '<div class="hub-chapter-kicker">Phần ' + ch.index + ' · ~' + ch.estMinutes + ' phút</div>' +
+          '<div class="hub-chapter-kicker">Chặng ' + ch.index + ' · ~' + ch.estMinutes + ' phút</div>' +
           '<div class="hub-chapter-title">' + escapeHtml(txt(ch.title)) + '</div>' +
           '<p class="hub-chapter-desc">' + escapeHtml(txt(ch.subtitle)) + '</p>' +
           '<div class="hub-chapter-meta">Đã trả lời ' + cur.answered + '/' + cur.total + ' câu</div>' +
@@ -613,12 +637,12 @@
 
   function openChapterDoneView(ch, next) {
     stopVoiceIfRunning();
-    el.chapterDoneTitle.textContent = txt('Anh chị đã hoàn thành Phần ' + ch.index);
+    el.chapterDoneTitle.textContent = txt('Anh chị đã hoàn thành Chặng\u00a0' + ch.index);
     el.chapterDoneNote.textContent = txt(ch.doneNote);
-    el.chapterNextKicker.textContent = 'Tiếp theo: Phần ' + next.index + ' · ~' + next.estMinutes + ' phút';
+    el.chapterNextKicker.textContent = 'Tiếp theo: Chặng ' + next.index + ' · ~' + next.estMinutes + ' phút';
     el.chapterNextTitle.textContent = txt(next.title);
     el.chapterNextDesc.textContent = txt(next.subtitle);
-    el.chapterNextBtn.textContent = 'Tiếp tục Phần ' + next.index + ' →';
+    el.chapterNextBtn.textContent = 'Tiếp tục Chặng ' + next.index + ' →';
     el.chapterNextBtn.onclick = function () { openChapter(next); };
     showOnly('viewChapterDone');
     updateHeaderProgress();
@@ -729,7 +753,7 @@
     var info = findChapterForCode(q.code);
     var list = getPartQuestions(q);
     var pos = list.indexOf(q) + 1;
-    el.qPartLabel.textContent = info ? 'Phần ' + info.chapter.index : stageName(q.stage);
+    el.qPartLabel.textContent = info ? 'Chặng ' + info.chapter.index : stageName(q.stage);
     el.qPartTitle.textContent = info ? txt(info.chapter.title) : '';
     el.qNumber.textContent = 'Câu ' + pos;
 
@@ -794,7 +818,7 @@
         showOnly('viewBranch');
         return;
       }
-      showError('📋', 'Chưa có câu hỏi đang mở', 'Chuyên gia chưa mở câu hỏi tự điền cho phiên này.');
+      showError('!', 'Chưa có câu hỏi đang mở', 'Chuyên gia chưa mở câu hỏi tự điền cho phiên này.');
       return;
     }
 
@@ -906,7 +930,7 @@
     var step = computeChapterStep(true);
     if (step) {
       if (step.type === 'finish') return 'Hoàn thành & Gửi cho ' + (CFG.CONSULTANT_NAME || 'Thuận') + ' →';
-      if (step.type === 'chapterDone') return 'Hoàn thành Phần ' + step.chapter.index + ' →';
+      if (step.type === 'chapterDone') return 'Hoàn thành Chặng ' + step.chapter.index + ' →';
       return 'Câu tiếp theo →';
     }
     var target = computeNextTarget();
@@ -1038,7 +1062,10 @@
     updateHeaderProgress();
 
     if (!record.answer && !record.answer_extra && record.flags.indexOf('lam_sau') === -1) {
-      return Promise.resolve();
+      // Ô trống chưa từng lưu thì thôi; khách xóa câu đã lưu thì vẫn phải báo máy chủ xóa theo
+      var savedBefore = JSON.parse(state.lastSavedHashByCode[q.code] || '["",""]');
+      var queued = state.pendingQueue.some(function (x) { return x.code === q.code; });
+      if (!savedBefore[0] && !savedBefore[1] && !queued) return Promise.resolve();
     }
 
     var h = hashResponse(record);
@@ -1208,7 +1235,7 @@
       } else if (step.type === 'finish') {
         onSubmitStage();
       } else if (step.type === 'pending') {
-        openHubView('Phần ' + step.chapter.index + ' còn ' + step.remaining + ' câu chưa trả lời. Anh chị hoàn thành nốt để mở phần tiếp theo nhé.');
+        openHubView('Chặng ' + step.chapter.index + ' còn ' + step.remaining + ' câu chưa trả lời. Anh chị hoàn thành nốt để mở chặng tiếp theo nhé.');
       } else {
         openHubView('');
       }
@@ -1234,6 +1261,52 @@
     else openQuestionByIndex(Math.min(prevCount, state.session.questions.length - 1));
   }
 
+  /**
+   * Hướng câu hỏi khách chọn phải tới máy chủ trước câu trả lời, nếu không máy chủ từ chối mọi câu của hướng đó.
+   * Nên giữ lại trên máy cho tới khi máy chủ xác nhận.
+   */
+  function branchPendingKey() { return 'thcn_branch_pending_' + state.session.client.client_id; }
+  function readPendingBranch() { try { return localStorage.getItem(branchPendingKey()) || ''; } catch (e) { return state.pendingBranch || ''; } }
+  function markBranchPending(branch) {
+    state.pendingBranch = branch;
+    try {
+      if (branch) localStorage.setItem(branchPendingKey(), branch);
+      else localStorage.removeItem(branchPendingKey());
+    } catch (e) {}
+  }
+
+  function syncPendingBranch() {
+    var branch = readPendingBranch();
+    if (!branch) return Promise.resolve();
+    return callApi('setBranch', { branch: branch, round: state.session.round }).then(function (updatedSession) {
+      markBranchPending('');
+      if (!updatedSession || !Array.isArray(updatedSession.questions) || !updatedSession.questions.length) return;
+      var curCode = (getCurrentQuestion() || {}).code;
+      updatedSession.client.has_consented = updatedSession.client.has_consented || state.session.client.has_consented;
+      state.session = updatedSession;
+      Object.keys(updatedSession.responses || {}).forEach(function (code) {
+        if (!state.responses[code]) state.responses[code] = updatedSession.responses[code];
+      });
+      var newIdx = state.session.questions.findIndex(function (q) { return q.code === curCode; });
+      if (newIdx !== -1) state.currentIndex = newIdx;
+      updateHeaderProgress();
+    }, function (err) {
+      if (err && (err.code === 'STAGE_LOCKED' || err.code === 'INVALID_BRANCH')) { markBranchPending(''); return; }
+      throw err;
+    });
+  }
+
+  function restorePendingBranch() {
+    var branch = readPendingBranch();
+    var preview = branch && state.session.branch_preview && state.session.branch_preview[branch];
+    if (!preview || !state.session.needs_branch_choice) { markBranchPending(''); return; }
+    state.session.client.branch = branch;
+    state.session.needs_branch_choice = false;
+    state.session.questions = preview.slice();
+    restoreLocalDraftsAndQueue();
+    state.syncChain = state.syncChain.then(syncPendingBranch).catch(scheduleRetry);
+  }
+
   function chooseBranch(branch) {
     var prevCount = state.session.questions.length;
     var preloaded = (state.session.branch_preview && state.session.branch_preview[branch]) ||
@@ -1249,33 +1322,12 @@
       updateHeaderProgress();
       openAfterBranchChoice(prevCount);
 
+      markBranchPending(branch);
       state.inFlightCount++;
-      setSyncStatus('saving', 'Đang lưu nhánh ' + branch + '...');
-      state.syncChain = state.syncChain.then(function () {
-        return callApi('setBranch', { branch: branch, round: state.session.round })
-          .then(function (updatedSession) {
-            if (updatedSession && Array.isArray(updatedSession.questions) && updatedSession.questions.length) {
-              var curCode = (getCurrentQuestion() || {}).code;
-              state.session = updatedSession;
-              Object.keys(updatedSession.responses || {}).forEach(function (code) {
-                if (!state.responses[code]) state.responses[code] = updatedSession.responses[code];
-              });
-              if (curCode) {
-                var newIdx = state.session.questions.findIndex(function (q) { return q.code === curCode; });
-                if (newIdx !== -1) state.currentIndex = newIdx;
-              }
-              updateHeaderProgress();
-            }
-          })
-          .catch(function () {
-            // Sẽ thử lại khi gửi tiếp hoặc tải lại
-          })
-          .finally(function () {
-            state.inFlightCount = Math.max(0, state.inFlightCount - 1);
-            if (state.inFlightCount === 0 && state.pendingQueue.length === 0) {
-              setSyncStatus('saved', 'Đã lưu nhánh ' + branch + ' ✓');
-            }
-          });
+      setSyncStatus('saving', 'Đang lưu…');
+      state.syncChain = state.syncChain.then(syncPendingBranch).catch(scheduleRetry).then(function () {
+        state.inFlightCount = Math.max(0, state.inFlightCount - 1);
+        if (state.inFlightCount === 0 && state.pendingQueue.length === 0 && !readPendingBranch()) setSyncStatus('saved', 'Đã lưu ✓');
       });
       return;
     }
@@ -1283,13 +1335,13 @@
     // Fallback khi chưa có danh sách dự phòng (VD: Buổi 2 chưa có branch_preview từ server)
     el.branchABtn.disabled = true;
     el.branchBBtn.disabled = true;
-    setSyncStatus('saving', 'Đang mở nhánh ' + branch + '...');
+    setSyncStatus('saving', 'Đang mở câu hỏi…');
 
     callApi('setBranch', { branch: branch, round: state.session.round })
       .then(function (updatedSession) {
         el.branchABtn.disabled = false;
         el.branchBBtn.disabled = false;
-        setSyncStatus('saved', 'Đã lưu nhánh ' + branch + ' ✓');
+        setSyncStatus('saved', 'Đã lưu ✓');
 
         state.session = updatedSession;
         state.returnToReviewMode = false;
@@ -1304,7 +1356,8 @@
       .catch(function (err) {
         el.branchABtn.disabled = false;
         el.branchBBtn.disabled = false;
-        alert(err.message || 'Không thể lưu nhánh, anh chị vui lòng thử lại.');
+        setSyncStatus('offline', 'Chưa lưu được');
+        alert(txt(err.message || 'Chưa mở được câu hỏi, anh chị vui lòng thử lại.'));
       });
   }
 
@@ -1316,7 +1369,7 @@
     if (!chs.length) return [{ title: '', questions: questions }];
     return chs.map(function (ch) {
       return {
-        title: 'Phần ' + ch.index + ': ' + ch.title,
+        title: 'Chặng ' + ch.index + ': ' + ch.title,
         questions: ch.questions.filter(function (q) { return questions.indexOf(q) !== -1; })
       };
     }).filter(function (g) { return g.questions.length > 0; });
@@ -1342,9 +1395,11 @@
       ? 'Phần này đã được gửi. Nếu muốn bổ sung, anh chị chọn câu cần sửa rồi gửi lại nhé.'
       : gate && !gate.allDone
       ? 'Còn ' + progress.remaining + ' câu chưa trả lời. Anh chị hoàn thành nốt rồi gửi nhé.'
+      : !progress.answered
+      ? 'Anh chị trả lời ít nhất một câu rồi gửi nhé.'
       : progress.remaining > 0
       ? 'Còn ' + progress.remaining + ' câu chưa trả lời — có thể làm nốt ngay, hoặc gửi luôn phần đã chuẩn bị (những câu còn lại sẽ trao đổi trong buổi gặp).'
-      : 'Tuyệt vời! Anh chị đã hoàn thành toàn bộ. Rà nhanh một lượt rồi bấm Gửi cho chuyên gia nhé.');
+      : 'Tuyệt vời! Anh chị đã hoàn thành toàn bộ. Rà nhanh một lượt rồi bấm gửi nhé.');
 
     el.reviewList.innerHTML = groupByChapter(stageQs).map(function (group) {
       return (group.title ? '<h2 class="review-group-title">' + escapeHtml(txt(group.title)) + '</h2>' : '') +
@@ -1380,7 +1435,7 @@
     el.submitStageBtn.classList.toggle('btn-primary', !(progress.remaining > 0) || isStageLocked);
     el.submitStageBtn.classList.toggle('btn-secondary', progress.remaining > 0 && !isStageLocked);
     // Giai đoạn chia phần nhỏ phải hoàn thành đủ mọi phần mới gửi được
-    el.submitStageBtn.classList.toggle('hidden', isStageLocked || Boolean(gate && !gate.allDone));
+    el.submitStageBtn.classList.toggle('hidden', isStageLocked || !progress.answered || Boolean(gate && !gate.allDone));
     // Đã có nút "Làm nốt" thì không cần thêm nút quay lại sửa
     el.backFromReviewBtn.classList.toggle('hidden', progress.remaining > 0 && !isStageLocked && !isSubmitted);
     el.finishMissingBtn.classList.toggle('hidden', !(progress.remaining > 0) || isStageLocked);
@@ -1393,53 +1448,86 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  /** Máy chủ có thể khoá phần vừa nộp: cập nhật trạng thái để màn xem lại không mời khách sửa phần đã khoá. */
-  function refreshLocksAfterSubmit() {
-    callApi('getSession', {}).then(function (fresh) {
-      state.session.client.stages_locked = fresh.client.stages_locked;
-      state.session.questions.forEach(function (q) {
-        q.locked = fresh.client.stages_locked.indexOf(q.stage) !== -1;
-      });
-      if (!el.viewReview.classList.contains('hidden')) openReviewView();
-    }).catch(function () { /* lần mở trang kế tiếp sẽ tự cập nhật */ });
+  function applyLocks(locked) {
+    state.session.client.stages_locked = locked;
+    state.session.questions.forEach(function (q) { q.locked = locked.indexOf(q.stage) !== -1; });
+    if (!el.viewReview.classList.contains('hidden')) openReviewView();
   }
 
-  function onSubmitStage() {
-    var stageToSubmit = state.activeStage;
-    var roundToSubmit = state.session.round;
+  function submitPendingKey() { return 'thcn_submit_pending_' + state.session.client.client_id; }
+  function readPendingSubmit() { try { return JSON.parse(localStorage.getItem(submitPendingKey())); } catch (e) { return null; } }
+  function clearPendingSubmit() { try { localStorage.removeItem(submitPendingKey()); } catch (e) {} }
 
-    // Phản hồi 0ms tức thì: chuyển ngay sang màn xác nhận, đồng bộ lưu & gửi xác nhận chạy nền
-    el.doneTimestamp.textContent = 'Đang đồng bộ xác nhận với hệ thống…';
-    setSyncStatus('saving', 'Đang gửi xác nhận...');
+  function onSubmitStage() {
+    if (state.submitting) return;
+    sendStage(state.activeStage, state.session.round);
+  }
+
+  /** kind: 'sending' | 'failed' | 'done'. Chỉ 'done' mới hiện lời cảm ơn. */
+  function setSendState(kind, text) {
+    el.sendState.classList.toggle('hidden', kind === 'done');
+    el.doneMain.classList.toggle('hidden', kind !== 'done');
+    el.sendSpinner.classList.toggle('hidden', kind !== 'sending');
+    el.sendActions.classList.toggle('hidden', kind !== 'failed');
+    el.sendTitle.textContent = kind === 'failed' ? 'Chưa gửi được' : 'Đang gửi câu trả lời';
+    (kind === 'done' ? el.doneTimestamp : el.sendText).textContent = txt(text);
+  }
+
+  /**
+   * Gửi theo đúng thứ tự: hướng câu hỏi → mọi câu còn chờ → xác nhận gửi.
+   * Còn câu chưa tới máy chủ thì không xác nhận, vì gửi xong Phần 1 là khóa và câu thiếu sẽ không bổ sung được.
+   */
+  function sendStage(stage, round) {
+    state.submitting = true;
+    try { localStorage.setItem(submitPendingKey(), JSON.stringify({ stage: stage, round: round })); } catch (e) {}
+    setSendState('sending', 'Anh chị giữ trang thêm vài giây nhé.');
+    setSyncStatus('saving', 'Đang gửi…');
     showOnly('viewDone');
     updateHeaderProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    function sendSubmitOnce() {
-      return state.syncChain
-        .then(function () { return flushPendingQueue(); })
-        .then(function () {
-          return callApi('submitStage', { stage: stageToSubmit, round: roundToSubmit });
+    function answeredCodes() {
+      return state.session.questions.filter(function (q) {
+        var rec = state.responses[q.code];
+        return q.stage === stage && rec && !state.rejectedCodes[q.code] && String(rec.answer || '').trim();
+      }).map(function (q) { return q.code; });
+    }
+    function attempt(delays) {
+      return state.syncChain.then(flushPendingQueue).then(function () {
+        if (readPendingBranch() || state.pendingQueue.length) throw state.flushError || new Error('Mạng đang yếu nên chưa kết nối được.');
+        return callApi('submitStage', { stage: stage, round: round, codes: answeredCodes() }, { keepalive: true });
+      }).catch(function (err) {
+        // Lần trước đã tới nơi nhưng mất phản hồi: phần đã khóa tức là đã nhận
+        if (err.code === 'STAGE_LOCKED') {
+          return callApi('getSession', {}).then(function (fresh) {
+            var at = (fresh.submitted_stages || {})[String(stage)];
+            if (!at) throw err;
+            return { submitted_at: at, stages_locked: fresh.client.stages_locked };
+          });
+        }
+        (err.missing || []).forEach(function (code) {
+          var rec = state.responses[code];
+          if (rec) state.pendingQueue = Logic.enqueuePendingSave(state.pendingQueue, Object.assign({}, rec, { code: code, round: round }));
         });
+        if (err.code === 'EMPTY_STAGE' || err.code === 'INVALID_STAGE' || !delays.length) throw err;
+        return new Promise(function (resolve) { setTimeout(resolve, delays[0]); }).then(function () { return attempt(delays.slice(1)); });
+      });
     }
 
-    sendSubmitOnce()
-      .catch(function () {
-        // Thử lại tự động 1 lần nếu có sự cố mạng tạm thời
-        return new Promise(function (resolve) { setTimeout(resolve, 1200); }).then(sendSubmitOnce);
-      })
-      .then(function (res) {
-        setSyncStatus('saved', 'Đã gửi ✓');
-        el.doneTimestamp.textContent = 'Đã ghi nhận lúc ' + formatTimeVi(res.submitted_at);
-        state.session.submitted_stages = state.session.submitted_stages || {};
-        state.session.submitted_stages[String(stageToSubmit)] = res.submitted_at;
-        refreshLocksAfterSubmit();
-      })
-      .catch(function (err) {
-        setSyncStatus('offline', 'Chưa đồng bộ xong');
-        el.doneTimestamp.textContent = 'Kết nối tạm gián đoạn — anh chị vui lòng bấm "Xem lại câu trả lời" và bấm Gửi lại giúp Thuận nhé.';
-        alert((err && err.message) || 'Chưa đồng bộ được xác nhận nộp bài do mạng yếu. Câu trả lời của anh chị vẫn được lưu an toàn, anh chị thử bấm gửi lại nhé.');
-      });
+    attempt([1200, 4000]).then(function (res) {
+      state.submitting = false;
+      clearPendingSubmit();
+      setSyncStatus('saved', 'Đã gửi ✓');
+      state.session.submitted_stages = state.session.submitted_stages || {};
+      state.session.submitted_stages[String(stage)] = res.submitted_at;
+      setSendState('done', 'Đã ghi nhận lúc ' + formatTimeVi(res.submitted_at));
+      if (Array.isArray(res.stages_locked)) applyLocks(res.stages_locked);
+    }, function (err) {
+      state.submitting = false;
+      if (err.code === 'EMPTY_STAGE' || err.code === 'INVALID_STAGE') clearPendingSubmit();
+      setSyncStatus('offline', 'Chưa gửi được');
+      setSendState('failed', err.code ? err.message : (err.message || '') + ' Câu trả lời của anh chị vẫn được giữ trên máy này, anh chị bấm gửi lại nhé.');
+    });
   }
 
   // ==================== DRAWER & PROGRESS ====================
@@ -1824,7 +1912,7 @@
   function queueOfflineSave(record) {
     state.pendingQueue = Logic.enqueuePendingSave(state.pendingQueue, record);
     saveQueueToLocalStorage();
-    setSyncStatus('offline', 'Chờ mạng (' + state.pendingQueue.length + ' câu) — giữ trang để tự gửi');
+    scheduleRetry();
   }
 
   function restoreLocalDraftsAndQueue() {
@@ -1849,33 +1937,65 @@
     });
   }
 
+  /** Gửi lại các câu còn chờ. Luôn trả về đợt đang chạy, không mở hai đợt cùng lúc; lỗi được giữ ở state.flushError. */
   function flushPendingQueue() {
-    if (state.isFlushing || !state.pendingQueue.length || !navigator.onLine) {
-      return Promise.resolve();
-    }
-    state.isFlushing = true;
-    setSyncStatus('saving', 'Đang đồng bộ ' + state.pendingQueue.length + ' câu...');
+    if (state.flushPromise) return state.flushPromise;
+    if ((!state.pendingQueue.length && !readPendingBranch()) || !navigator.onLine) return Promise.resolve();
+    clearTimeout(state.retryTimer);
+    state.flushError = null;
+    setSyncStatus('saving', 'Đang lưu…');
 
-    var items = state.pendingQueue.slice();
-    var chain = Promise.resolve();
-    items.forEach(function (rec) {
+    function settle(rec) {
+      state.pendingQueue = Logic.dequeuePendingSave(state.pendingQueue, rec.code, rec.round);
+      saveQueueToLocalStorage();
+    }
+    // Nối vào cùng một hàng với các lượt lưu thường, để bản cũ không bao giờ tới sau bản mới
+    var lockedStage = 0;
+    var chain = state.syncChain.then(syncPendingBranch);
+    state.pendingQueue.map(function (x) { return x.code; }).forEach(function (code) {
       chain = chain.then(function () {
+        var rec = state.pendingQueue.filter(function (x) { return x.code === code; })[0];
+        if (!rec) return; // bản mới hơn đã lưu xong
         return callApi('saveAnswer', rec).then(function () {
           state.lastSavedHashByCode[rec.code] = hashResponse(rec);
           removeDraftFromLocalStorage(rec.code);
-          state.pendingQueue = Logic.dequeuePendingSave(state.pendingQueue, rec.code, rec.round);
-          saveQueueToLocalStorage();
+          settle(rec);
+        }, function (err) {
+          // Phần đã khóa hoặc câu không còn thuộc phiên: gửi lại mãi cũng không được, bỏ khỏi hàng chờ để không kẹt các câu sau
+          if (err.code !== 'STAGE_LOCKED' && err.code !== 'FORBIDDEN_QUESTION') throw err;
+          state.rejectedCodes[rec.code] = true;
+          settle(rec);
+          if (err.code === 'STAGE_LOCKED') lockedStage = rec.stage;
         });
       });
     });
 
-    return chain.then(function () {
-      state.isFlushing = false;
-      setSyncStatus('saved', 'Đã đồng bộ tất cả ✓');
-    }).catch(function () {
-      state.isFlushing = false;
-      setSyncStatus('offline', 'Chờ mạng (' + state.pendingQueue.length + ' câu)');
-    });
+    state.flushPromise = chain.then(function () {
+      state.retryCount = 0;
+      if (lockedStage && !state.submitting) { onLockedElsewhere(lockedStage); return; }
+      setSyncStatus('saved', 'Đã lưu ✓');
+    }, function (err) {
+      state.flushError = err;
+      scheduleRetry();
+    }).then(function () { state.flushPromise = null; });
+    state.syncChain = state.flushPromise;
+    return state.flushPromise;
+  }
+
+  /** Phần này đã gửi từ một cửa sổ khác: tải lại để khách thấy đúng bản đã gửi, không để tưởng câu vừa gõ đã lưu. */
+  function onLockedElsewhere(stage) {
+    stopVoiceIfRunning();
+    callApi('getSession', {}).then(function (fresh) {
+      hydrateSession(fresh);
+      alert(txt('Phần ' + stage + ' đã được gửi từ một cửa sổ khác nên không sửa thêm được. Anh chị cần bổ sung thì nhắn Thuận nhé.'));
+    }, scheduleRetry);
+  }
+
+  /** Có mạng mà máy chủ bận: tự gửi lại, thưa dần, khách không phải làm gì. */
+  function scheduleRetry() {
+    setSyncStatus('offline', navigator.onLine ? 'Chưa lưu xong, đang thử lại' : 'Mất mạng, đã giữ trên máy');
+    clearTimeout(state.retryTimer);
+    state.retryTimer = setTimeout(flushPendingQueue, [4000, 10000, 30000, 60000][Math.min(state.retryCount++, 3)]);
   }
 
   // ==================== UTILITIES ====================
@@ -1933,6 +2053,7 @@
     if (!btn) return;
     var key = btn.getAttribute('data-decision');
     Array.prototype.forEach.call(el.reportDecisionBtns.querySelectorAll('button'), function (b) { b.disabled = true; });
+    btn.textContent = 'Đang ghi nhận…';
     callApi('recordDecision', { decision: key })
       .then(function () {
         state.session.report.decision = key;

@@ -8,6 +8,7 @@
  */
 
 function setupWorkbook() {
+  resetExecutionCache_();
   var ss = getActiveSpreadsheet_();
   var summary = [];
 

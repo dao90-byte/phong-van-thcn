@@ -17,6 +17,7 @@ function doGet() {
 }
 
 function doPost(e) {
+  resetExecutionCache_();
   try {
     if (!e || !e.postData || !e.postData.contents) {
       return jsonResponse_({ ok: false, code: 'EMPTY_BODY', error: 'Thiếu nội dung yêu cầu.' });
@@ -269,7 +270,7 @@ function handleSaveConsent_(client, payload) {
   var version = String((payload && payload.consent_version) || bundle.config.consent_version || 'v1.0').trim();
   var ts = nowIso_();
 
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   if (!lock.tryLock(10000)) {
     return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng thử lại sau vài giây.' };
   }
@@ -293,11 +294,15 @@ function handleSetBranch_(client, payload) {
     return { ok: false, code: 'INVALID_BRANCH', error: 'Nhánh không hợp lệ (chỉ nhận A hoặc B).' };
   }
 
-  if (client.stages_locked.indexOf(2) !== -1) {
-    return { ok: false, code: 'STAGE_LOCKED', error: 'Giai đoạn 2 đã được khóa, không thể thay đổi nhánh.' };
+  // Đã gửi một phần có câu hỏi theo hướng thì không đổi hướng được nữa, nếu không câu trả lời đã gửi sẽ biến mất
+  var hasBranched = client.branch && client.branch !== branch && client.stages_locked.some(function (st) {
+    return resolveClientQuestions_(client, getStaticBundle_(), { stageFilter: st }).questions.some(function (q) { return q.branch; });
+  });
+  if (client.stages_locked.indexOf(2) !== -1 || hasBranched) {
+    return { ok: false, code: 'STAGE_LOCKED', error: 'Phần này đã gửi, không đổi hướng được nữa. Anh chị nhắn cho chuyên gia nếu cần chỉnh.' };
   }
 
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   if (!lock.tryLock(10000)) {
     return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng thử lại.' };
   }
@@ -362,7 +367,7 @@ function handleSaveAnswer_(client, payload) {
     updated_at: ts
   };
 
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   if (!lock.tryLock(10000)) {
     logEvent_('WARN', 'LOCK_TIMEOUT', client.client_id, targetQuestion.stage, 'saveAnswer:' + code);
     return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang xử lý nhiều yêu cầu, câu trả lời được giữ trên máy và sẽ tự gửi lại.' };
@@ -395,12 +400,27 @@ function handleSubmitStage_(client, payload) {
   }
 
   var ts = nowIso_();
-  var lock = LockService.getScriptLock();
+  var notifyJobId = '';
+  var lock = scriptLock_();
   if (!lock.tryLock(10000)) {
     logEvent_('WARN', 'LOCK_TIMEOUT', client.client_id, stage, 'submitStage');
     return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng bấm gửi lại.' };
   }
   try {
+    // Gửi xong Phần 1 là khóa, nên phải chắc mọi câu khách đã viết đều nằm trong Sheet trước khi nhận
+    var savedCodes = {};
+    readTabAsObjects_(TABS.RESPONSES).forEach(function (r) {
+      if (String(r.client_id || '').trim() !== client.client_id || parseInt(r.stage, 10) !== stage) return;
+      if ((String(r.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND) !== round) return;
+      if (String(r.answer || '').trim()) savedCodes[String(r.code || '').trim()] = true;
+    });
+    var missing = (Array.isArray(payload.codes) ? payload.codes : []).map(String).filter(function (c) { return !savedCodes[c]; });
+    if (missing.length) {
+      return { ok: false, code: 'MISSING_ANSWERS', error: 'Còn ' + missing.length + ' câu trả lời chưa lưu xong. Anh chị giữ trang và bấm gửi lại sau vài giây.', missing: missing };
+    }
+    if (!Object.keys(savedCodes).length) {
+      return { ok: false, code: 'EMPTY_STAGE', error: 'Chưa có câu trả lời nào. Anh chị trả lời ít nhất một câu rồi gửi nhé.' };
+    }
     upsertRowByHeader_(TABS.STAGE_REVIEWS, {
       client_id: client.client_id,
       round: round,
@@ -411,37 +431,48 @@ function handleSubmitStage_(client, payload) {
         (String(row.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND) === round &&
         parseInt(row.stage, 10) === stage;
     });
+
+    // v5: báo cho máy trạng thái hành trình (khóa Phần 1, chuyển sang lượt chuyên gia…). Lỗi ở đây không chặn việc nộp bài.
+    try {
+      if (round === DEFAULT_ROUND) journeyOnEvent_(client.client_id, 'PORTAL_SUBMITTED', { stage: stage });
+    } catch (jErr) {
+      logEvent_('ERROR', 'JOURNEY_ERROR', client.client_id, stage, jErr && jErr.message ? jErr.message : String(jErr));
+    }
+
+    // Email cho chuyên gia đi qua hàng đợi (nhịp mỗi phút): khách không phải chờ, gửi lỗi thì tự thử lại
+    try {
+      notifyJobId = enqueueJob_(client.client_id, 'submit_notify', { stage: stage, round: round }, 0);
+    } catch (qErr) {
+      logEvent_('ERROR', 'EMAIL_FAILED', client.client_id, stage, qErr && qErr.message ? qErr.message : String(qErr));
+    }
   } finally {
     lock.releaseLock();
   }
-
-  // Tự động gửi Email thông báo + toàn bộ câu trả lời sạch về cho chuyên gia (ghi EventLog nếu lỗi để chống nuốt lỗi im lặng)
-  var emailSent = false;
-  var emailErrMsg = '';
-  try {
-    emailSent = sendSubmitNotificationEmail_(client, stage, round);
-  } catch (mailErr) {
-    emailSent = false;
-    emailErrMsg = mailErr && mailErr.message ? mailErr.message : String(mailErr);
-  }
-
-  if (!emailSent) {
-    logEvent_('ERROR', 'EMAIL_FAILED', client.client_id, stage, emailErrMsg || 'MailApp skipped or failed');
-  } else {
-    logEvent_('INFO', 'STAGE_SUBMITTED', client.client_id, stage, 'email=true');
-  }
-
-  // v5: báo cho máy trạng thái hành trình (mở phiên kế, giao AI soạn Brief…). Lỗi ở đây không chặn việc nộp bài.
-  try {
-    if (round === DEFAULT_ROUND) journeyOnEvent_(client.client_id, 'PORTAL_SUBMITTED', { stage: stage });
-  } catch (jErr) {
-    logEvent_('ERROR', 'JOURNEY_ERROR', client.client_id, stage, jErr && jErr.message ? jErr.message : String(jErr));
+  logEvent_('INFO', 'STAGE_SUBMITTED', client.client_id, stage, Object.keys(savedCodes).length + ' câu');
+  // Nhịp tự động chưa bật hoặc đang dừng thì hàng đợi không ai chạy: gửi ngay tại đây
+  if (!notifyJobId || !isEngineAlive_()) {
+    try {
+      sendSubmitNotificationEmail_(client, stage, round);
+      if (notifyJobId) updateJob_(notifyJobId, { status: 'done' });
+    } catch (mErr) {
+      logEvent_('ERROR', 'EMAIL_FAILED', client.client_id, stage, mErr && mErr.message ? mErr.message : String(mErr));
+    }
   }
 
   return {
     ok: true,
-    data: { stage: stage, round: round, submitted_at: ts, email_notified: emailSent }
+    data: {
+      stage: stage, round: round, submitted_at: ts,
+      stages_locked: (findClientById_(client.client_id) || client).stages_locked
+    }
   };
+}
+
+/** Việc trong hàng đợi: email báo chuyên gia khách vừa gửi một phần, kèm toàn bộ câu trả lời. */
+function jobSubmitNotify_(job) {
+  var client = findClientById_(job.client_id);
+  if (client) sendSubmitNotificationEmail_(client, job.payload.stage, job.payload.round || DEFAULT_ROUND);
+  return { done: true };
 }
 
 /** Tên từng phần theo template (v32: Chuẩn bị / Buổi 1 / Buổi 2); mặc định "Giai đoạn N". */
@@ -491,7 +522,7 @@ function handleRecordDecision_(client, payload) {
   if (!CLIENT_DECISIONS[decision]) return { ok: false, code: 'INVALID_DECISION', error: 'Lựa chọn không hợp lệ.' };
   var view = buildClientReportView_(client);
   if (!view) return { ok: false, code: 'NO_REPORT', error: 'Chưa có báo cáo để chọn hướng.' };
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   if (!lock.tryLock(10000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng bấm lại.' };
   try {
     journeyOnEvent_(client.client_id, 'CLIENT_DECISION', { decision: decision, by: 'client' });
@@ -535,9 +566,9 @@ function sendSubmitNotificationEmail_(client, stage, round) {
 
   var cleanText = buildCleanAnswersText_(client.client_id, stage, round, { anonymize: false });
   var adminUrl = buildAdminDeepLink_(client.client_id, stage);
-  var subject = '[THCN] Khách ' + client.name + ' (' + client.client_id + ') đã hoàn thành Giai đoạn ' + stage;
+  var subject = '[THCN] Khách ' + client.name + ' (' + client.client_id + ') đã gửi Phần ' + stage;
   var body = [
-    'Khách hàng ' + client.name + ' (' + client.client_id + ' – ' + (client.field || 'Chưa rõ') + ') vừa bấm Hoàn tất & Gửi bài cho Giai đoạn ' + stage + '.',
+    'Khách hàng ' + client.name + ' (' + client.client_id + ' – ' + (client.field || 'Chưa rõ') + ') vừa gửi Phần ' + stage + '.',
     adminUrl ? ('Mở thẳng hồ sơ khách trên Trung tâm Điều khiển: ' + adminUrl) : '',
     ssUrl ? ('Mở Google Sheet: ' + ssUrl) : '',
     '',

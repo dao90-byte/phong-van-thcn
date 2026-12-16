@@ -34,7 +34,7 @@ function getSeedConfig_() {
     },
     {
       key: 'zalo_next_stage_template',
-      value: 'Chào anh chị {name},\n\nPhần chuẩn bị cho Giai đoạn {next_stage} đã được mở sẵn ngay trên đường link cũ của anh chị:\n{link}\n\nAnh chị mở lại đường link này để điền tiếp trước buổi làm việc sắp tới nhé!',
+      value: 'Chào anh chị {name},\n\nPhần {next_stage} đã được mở sẵn ngay trên đường link cũ của anh chị:\n{link}\n\nAnh chị mở lại đường link này để điền tiếp trước buổi làm việc sắp tới nhé!',
       note: 'Mẫu tin nhắn Zalo 1-click Copy sau khi chốt giai đoạn cũ & mở giai đoạn tiếp theo'
     },
     {

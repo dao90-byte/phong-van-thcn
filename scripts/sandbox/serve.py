@@ -25,7 +25,7 @@ SANDBOX_CONFIG = """
 window.APP_CONFIG = {
   API_URL: 'https://sandbox.local/exec',
   BRAND_NAME: 'Phỏng vấn Thương hiệu Cá nhân',
-  CONSULTANT_NAME: 'Chuyên gia tư vấn'
+  CONSULTANT_NAME: 'Thuận'
 };
 (function () {
   var files = ['/__sandbox/tests/mock_gas.js'].concat(%s.map(function (f) { return '/__sandbox/gas/' + f; }))

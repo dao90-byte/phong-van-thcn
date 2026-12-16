@@ -3,6 +3,7 @@
  *
  * Loại việc:
  *   ai_run            {run_id}   Tiến một lượt chạy AI nhiều bước (gửi bước đủ điều kiện, kiểm tra batch, chốt kết quả)
+ *   submit_notify     {stage, round} Email báo chuyên gia khách vừa gửi một phần
  *   reminder_prework  {}         Nhắc khách làm phần Chuẩn bị nếu quá hạn
  *   send_report_email {gate_id}  Gửi email báo khách đã có báo cáo (sau G2), đính kèm PDF nếu bật
  *   export_doc        {artifact_id} Xuất báo cáo ra Google Docs + PDF (thư mục THCN_AI_Data)
@@ -68,6 +69,7 @@ function retryJob_(jobId) {
 
 /** Điểm vào cho trigger thời gian (mỗi phút). */
 function orchestratorTick() {
+  CacheService.getScriptCache().put('thcn_tick_alive', '1', 300);
   return runOrchestrator_(TICK_BUDGET_MS_TRIGGER);
 }
 
@@ -88,6 +90,7 @@ function runOrchestrator_(budgetMs) {
     var seen = {};
     while (Date.now() - started < budgetMs && guard < 50) {
       guard++;
+      resetExecutionCache_(); // khách và chuyên gia có thể vừa ghi dữ liệu trong lúc việc trước đang chạy
       var nowMs = Date.now();
       var due = readJobs_().filter(function (j) {
         return j.status === 'queued' && !seen[j.job_id] && (Date.parse(j.run_at) || 0) <= nowMs;
@@ -104,6 +107,11 @@ function runOrchestrator_(budgetMs) {
     props.deleteProperty('THCN_TICK_RUNNING');
   }
   return stats;
+}
+
+/** Nhịp mỗi phút có đang chạy thật không (dấu hiệu trong 5 phút gần nhất). */
+function isEngineAlive_() {
+  return CacheService.getScriptCache().get('thcn_tick_alive') === '1';
 }
 
 function executeJob_(job) {
@@ -141,6 +149,8 @@ function runJobHandler_(job) {
   switch (job.type) {
     case 'ai_run':
       return aiAdvanceRun_(job.payload.run_id);
+    case 'submit_notify':
+      return jobSubmitNotify_(job);
     case 'reminder_prework':
       return jobReminderPrework_(job);
     case 'send_report_email':

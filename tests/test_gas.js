@@ -109,8 +109,10 @@ var save3 = callPost('saveAnswer', c2.token, {
 assert(save1.ok && save2.ok && save3.ok && readTabAsObjects_(TABS.RESPONSES).length === 3,
   '2 khách lưu đồng thời cùng mã Q03A không ghi đè dữ liệu của nhau');
 
+orchestratorTick(); // nhịp mỗi phút đang bật
 var sub1 = callPost('submitStage', c1.token, { stage: 1 });
-assert(sub1.ok === true && sub1.data.email_notified === true, 'submitStage thành công và kích hoạt gửi Email tự động');
+assert(sub1.ok === true && env.sentEmails.length === 0, 'submitStage thành công, khách không phải chờ gửi email');
+runOrchestrator_(60000);
 assert(env.sentEmails.length === 1 &&
   env.sentEmails[0].to === 'daothuan90@gmail.com' &&
   env.sentEmails[0].subject.indexOf('Nguyễn Minh Anh') !== -1 &&
@@ -159,8 +161,8 @@ assert(transition.ok && transition.locked_stage === 1 && transition.opened_stage
   '1-Click Chốt Phần 1 & Mở Phần 2 thành công');
 assert(transition.stages_open.join('|') === '1|2' && transition.stages_locked.join('|') === '1',
   'Tự động ghi stages_open = "1|2" và stages_locked = "1"');
-assert(transition.zaloNextStage.indexOf('Giai đoạn 2') !== -1 && transition.zaloNextStage.indexOf(c1.link) !== -1,
-  'Tự sinh tin nhắn Zalo báo mở Giai đoạn 2 trên cùng link cũ');
+assert(transition.zaloNextStage.indexOf('Phần 2') !== -1 && transition.zaloNextStage.indexOf(c1.link) !== -1,
+  'Tự sinh tin nhắn Zalo báo mở Phần 2 trên cùng link cũ');
 
 var tryLocked = callPost('saveAnswer', c1.token, { code: 'Q03A', answer: 'Cố sửa Phần 1 đã khóa' });
 assert(tryLocked.ok === false && tryLocked.code === 'STAGE_LOCKED',
@@ -182,7 +184,8 @@ assert(s2Pre.data.needs_branch_choice === true, 'Khách v32 mở Phần 2 khi ch
 
 callPost('setBranch', c2.token, { branch: 'A' });
 callPost('saveAnswer', c2.token, { code: 'Q23A', answer: 'Nhánh A cũ' });
-callPost('setBranch', c2.token, { branch: 'B' });
+assert(!callPost('setBranch', c2.token, { branch: 'B' }).ok, 'Phần 1 đã chốt theo hướng A thì cửa sổ cũ không đổi sang B được (câu trả lời đã gửi không biến mất)');
+ccUpdateClient({ client_id: 'C002', branch: 'B' }); // chỉ chuyên gia đổi được
 var ws2C2 = ccGetClientWorkspace('C002', 2, 'R1', false);
 assert(ws2C2.preloadedCopy.cleanAnswers.indexOf('Q23A') === -1 &&
   ws2C2.preloadedCopy.cleanAnswers.indexOf('Q23B') !== -1,
@@ -401,14 +404,25 @@ assert(archRes.ok && archRes.client && archRes.client.status === 'archived',
 var origSendEmail = MailApp.sendEmail;
 MailApp.sendEmail = function () { throw new Error('Service invoked too many times for one day: email'); };
 var c3 = ccCreateClient({ name: 'Test Stress', field: 'Coaching', template: 'v32-sme' });
+ccSaveResponse({ client_id: c3.client_id, stage: 1, round: 'R1', code: 'Q03A', answer: 'Có một câu' });
 var subFailEmail = handleSubmitStage_(findClientById_(c3.client_id), { stage: 1, round: 'R1' });
+runOrchestrator_(60000);
 MailApp.sendEmail = origSendEmail;
 var logsAfterEmailFail = readTabAsObjects_(TABS.EVENT_LOG);
 var hasEmailFailLog = logsAfterEmailFail.some(function (l) {
-  return l.event === 'EMAIL_FAILED' && l.client_id === c3.client_id && String(l.detail).indexOf('email') !== -1;
+  return l.event === 'JOB_RETRY' && l.client_id === c3.client_id && String(l.detail).indexOf('email') !== -1;
 });
-assert(subFailEmail.ok && subFailEmail.data.email_notified === false && hasEmailFailLog,
-  'Hardening: Lỗi gửi Email không còn bị nuốt im lặng, được ghi đầy đủ vào EventLog');
+assert(subFailEmail.ok && hasEmailFailLog && readJobs_().some(function (j) { return j.type === 'submit_notify' && j.client_id === c3.client_id && j.status === 'queued'; }),
+  'Hardening: Email báo nộp bài bị lỗi thì ghi EventLog và tự xếp hàng gửi lại');
+
+// Nhịp tự động đang tắt: không ai chạy hàng đợi nên email phải đi ngay, và không gửi lại lần hai
+CacheService.getScriptCache().remove('thcn_tick_alive');
+var c4 = ccCreateClient({ name: 'Khách Nhịp Tắt', field: 'Coaching', template: 'v32-sme' });
+ccSaveResponse({ client_id: c4.client_id, stage: 1, round: 'R1', code: 'Q03A', answer: 'Có một câu' });
+var mailsBefore = env.sentEmails.length;
+handleSubmitStage_(findClientById_(c4.client_id), { stage: 1, round: 'R1' });
+assert(env.sentEmails.length === mailsBefore + 1 && readJobs_().some(function (j) { return j.type === 'submit_notify' && j.client_id === c4.client_id && j.status === 'done'; }),
+  'Nhịp tự động tắt thì email báo nộp bài gửi ngay, không nằm chờ trong hàng đợi');
 
 ccUpdateClient({ client_id: c3.client_id, stages_open: [1, 2], stages_locked: [1] });
 var origGetLock = LockService.getScriptLock;
@@ -453,6 +467,7 @@ var updSal = ccUpdateClient({ client_id: cSal.client_id, salutation: 'anh' });
 assert(updSal.client.salutation === 'anh', 'v4.2: ccUpdateClient đổi được xưng hô');
 
 PropertiesService.getScriptProperties().setProperty(PROP_KEYS.WEB_APP_URL, 'https://x.github.io/phong-van-thcn/index.html');
+resetExecutionCache_();
 assert(buildAdminDeepLink_('C009', 2) === 'https://x.github.io/phong-van-thcn/admin.html#c=C009&s=2',
   'v4.2: Email thông báo có link mở thẳng hồ sơ khách trên Trung tâm Web');
 
