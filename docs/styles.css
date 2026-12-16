@@ -243,6 +243,42 @@ body {
   white-space: pre-line;
 }
 
+.hero-intro:has(+ .hero-intro-cta:not(.hidden)) {
+  margin-bottom: 14px;
+}
+
+.hero-intro-cta {
+  margin: 0 0 22px;
+  max-width: 62ch;
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.75;
+  color: var(--on-navy);
+}
+
+.hero-sign {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 0 26px;
+  padding-top: 18px;
+  border-top: 1px solid oklch(1 0 0 / 0.11);
+}
+
+.hero-sign .success-sign__name {
+  color: var(--gold-bright);
+}
+
+@media (max-width: 640px) {
+  .hero-sign {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
 .hero-meta-strip {
   display: flex;
   flex-wrap: wrap;

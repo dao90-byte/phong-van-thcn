@@ -18,6 +18,11 @@
     'Thuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\n' +
     'Anh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
 
+  var STAGE3_WELCOME_INTRO =
+    'Chúng ta sẽ dành buổi trò chuyện này để cùng tìm hiểu rõ hơn về năng lực và định hướng phát triển của anh chị. ' +
+    'Anh chị cứ thoải mái chia sẻ góc nhìn và trải nghiệm thực tế của mình, vì ở đây không có câu trả lời đúng hay sai, không có bất kì sự phán xét nào. ' +
+    'Mục tiêu chung của chúng ta là làm rõ những giá trị anh chị đang có hoặc chưa được khám phá và chuyển hoá thành cơ hội để phát triển trong thời gian tới.';
+
   // Bộ câu Pre-work V3.2 dự phòng giúp chuyển nhánh 0ms tức thì ngay cả trước khi server trả về branch_preview
   var V32_PREWORK_PREVIEW = {
     A: [
@@ -149,7 +154,7 @@
       'inAppBanner', 'inAppName', 'dismissInAppBtn',
       'appHeader', 'brandTitle', 'syncBadge', 'drawerTrigger', 'progressPillText', 'progressBarFill',
       'viewLoading', 'viewError', 'errorIcon', 'errorTitle', 'errorMessage', 'retryBtn', 'errorHelp',
-      'viewWelcome', 'welcomeGreeting', 'welcomeIntro',
+      'viewWelcome', 'welcomeGreeting', 'welcomeIntro', 'welcomeIntroCta', 'welcomeSign',
       'welcomeCount', 'welcomeDuration', 'welcomeDeadlineBox', 'welcomeDeadline',
       'welcomePrevSummary', 'welcomePrevSummaryBody',
       'drawerPrevSummary', 'drawerPrevSummaryBody',
@@ -594,14 +599,22 @@
     var addr = getAddressName();
     function round5(n) { return Math.round(n / 5) * 5; }
 
+    var showStage3Intro = returning && state.activeStage === 2;
     if (returning) {
       el.welcomeGreeting.textContent = 'Chào mừng ' + addr + ' quay lại';
-      el.welcomeIntro.textContent = txt((isFreshlyOpenedStage() ? 'Phần ' + state.activeStage + ' đã mở. ' : '') + 'Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
+      if (showStage3Intro) {
+        el.welcomeIntro.textContent = txt(STAGE3_WELCOME_INTRO);
+        if (el.welcomeIntroCta) el.welcomeIntroCta.textContent = txt('Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
+      } else {
+        el.welcomeIntro.textContent = txt((isFreshlyOpenedStage() ? 'Phần ' + state.activeStage + ' đã mở. ' : '') + 'Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
+      }
       if (el.welcomePrevSummary) el.welcomePrevSummary.open = true;
     } else {
       el.welcomeGreeting.textContent = 'Xin chào ' + addr;
       el.welcomeIntro.textContent = txt(client.intro || DEFAULT_WELCOME_INTRO);
     }
+    if (el.welcomeIntroCta) el.welcomeIntroCta.classList.toggle('hidden', !showStage3Intro);
+    if (el.welcomeSign) el.welcomeSign.classList.toggle('hidden', !showStage3Intro);
     el.welcomeCount.textContent = count + ' câu';
     el.welcomeDuration.textContent = minMins + '–' + maxMins + ' phút';
     if (client.deadline) {
