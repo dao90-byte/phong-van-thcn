@@ -80,8 +80,9 @@ function nextSeqId_(tabName, idCol, prefix, width) {
   return base + s;
 }
 
+/** Phần ngẫu nhiên 6 ký tự: hai việc tạo trong cùng một phần nghìn giây trùng mã thì việc sau (ví dụ email báo cáo) sẽ không bao giờ chạy. */
 function shortUid_(prefix) {
-  return prefix + '-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(Math.random() * 1296).toString(36).toUpperCase();
+  return prefix + '-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(Math.random() * 2176782336).toString(36).toUpperCase();
 }
 
 // ==================== CONFIG / POLICY ====================

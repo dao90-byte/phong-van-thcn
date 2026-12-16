@@ -164,7 +164,7 @@ function dispatchClientAction_(action, token, payload) {
 }
 
 // ==================== PHIÊN CHUẨN BỊ SẴN ====================
-var SESSION_CACHE_PREFIX = 'thcn_session_v25_';
+var SESSION_CACHE_PREFIX = 'thcn_session_v26_';
 var SESSION_TTL_SECONDS = 1500;         // 25 phút
 var SESSION_REFRESH_MS = 10 * 60 * 1000; // quá 10 phút thì nhịp tự động dựng lại, phòng khi có người xóa dòng thẳng trong Sheet
 var SESSION_PREPARE_MAX = 40;
@@ -361,14 +361,19 @@ function handleGetSession_(client, payload) {
 }
 
 /** Lời chào mặc định theo hình thức. Lời nhắn riêng chuyên gia đã viết thì giữ nguyên. */
-var DEFAULT_INTRO_MEET = 'Chào mừng anh chị!\n\nThuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\nAnh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
-var DEFAULT_INTRO_ONLINE = 'Chào mừng anh chị!\n\nThuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\nĐây là buổi phỏng vấn online dành riêng cho anh chị, chia thành từng chặng ngắn. Anh chị trả lời theo nhịp của mình, nghỉ giữa chừng lúc nào cũng được.';
+var DEFAULT_INTRO_MEET = 'Thuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\n\nAnh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
+var DEFAULT_INTRO_ONLINE = 'Thuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\n\nChúng ta sẽ dành buổi trò chuyện này để cùng tìm hiểu rõ hơn về năng lực và định hướng phát triển của anh chị. Anh chị cứ thoải mái chia sẻ góc nhìn và trải nghiệm thực tế của mình, vì ở đây không có câu trả lời đúng hay sai, không có bất kì sự phán xét nào. Mục tiêu chung của chúng ta là làm rõ những giá trị anh chị đang có hoặc chưa được khám phá và chuyển hoá thành cơ hội để phát triển trong thời gian tới.';
+// Lời chào mặc định các bản trước, đã lưu sẵn trong tab Clients: coi như mặc định để khách cũ cũng thấy lời mới
+var OLD_DEFAULT_INTROS = [
+  'Chào mừng anh chị!\n\nThuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\nAnh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.',
+  'Chào mừng anh chị!\n\nThuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\nĐây là buổi phỏng vấn online dành riêng cho anh chị, chia thành từng chặng ngắn. Anh chị trả lời theo nhịp của mình, nghỉ giữa chừng lúc nào cũng được.'
+];
 
 function defaultIntro_(format) { return format === 'online' ? DEFAULT_INTRO_ONLINE : DEFAULT_INTRO_MEET; }
 
 function clientIntro_(client) {
-  var own = String(client.intro || '').trim();
-  return !own || own === DEFAULT_INTRO_MEET || own === DEFAULT_INTRO_ONLINE ? defaultIntro_(isOnlineClient_(client) ? 'online' : 'meet') : own;
+  var own = String(client.intro || '').trim().replace(/nh\/chị/g, 'nh chị');
+  return !own || [DEFAULT_INTRO_MEET, DEFAULT_INTRO_ONLINE].concat(OLD_DEFAULT_INTROS).indexOf(own) !== -1 ? defaultIntro_(isOnlineClient_(client) ? 'online' : 'meet') : own;
 }
 
 function handleSaveConsent_(client, payload) {
