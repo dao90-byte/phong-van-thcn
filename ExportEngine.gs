@@ -18,11 +18,6 @@ function collectClientStageData_(clientId, stage, round, snapshot) {
   if (!client) throw new Error('Không tìm thấy khách hàng: ' + clientId);
 
   var bundle = snap.bundle;
-  var resolved = resolveClientQuestions_(client, bundle, {
-    includeLive: true,
-    stageFilter: stageNum
-  });
-
   var allClientResponses = {};
   var stageResponses = {};
   snap.responses.forEach(function (r) {
@@ -33,9 +28,19 @@ function collectClientStageData_(clientId, stage, round, snapshot) {
     if (rRound === DEFAULT_ROUND || rRound === roundStr) {
       allClientResponses[code] = r;
     }
-    if (rRound === roundStr && parseInt(r.stage, 10) === stageNum) {
+    if (rRound === roundStr && (parseInt(r.stage, 10) === stageNum || portalStage_(client, parseInt(r.stage, 10)) === stageNum)) {
       stageResponses[code] = r;
     }
+  });
+
+  var answeredCodes = {};
+  Object.keys(stageResponses).forEach(function (code) {
+    if (String(stageResponses[code].answer || '').trim()) answeredCodes[code] = true;
+  });
+  var resolved = resolveClientQuestions_(client, bundle, {
+    includeLive: true,
+    stageFilter: stageNum,
+    answered: answeredCodes
   });
 
   var notesByCode = {};
@@ -70,7 +75,7 @@ function collectClientStageData_(clientId, stage, round, snapshot) {
   });
   previousReviews.sort(function (a, b) { return a.stage - b.stage; });
 
-  var selfEligible = resolved.questions.filter(function (q) { return q.mode !== 'live'; });
+  var selfEligible = resolved.questions.filter(function (q) { return q.mode !== 'live' && !q.kept; });
   var doneCount = 0;
   var voiceCount = 0;
   var typeCount = 0;
@@ -161,7 +166,8 @@ function buildCleanAnswersText_(clientId, stage, round, options) {
       if (resp && String(resp.answer || '').trim()) {
         lines.push('Trả lời: ' + String(resp.answer).trim());
         if (String(resp.answer_extra || '').trim()) {
-          lines.push('Dẫn chứng bổ sung: ' + String(resp.answer_extra).trim());
+          if (q.self_follow) lines.push(extraLabel_(q, interpClient), 'Trả lời: ' + String(resp.answer_extra).trim());
+          else lines.push('Dẫn chứng bổ sung: ' + String(resp.answer_extra).trim());
         }
         var flags = parsePipeList_(resp.flags);
         var matchedVague = parsePipeList_(resp.matched_vague);
@@ -202,7 +208,10 @@ function buildAllStagesAnswersText_(clientId, round, options) {
   var client = snap.clientMap[String(clientId || '').trim()] || null;
   if (!client) throw new Error('Không tìm thấy khách hàng: ' + clientId);
 
-  var stagesToInclude = client.stages_open.slice();
+  // Phần đã chốt vẫn tính dù không hiện trên link (Phần 2 hỏi trong buổi gặp)
+  var stagesToInclude = portalOpenStages_(client);
+  portalLockedStages_(client).forEach(function (s) { if (stagesToInclude.indexOf(s) === -1) stagesToInclude.push(s); });
+  stagesToInclude.sort(function (a, b) { return a - b; });
   if (stagesToInclude.length === 0) stagesToInclude = [1];
 
   var blocks = [];
@@ -266,6 +275,7 @@ function buildMarkdownExport_(clientId, stage, round, exportType, options) {
     }
     var anchorCodes = [q03Code];
     if (ctx.stageNum >= 3) anchorCodes.push('Q15');
+    if (ctx.stageNum >= 3 && isOnlineClient_(client)) anchorCodes.push('ON_NGANSACH');
     lines.push('## Dữ kiện neo từ phần trước (để đối chiếu tính khả thi)');
     anchorCodes.forEach(function (ac) {
       var ans = ctx.allClientResponses[ac];
@@ -321,7 +331,7 @@ function buildMarkdownExport_(clientId, stage, round, exportType, options) {
         lines.push('- Trả lời phỏng vấn trực tiếp:');
         lines.push(toBlockquote_(resp.answer));
         if (String(resp.answer_extra || '').trim()) {
-          lines.push('- Dẫn chứng bổ sung:');
+          lines.push('- ' + extraLabel_(q, interpClient) + (q.self_follow ? '' : ':'));
           lines.push(toBlockquote_(resp.answer_extra));
         }
       } else if (exportType === 'preread') {
@@ -393,7 +403,12 @@ function buildZaloMessage_(client, kind, nextStage, configMap, preloadedBaseUrl)
   var link = buildClientLink_(client.token, preloadedBaseUrl);
   var deadlineLine = client.deadline ? ('Hạn hoàn thành dự kiến: ' + client.deadline + '.\n') : '';
 
-  var tpl = kind === 'next_stage'
+  var online = isOnlineClient_(client);
+  var tpl = online && kind === 'next_stage'
+    ? 'Chào anh chị {name},\n\nPhần tiếp theo đã được mở trên đường link cũ:\n{link}\n\nAnh chị mở lại đường link này để trả lời tiếp khi thuận tiện nhé!'
+    : online
+    ? 'Chào anh chị {name},\n\nGửi anh chị đường link phỏng vấn online để xây dựng thương hiệu cá nhân:\n{link}\n\n{deadline_line}Bài chia thành từng chặng ngắn, anh chị trả lời dần khi rảnh, gõ hoặc nói đều được. Nên mở bằng Safari hoặc Chrome để dùng giọng nói mượt nhất nhé!'
+    : kind === 'next_stage'
     ? (cfg.zalo_next_stage_template || 'Chào anh chị {name},\n\nPhần chuẩn bị cho Giai đoạn {next_stage} đã được mở sẵn trên đường link cũ:\n{link}\n\nAnh chị mở lại đường link này để điền tiếp trước buổi làm việc sắp tới nhé!')
     : (cfg.zalo_invite_template || 'Chào anh chị {name},\n\nGửi anh chị đường link chuẩn bị dữ kiện trước buổi làm việc xây dựng thương hiệu cá nhân:\n{link}\n\n{deadline_line}Anh chị có thể điền dần khi rảnh và nên mở bằng Safari/Chrome để dùng giọng nói mượt nhất nhé!');
 

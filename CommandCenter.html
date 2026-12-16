@@ -197,6 +197,7 @@
     .qa-a { margin: 8px 0 0 34px; max-width: 62ch; font: 500 17.5px/1.7 var(--font-editorial); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
     .qa-a.none { font: 400 15px/1.6 var(--font-body); color: var(--ink-muted); }
     .qa-extra { margin-top: 12px; }
+    .qa-extra.none { font: 400 15px/1.6 var(--font-body); color: var(--ink-muted); }
     .qa-extra span { display: block; font: 600 13.5px/1.6 var(--font-body); color: var(--gold); }
     .qa-foot { display: flex; align-items: center; gap: 18px; margin: 10px 0 0 34px; font-size: 14px; color: var(--ink-secondary); }
     .qa-foot .flag { color: var(--warning); font-weight: 500; }
@@ -399,7 +400,12 @@
       voice: { activeCode: '', rec: null, baseText: '', finalText: '', usedByKey: {}, blocked: false }
     };
 
-    var PHASES = ['Khách chuẩn bị', 'Khách trả lời Phần 2', 'Buổi gặp', 'Báo cáo', 'Khách chọn hướng'];
+    /** Các bước của một khách. Khách online không có buổi gặp; Phần 2 chỉ thành một bước riêng khi đã mở trên link. */
+    function phasesOf(c) {
+      if (isOnline(c)) return [[1, 'Khách trả lời'], [2, 'Đọc và hỏi thêm'], [3, 'Báo cáo'], [4, 'Khách chọn hướng']];
+      return [[0, 'Khách chuẩn bị']].concat(isOpen(c, 2) ? [[1, 'Khách trả lời Phần 2']] : [], [[2, 'Buổi gặp'], [3, 'Báo cáo'], [4, 'Khách chọn hướng']]);
+    }
+    var FORMATS = { meet: 'Gặp trực tiếp', online: 'Online' };
     var FLAG_LABELS = { ngan: 'Hơi ngắn', mo_ho: 'Còn chung chung', bo_qua_nhac: 'Khách bỏ qua gợi ý bổ sung', lam_sau: 'Khách đánh dấu làm sau' };
     var DECISION_LABELS = { PROCEED: 'Đi tiếp cùng chuyên gia', SELF: 'Tự triển khai', DEFER: 'Để sau', DECLINE: 'Không tiếp tục' };
     var NOTE_KINDS = { RAW: 'Ghi chú thường', F1: 'Sự thật có tài liệu (F1)', F2: 'Sự thật khách kể (F2)', O: 'Quan sát (O)', V: 'Lời khách nguyên văn (V)', A: 'Giả định (A)', G: 'Mục tiêu (G)', I: 'Suy luận (I)', R: 'Rủi ro (R)', U: 'Chưa biết (U)' };
@@ -425,7 +431,7 @@
     };
     var LEAD_TEXT = {
       AI_REVIEW: 'AI đang đọc hồ sơ', NEW: 'Vừa nhận', WAIT_DECISION: 'Chờ anh chị duyệt', PENDING_INFO: 'Chờ khách bổ sung thông tin',
-      QUALIFIED: 'Chờ khách thanh toán và đặt lịch', PAY_CLAIMED: 'Khách báo đã chuyển khoản', NURTURE: 'Hẹn xem lại sau', DISQUALIFIED: 'Không phù hợp', CONVERTED: 'Đã thành khách'
+      QUALIFIED: 'Chờ khách thanh toán', PAY_CLAIMED: 'Khách báo đã chuyển khoản', NURTURE: 'Hẹn xem lại sau', DISQUALIFIED: 'Không phù hợp', CONVERTED: 'Đã thành khách'
     };
     var JOB_TEXT = {
       ai_run: 'AI phân tích', reminder_prework: 'Email nhắc khách làm Phần 1', send_report_email: 'Email báo cáo cho khách', export_doc: 'Xuất báo cáo ra Google Docs và PDF',
@@ -654,13 +660,17 @@
       return t[c.template] || t.v32 || { codes: [], default_branch: '' };
     }
     function maxStageOf(c) { return Math.max(4, (templateOf(c).stage_titles || []).length); }
-    function stageRange(c) { var out = []; for (var i = 1; i <= maxStageOf(c); i++) out.push(i); return out; }
-    function stageTitleOf(c, st) { return String((templateOf(c).stage_titles || [])[st - 1] || ''); }
-    function partName(st) { return 'Phần ' + st; }
+    function isOnline(c) { return isV32Client(c) && c.format === 'online'; }
+    /** Khách online làm Phần 1 và Phần 2 thành một bài nên chỉ hiện một dòng (phần 2). */
+    function stageRange(c) { var out = []; for (var i = isOnline(c) ? 2 : 1; i <= maxStageOf(c); i++) out.push(i); return out; }
+    function stageTitleOf(c, st) { return isOnline(c) && st === 2 ? 'Chuẩn bị, khám phá & chẩn đoán' : String((templateOf(c).stage_titles || [])[st - 1] || ''); }
+    function partName(c, st) { return isOnline(c) && Number(st) === 2 ? 'Phỏng vấn online' : 'Phần ' + st; }
+    /** Câu trả lời lưu ở phần gốc nào thì hiện ở đâu. */
+    function inPart(c, raw, st) { return raw === st || (isOnline(c) && raw === 1 && st === 2); }
     /** Bản dễ đọc của STAGE_CHECKLIST_LABELS_V32 (gas/Core.gs): cùng ý, cùng thứ tự check_1..4. */
     var CHECKS = {
-      1: ['Có link kênh cá nhân hoặc tài liệu nền', 'Có kết quả cụ thể, tốt nhất là có số liệu trước và sau', 'Rõ quỹ thời gian, đội ngũ và ngân sách', 'Rõ kiểu nội dung khách thích và muốn tránh'],
-      2: ['Tách được điều đã kiểm chứng và điều còn là giả định', 'Rõ ranh giới riêng tư và mục tiêu 6–12 tháng', 'Rõ khách hàng mục tiêu, điểm khác biệt và câu định vị', 'Mô hình kinh doanh khớp với quỹ thời gian'],
+      1: ['Có link kênh cá nhân hoặc tài liệu nền', 'Có kết quả cụ thể, tốt nhất là có số liệu trước và sau', 'Rõ quỹ thời gian và phần việc cần hỗ trợ', 'Rõ kiểu nội dung khách thích và muốn tránh'],
+      2: ['Tách được điều đã kiểm chứng và điều còn là giả định', 'Rõ ranh giới riêng tư, mục tiêu 6–12 tháng và ngân sách', 'Rõ khách hàng mục tiêu, điểm khác biệt và câu định vị', 'Mô hình kinh doanh khớp với quỹ thời gian'],
       3: ['Chủ đề nội dung bám định vị và đúng ranh giới', 'Nội dung dẫn tự nhiên về dịch vụ chính', 'Định dạng và kênh vừa sức với thời gian thật', 'Đã chốt kế hoạch làm thử 30 ngày đầu'],
       4: ['Có số liệu tiếp cận đúng nhóm khách mục tiêu', 'Rõ điều khiến khách còn chần chừ', 'Đã dồn nguồn lực cho nội dung hiệu quả nhất', 'Có bước tiến rõ về phương pháp hoặc tài sản trí tuệ']
     };
@@ -680,35 +690,53 @@
       (c.include || []).forEach(function (x) { set[x] = true; });
       (c.exclude || []).forEach(function (x) { delete set[x]; });
       var branch = c.branch || tpl.default_branch || '';
+      var on = isOnline(c), kept = [], had = {};
+      responsesOf(c.client_id).forEach(function (r) { if (String(r.answer || '').trim()) had[r.code] = true; });
       return ((S.snap && S.snap.questions) || []).filter(function (q) {
-        if (!set[q.code] || q.stage !== st) return false;
+        if (q.online_only ? !isV32Client(c) || has(c.exclude || [], q.code) : !set[q.code]) return false;
+        if (!inPart(c, q.stage, st)) return false;
         if (q.branch && !branch && !(tpl.stage_titles && tpl.stage_titles.length)) return false;
-        return !(q.branch && branch && q.branch !== branch);
-      });
+        if (q.branch && branch && q.branch !== branch) return false;
+        // Câu của hình thức kia: chỉ hiện (ở cuối) khi khách đã trả lời trước lúc đổi hình thức
+        if (on ? !has(S.snap.onlineSkip || [], q.code) : !q.online_only) return true;
+        if (had[q.code]) kept.push(Object.assign({}, q, { kept: true }));
+        return false;
+      }).map(function (q) {
+        // Lời câu hỏi theo hình thức: onlineQuestion_ và meetQuestion_ trong gas/Core.gs
+        if (!isV32Client(c)) return q;
+        var alt = ((on ? S.snap.onlineText : S.snap.meetText) || {})[q.code], more = !on && (S.snap.meetProbes || {})[q.code];
+        if (!alt && !more) return q;
+        return Object.assign({}, q, alt ? { mode: on && q.mode === 'live' ? 'hybrid' : q.mode, question_self: alt.question, question_live: alt.question, self_follow: alt.follow || '' } : {}, { probes: [].concat((alt && alt.probes) || q.probes || [], more || []) });
+      }).concat(kept);
     }
 
     /** Mọi thứ cần biết về một phần của một khách. */
     function partOf(c, st, round) {
       round = round || 'R1';
       var qs = questionsOf(c, st), resp = {};
-      responsesOf(c.client_id).forEach(function (r) { if ((r.round || 'R1') === round && r.stage === st) resp[r.code] = r; });
-      var self = qs.filter(function (q) { return q.mode !== 'live'; });
+      responsesOf(c.client_id).forEach(function (r) { if ((r.round || 'R1') === round && inPart(c, r.stage, st)) resp[r.code] = r; });
+      var self = qs.filter(function (q) { return q.mode !== 'live' && !q.kept; });
+      // Khách chưa chọn hướng: mỗi câu theo hướng có hai bản, khách chỉ trả lời một
+      var side = { A: 0, B: 0 };
+      if (!(c.branch || templateOf(c).default_branch)) self.forEach(function (q) { if (q.branch) side[q.branch]++; });
       function answered(q) { var r = resp[q.code]; return Boolean(r && String(r.answer || '').trim()); }
       var review = reviewsOf(c.client_id).filter(function (r) { return r.stage === st && (r.round || 'R1') === round; })[0] || {};
       return {
         st: st, round: round, qs: qs, self: self, resp: resp, review: review, answered: answered,
-        done: self.filter(answered).length, total: self.length,
+        done: self.filter(answered).length, total: self.length - Math.min(side.A, side.B),
         flagged: qs.filter(function (q) { var r = resp[q.code]; return r && r.flags && r.flags.length; }).length,
         submitted: Boolean(review.submitted_at),
-        notes: notesOf(c.client_id).filter(function (n) { return n.stage === st && (n.round || 'R1') === round; })
+        notes: notesOf(c.client_id).filter(function (n) { return inPart(c, n.stage, st) && (n.round || 'R1') === round; })
       };
     }
     /** Phần đang diễn ra: phần mở cao nhất chưa chốt; chốt hết thì lấy phần cao nhất đã mở. */
     function activeStage(c) {
       var open = (c.stages_open || []).filter(function (s) { return !isLocked(c, s); });
       var pool = open.length ? open : (c.stages_open || []);
-      return pool.length ? Math.max.apply(null, pool) : 1;
+      return Math.max(isOnline(c) ? 2 : 1, pool.length ? Math.max.apply(null, pool) : 1);
     }
+    /** Phần 2 của khách gặp trực tiếp: hỏi trong buổi gặp, không hiện trên link. */
+    function askedInPerson(c, st) { return isV32Client(c) && !isOnline(c) && st === 2 && !isOpen(c, 2); }
     function isOverdue(s) {
       s = String(s || '').trim();
       var a = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/), b = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
@@ -734,7 +762,7 @@
       if (sub === 'S3-BRIEF' || sub === 'S3-ANALYSIS') {
         return mk(sub === 'S3-BRIEF' ? 0 : 3, 'ai', 8, sub === 'S3-BRIEF' ? 'AI đang đọc Phần 1' : 'AI đang viết nháp báo cáo', 'Xong việc, hồ sơ tự chuyển sang chờ anh chị duyệt.', null);
       }
-      if (sub === 'S3-WRITE') return mk(3, 'me', 2, 'Viết báo cáo cho ' + who, 'Buổi gặp đã xong. Câu trả lời và ghi chú nằm sẵn cạnh khung viết.', go('Viết báo cáo', 'report'));
+      if (sub === 'S3-WRITE') return mk(3, 'me', 2, 'Viết báo cáo cho ' + who, (isOnline(c) ? 'Đã chốt bài phỏng vấn. ' : 'Buổi gặp đã xong. ') + 'Câu trả lời và ghi chú nằm sẵn cạnh khung viết.', go('Viết báo cáo', 'report'));
       if (sub === 'S3-AI-ERROR') return mk(3, 'me', 1, 'AI viết báo cáo bị lỗi', j.note || 'Anh chị viết tay, hoặc cho AI chạy lại.', go('Mở báo cáo', 'report'));
       if (sub === 'S3-HOLD') return mk(3, 'me', 2, 'Sửa báo cáo đang tạm dừng', j.note || 'Bổ sung dữ liệu còn thiếu rồi duyệt lại.', go('Sửa báo cáo', 'report'));
       if (sub === 'S3-REPORT-READY') return mk(3, 'me', 1, 'Duyệt báo cáo của ' + who, 'Đọc lại một lượt. Anh chị duyệt thì khách mới nhận được.', go('Đọc và duyệt', 'report'));
@@ -754,29 +782,34 @@
       }
 
       // Còn lại: suy ra từ chính các phần trên link của khách
+      if (askedInPerson(c, 2) && isLocked(c, 1) && !isLocked(c, 2) && sub === 'S3-SESSION2') {
+        var M = partOf(c, 2);
+        return mk(2, 'me', 2, 'Dẫn buổi gặp với ' + who, M.done ? 'Đã ghi ' + M.done + '/' + M.qs.length + ' câu. Vào tiếp để hỏi nốt rồi chốt.' : 'Phần 1 đã duyệt. ' + M.qs.length + ' câu của Phần 2 nằm sẵn trong tab Buổi gặp.', go('Vào buổi gặp', 'meet', 2), go('Đọc lại Phần 1', 'answers', 1));
+      }
       var phase = st === 1 ? 0 : (P.submitted ? 2 : 1);
       if (decided) phase = 5;
       if (sub === 'S3-REPORT-SENT') phase = 4;
       if (isLocked(c, st) && st > 1) {
-        if (v32 && j && st === 2) return mk(3, 'me', 2, 'Viết báo cáo cho ' + who, 'Phần 2 đã chốt.', { label: 'Bắt đầu viết báo cáo', act: 'start-report', arg: cid });
-        return mk(5, 'done', 9, 'Đã chốt Phần ' + st, 'Không còn việc chờ xử lý.', go('Xem câu trả lời', 'answers', st));
+        if (v32 && j && st === 2) return mk(3, 'me', 2, 'Viết báo cáo cho ' + who, partName(c, 2) + ' đã chốt.', { label: 'Bắt đầu viết báo cáo', act: 'start-report', arg: cid });
+        return mk(5, 'done', 9, 'Đã chốt ' + partName(c, st), 'Không còn việc chờ xử lý.', go('Xem câu trả lời', 'answers', st));
       }
       if (P.submitted || isLocked(c, st)) {
-        if (st === 1) return mk(0, 'me', 1, 'Duyệt Phần 1 của ' + who, 'Khách đã gửi ' + P.done + '/' + P.total + ' câu. Duyệt xong thì Phần 2 mở trên link của khách.', go('Đọc và duyệt', 'answers', 1));
+        if (st === 1) return mk(0, 'me', 1, 'Duyệt Phần 1 của ' + who, 'Khách đã gửi ' + P.done + '/' + P.total + ' câu. Duyệt xong thì tới buổi gặp.', go('Đọc và duyệt', 'answers', 1));
+        if (isOnline(c)) return mk(Math.max(phase, 2), 'me', 2, 'Đọc ' + (st === 2 ? 'bài phỏng vấn' : partName(c, st)) + ' của ' + who, 'Khách đã gửi ' + P.done + '/' + P.total + ' câu. Cần hỏi thêm thì nhắn khách, khách bổ sung ngay trên link cũ.', go('Đọc câu trả lời', 'answers', st));
         return mk(Math.max(phase, 2), 'me', 2, 'Dẫn buổi gặp với ' + who, 'Khách đã gửi Phần ' + st + ' (' + P.done + '/' + P.total + ' câu).', go('Vào buổi gặp', 'meet', st), go('Đọc trước câu trả lời', 'answers', st));
       }
       var nudge = { label: 'Copy tin nhắc', act: 'copy-nudge', arg: cid + '|' + st };
-      if (st === 1 && P.done === 0 && !c.consent_at) {
+      if (st === stageRange(c)[0] && P.done === 0 && !c.consent_at) {
         // Đã gửi tin mời (bấm copy) hoặc khách từ form có email: link đã tới tay khách
         var mailed = leads().some(function (l) { return l.client_id === cid && l.email; });
         if (mailed || lsGet(LS_NUDGED, {})[cid]) {
-          return mk(0, 'client', 6, 'Chờ ' + who + ' mở link', mailed ? 'Hệ thống đã gửi link qua email. Cần thì nhắn thêm qua Zalo.' : 'Anh chị đã copy tin nhắn mời. Khách chưa mở link.', { label: 'Copy tin nhắn mời', act: 'copy-invite', arg: cid });
+          return mk(phase, 'client', 6, 'Chờ ' + who + ' mở link', mailed ? 'Hệ thống đã gửi link qua email. Cần thì nhắn thêm qua Zalo.' : 'Anh chị đã copy tin nhắn mời. Khách chưa mở link.', { label: 'Copy tin nhắn mời', act: 'copy-invite', arg: cid });
         }
-        return mk(0, 'me', 3, 'Gửi link cho ' + who, 'Khách chưa mở link. Copy tin nhắn có sẵn link rồi dán vào Zalo.', { label: 'Copy tin nhắn mời', act: 'copy-invite', arg: cid });
+        return mk(phase, 'me', 3, 'Gửi link cho ' + who, 'Khách chưa mở link. Copy tin nhắn có sẵn link rồi dán vào Zalo.', { label: 'Copy tin nhắn mời', act: 'copy-invite', arg: cid });
       }
-      var alt = st >= 2 ? go('Vào buổi gặp', 'meet', st) : go('Xem câu trả lời', 'answers', st);
-      return mk(phase, 'client', 6, P.done ? cap(who) + ' đang trả lời Phần ' + st : 'Chờ ' + who + ' bắt đầu Phần ' + st,
-        P.done ? 'Đã xong ' + P.done + '/' + P.total + ' câu. Khách bấm gửi thì hồ sơ chuyển sang lượt anh chị.' : 'Phần ' + st + ' có ' + P.total + ' câu, khách chưa trả lời câu nào.', nudge, alt);
+      var alt = st >= 2 && !isOnline(c) ? go('Vào buổi gặp', 'meet', st) : go('Xem câu trả lời', 'answers', st);
+      return mk(phase, 'client', 6, P.done ? cap(who) + ' đang ' + (isOnline(c) && st === 2 ? 'làm bài phỏng vấn' : 'trả lời Phần ' + st) : 'Chờ ' + who + ' bắt đầu ' + (isOnline(c) && st === 2 ? 'bài phỏng vấn' : 'Phần ' + st),
+        P.done ? 'Đã xong ' + P.done + '/' + P.total + ' câu. Khách bấm gửi thì hồ sơ chuyển sang lượt anh chị.' : partName(c, st) + ' có ' + P.total + ' câu, khách chưa trả lời câu nào.', nudge, alt);
     }
 
     function leadTurn(l) {
@@ -829,10 +862,12 @@
     function inviteText(c) {
       var cfg = (S.snap && S.snap.config) || {};
       var due = c.deadline ? 'Hạn hoàn thành dự kiến: ' + c.deadline + '.\n' : '';
+      if (isOnline(c)) return fillMsg('Chào anh chị {name},\n\nGửi anh chị đường link phỏng vấn online để xây dựng thương hiệu cá nhân:\n{link}\n\n{deadline_line}Bài chia thành từng chặng ngắn, anh chị trả lời dần khi rảnh, gõ hoặc nói đều được. Nên mở bằng Safari hoặc Chrome để dùng giọng nói mượt nhất nhé!', c, due);
       return fillMsg(cfg.zalo_invite_template || 'Chào anh chị {name},\n\nGửi anh chị đường link chuẩn bị trước buổi làm việc xây dựng thương hiệu cá nhân:\n{link}\n\n{deadline_line}Anh chị có thể điền dần khi rảnh, nên mở bằng Safari hoặc Chrome để dùng giọng nói mượt nhất nhé!', c, due);
     }
     function nextPartText(c, st) {
       var cfg = (S.snap && S.snap.config) || {};
+      if (isOnline(c)) return fillMsg('Chào anh chị {name},\n\nPhần tiếp theo đã được mở trên đường link cũ:\n{link}\n\nAnh chị mở lại đường link này để trả lời tiếp khi thuận tiện nhé!', c);
       // Mẫu cũ trong bảng Config còn ghi "Giai đoạn", trang khách thì ghi "Phần"
       return fillMsg(String(cfg.zalo_next_stage_template || '').replace('Phần chuẩn bị cho Giai đoạn', 'Phần') || 'Chào anh chị {name},\n\nPhần {next_stage} đã được mở trên đường link cũ:\n{link}\n\nAnh chị mở lại đường link này để trả lời tiếp trước buổi làm việc sắp tới nhé!', c, '', st);
     }
@@ -842,24 +877,31 @@
     }
     function nudgeText(c, st) {
       var P = partOf(c, st), left = Math.max(0, P.total - P.done);
-      return personalizeMsg('Chào anh chị ' + (c.name || '') + ',\n\nEm gửi nhắc nhẹ ' + partName(st) + ' trước buổi làm việc sắp tới của mình nhé. ' +
+      return personalizeMsg('Chào anh chị ' + (c.name || '') + ',\n\nEm gửi nhắc nhẹ ' + (isOnline(c) ? (st === 2 ? 'bài phỏng vấn online' : 'phần tiếp theo') + ' của mình nhé. ' : partName(c, st) + ' trước buổi làm việc sắp tới của mình nhé. ') +
         (P.done ? 'Anh chị đã xong ' + P.done + '/' + P.total + ' câu, chỉ còn ' + left + ' câu nữa.' : 'Phần này có ' + P.total + ' câu ngắn.') +
         (c.deadline ? ' Hạn dự kiến: ' + c.deadline + '.' : '') +
         '\n\nAnh chị bấm lại đúng link cũ để trả lời tiếp, các câu trước đã được lưu:\n' + (c.link || '') + '\n\nCảm ơn anh chị nhiều ạ!', c);
     }
+    /** Nhờ khách online bổ sung: kèm đúng những câu còn chung chung hoặc còn trống. */
+    function askMoreText(c, st) {
+      var P = partOf(c, st, S.round), list = P.qs.filter(function (q) { var r = P.resp[q.code]; if (q.kept) return false; return !P.answered(q) || (r && r.flags && r.flags.length); }).slice(0, 5);
+      return personalizeMsg('Chào anh chị ' + (c.name || '') + ',\n\nEm đã đọc phần anh chị chia sẻ, cảm ơn anh chị nhiều ạ. ' +
+        (list.length ? 'Em muốn hiểu kỹ hơn vài câu này, anh chị kể thêm giúp em một ví dụ hoặc con số cụ thể nhé:\n' + list.map(function (q) { return '- ' + interpolateVars(q.question_self || q.question_live, c); }).join('\n') : 'Em muốn hỏi thêm một ý: ') +
+        '\n\nAnh chị mở lại link cũ, sửa câu cần bổ sung rồi bấm gửi lại là được:\n' + (c.link || ''), c);
+    }
     function summaryText(c, st, text) {
-      return personalizeMsg('Chào anh chị ' + (c.name || '') + ',\n\nEm gửi lại bản tóm tắt ' + partName(st) + ' mà hai bên vừa thống nhất:\n\n' + String(text || '').trim() +
+      return personalizeMsg('Chào anh chị ' + (c.name || '') + ',\n\nEm gửi lại bản tóm tắt ' + partName(c, st) + ' mà hai bên vừa thống nhất:\n\n' + String(text || '').trim() +
         '\n\nAnh chị xem giúp em đã sát ý chưa, hoặc cần chỉnh thêm điểm nào nhé!', c);
     }
     function answersText(c, st) {
       var P = partOf(c, st, st === S.st ? S.round : 'R1');
-      var lines = [partName(st).toUpperCase() + (stageTitleOf(c, st) ? ' – ' + stageTitleOf(c, st) : ''), c.name + (c.field ? ', ' + c.field : ''), ''];
+      var lines = [partName(c, st).toUpperCase() + (stageTitleOf(c, st) ? ' – ' + stageTitleOf(c, st) : ''), c.name + (c.field ? ', ' + c.field : ''), ''];
       P.qs.forEach(function (q, i) {
         if (q.mode === 'live' && !P.answered(q)) return;
         var r = P.resp[q.code] || {};
         lines.push((i + 1) + '. ' + interpolateVars(q.mode === 'live' ? (q.question_live || q.question_self) : (q.question_self || q.question_live), c));
         lines.push(String(r.answer || '').trim() || '(Chưa trả lời)');
-        if (String(r.answer_extra || '').trim()) lines.push('Bổ sung: ' + r.answer_extra.trim());
+        if (String(r.answer_extra || '').trim()) lines.push(q.self_follow ? 'Câu hỏi bổ sung: ' + interpolateVars(q.self_follow, c) + '\n' + r.answer_extra.trim() : 'Bổ sung: ' + r.answer_extra.trim());
         lines.push('');
       });
       var notes = P.notes.filter(function (n) { return n.code !== 'PREP'; });
@@ -1067,6 +1109,7 @@
       t = TAB_ALIAS[t] || t;
       return TABS.some(function (x) { return x[0] === t; }) ? t : 'overview';
     }
+    function tabsOf(c) { return TABS.filter(function (t) { return t[0] !== 'meet' || !isOnline(c); }); }
 
     function hashOf() {
       if (S.scr === 'lead') return '#lead=' + encodeURIComponent(S.leadId);
@@ -1088,7 +1131,8 @@
     function enterClient(cid, tab, st) {
       var c = clientOf(cid);
       S.scr = 'client'; S.cid = cid; S.tab = tab || 'overview'; S.round = 'R1'; S.editing = ''; S.ansFilter = 'all'; S.reportEdit = ''; S.reportPreview = false;
-      S.st = st >= 1 && st <= maxStageOf(c) ? st : activeStage(c);
+      if (S.tab === 'meet' && isOnline(c)) S.tab = 'answers';
+      S.st = st >= 1 && st <= maxStageOf(c) ? Math.max(st, stageRange(c)[0]) : activeStage(c);
       if (S.tab === 'meet' && isV32Client(c) && !(st >= 1)) S.st = Math.max(2, S.st);
     }
     /** Đổi màn hình. Có nội dung chưa lưu thì hỏi trước. */
@@ -1254,11 +1298,21 @@
     }
 
     var LEAD_CHOICES = [
-      ['QUALIFIED', 'Phù hợp, mời khách', 'Gửi email có mã QR thanh toán và link đặt lịch.', 'Mở trang thanh toán và đặt lịch cho khách.'],
+      ['QUALIFIED', 'Phù hợp, mời khách', 'Gửi email có mã QR thanh toán. Gặp trực tiếp thì kèm link đặt lịch.', 'Mở trang thanh toán và đặt lịch cho khách.'],
       ['PENDING_INFO', 'Cần hỏi thêm', 'Gửi câu hỏi của anh chị, khách trả lời ngay trên trang đăng ký.', 'Câu hỏi hiện trên trang riêng của khách, anh chị gửi link qua Zalo.'],
       ['NURTURE', 'Chưa phải lúc', 'Gửi lời cảm ơn, hệ thống nhắc anh chị xem lại sau 30 ngày.', 'Hệ thống nhắc anh chị xem lại sau 30 ngày.'],
       ['DISQUALIFIED', 'Không phù hợp', 'Gửi email từ chối lịch sự.', 'Đóng đăng ký này.']
     ];
+    /** Chọn một lần cho mỗi khách; mọi màn hình và tin nhắn phía sau tự đi theo. */
+    function formatPicker(name, cur) {
+      return '<div class="fld" id="' + name + 'Lbl">Hình thức phỏng vấn</div><div role="radiogroup" aria-labelledby="' + name + 'Lbl">' + [
+        ['online', 'Online', 'Khách trả lời hết trên link, liền một mạch. Không cần hẹn gặp.'],
+        ['meet', 'Gặp trực tiếp', 'Khách trả lời vài câu chuẩn bị trên link, phần còn lại hỏi trong buổi gặp.']
+      ].map(function (x) {
+        return '<label class="choice' + (cur === x[0] ? ' on' : '') + '"><input type="radio" name="' + name + '" value="' + x[0] + '"' + (cur === x[0] ? ' checked' : '') + '><span><b>' + x[1] + '</b><span>' + x[2] + '</span></span></label>';
+      }).join('') + '</div>';
+    }
+    function pickedFormat(f, name) { return (f.elements[name] && f.elements[name].value) || ''; }
     function screenLead() {
       var l = leadOf(S.leadId), L = v5().leads;
       var sal = l.salutation ? cap(l.salutation) + ' ' : '';
@@ -1272,7 +1326,7 @@
       var canUndo = l.undo_until && Date.parse(l.undo_until) > Date.now() && has(['QUALIFIED', 'NURTURE', 'DISQUALIFIED', 'PENDING_INFO'], l.status);
       if (l.status === 'QUALIFIED' || l.status === 'PAY_CLAIMED') {
         html += '<section class="hero"><div class="hero-label">' + (l.status === 'PAY_CLAIMED' ? 'Khách báo đã chuyển khoản' : 'Đang chờ khách thanh toán') + '</div><h2 class="hero-title">Kiểm tra tiền về rồi tạo hồ sơ khách</h2>' +
-          '<p class="hero-text">Nội dung chuyển khoản: <strong class="num">' + esc(l.pay_code) + '</strong>. ' + (l.email ? 'Xác nhận xong, khách nhận link Phần 1 qua email.' : 'Khách không để lại email, anh chị nhắn qua Zalo nhé.') + '</p><div class="row">' +
+          '<p class="hero-text">Nội dung chuyển khoản: <strong class="num">' + esc(l.pay_code) + '</strong>. ' + (l.format ? 'Hình thức: ' + FORMATS[l.format].toLowerCase() + '. ' : '') + (l.email ? 'Xác nhận xong, khách nhận link phỏng vấn qua email.' : 'Khách không để lại email, anh chị nhắn qua Zalo nhé.') + '</p><div class="row">' +
           btnHtml({ label: 'Đã nhận tiền, tạo hồ sơ', act: 'lead-paid', arg: l.lead_id }, 'btn-gold') + btnHtml({ label: 'Copy tin thanh toán', act: 'lead-copypay', arg: l.lead_id }, 'btn-onnavy') + '</div></section>';
       } else if (l.status === 'CONVERTED' && l.client_id) {
         html += '<div class="card card--pad row row--between"><div><h2 class="sec-title">Đã thành khách</h2><p class="sec-desc">Hồ sơ ' + esc(l.client_id) + ' tạo từ đăng ký này.</p></div>' + btnHtml({ label: 'Mở hồ sơ khách', act: 'client', arg: l.client_id }, 'btn-primary') + '</div>';
@@ -1294,6 +1348,7 @@
         var body = '<form data-form="lead-decide" data-arg="' + esc(l.lead_id) + '">' + LEAD_CHOICES.filter(function (x) { return x[0] !== l.status || first; }).map(function (x) {
           return '<label class="choice"><input type="radio" name="outcome" value="' + x[0] + '"><span><b>' + x[1] + '</b><span>' + ((!l.email && x[3]) || x[2]) + '</span></span></label>';
         }).join('') +
+          '<div id="leadFmt" class="hidden" style="margin-top:18px">' + formatPicker('lFmt', l.format) + '</div>' +
           '<div id="leadAsk" class="hidden" style="margin-top:18px"><label class="fld" for="leadQs">Câu hỏi gửi khách <small>(mỗi câu một dòng)</small></label><textarea id="leadQs" class="inp">' + esc((l.missing || []).join('\n')) + '</textarea></div>' +
           (L.bank_ready && L.booking_ready ? '' : '<div id="leadBank" class="note hidden" style="margin-top:18px">' + (L.bank_ready ? 'Chưa cài link đặt lịch, khách sẽ không thấy nút chọn giờ.' : 'Chưa cài tài khoản nhận tiền, khách sẽ không thấy mã QR.') + ' Xem mục Hệ thống.</div>') +
           (l.email ? '' : '<div class="note" style="margin-top:18px">Khách không để lại email. Quyết định xong, anh chị nhắn khách qua Zalo.</div>') +
@@ -1324,18 +1379,20 @@
       if (!clients().length) return '<div class="empty"><strong>Chưa có khách nào</strong>Bấm Thêm khách để tạo hồ sơ và lấy link gửi khách.</div>';
       if (!rows.length) return '<div class="empty"><strong>Không tìm thấy khách nào</strong>Thử từ khóa khác hoặc chọn Tất cả.</div>';
       return rows.sort(function (a, b) { return a.s.p - b.s.p || String(a.c.name).localeCompare(String(b.c.name), 'vi'); }).map(function (r) {
-        var dots = isV32Client(r.c) ? '<span class="dots" aria-hidden="true">' + PHASES.map(function (x, i) { return '<i class="' + (i < r.s.phase ? 'done' : i === r.s.phase ? 'now' : '') + '"></i>'; }).join('') + '</span><br>' : '';
-        return rowOpen('client', r.c.client_id, 'client-row') + '<span><span class="li-title">' + esc(r.c.name) + '</span><br><span class="li-sub">' + esc(r.c.field || 'Chưa ghi lĩnh vực') + '</span></span>' +
+        var dots = isV32Client(r.c) ? '<span class="dots" aria-hidden="true">' + phasesOf(r.c).map(function (x) { return '<i class="' + (x[0] < r.s.phase ? 'done' : x[0] === r.s.phase ? 'now' : '') + '"></i>'; }).join('') + '</span><br>' : '';
+        return rowOpen('client', r.c.client_id, 'client-row') + '<span><span class="li-title">' + esc(r.c.name) + '</span><br><span class="li-sub">' + esc(subOf(r.c)) + '</span></span>' +
           '<span class="cr-step">' + dots + '<span class="li-sub">' + esc(r.s.title) + '</span></span>' +
           (r.s.turn === 'client' && isOverdue(r.c.deadline) ? '<span class="turn late">Quá hạn</span>' : turnHtml(r.s.turn)) + rowClose();
       }).join('');
     }
 
+    function subOf(c) { return (c.field || 'Chưa ghi lĩnh vực') + (isV32Client(c) ? '. ' + FORMATS[isOnline(c) ? 'online' : 'meet'] : ''); }
+
     function screenClient() {
       var c = clientOf(S.cid), s = stepOf(c);
       var html = '<div class="page page--wide"><button class="back" data-act="screen" data-arg="clients" type="button">‹ Khách hàng</button>' +
-        '<div class="page-head" style="margin-bottom:20px"><div><h1 class="page-title">' + esc(c.name) + '</h1><p class="page-sub">' + esc(c.field || 'Chưa ghi lĩnh vực') + '</p></div>' + btnHtml({ label: 'Xóa khách', act: 'delete-client', arg: c.client_id }, 'btn-sec btn-sm') + '</div>' +
-        '<div class="tabs" role="tablist">' + TABS.map(function (t) {
+        '<div class="page-head" style="margin-bottom:20px"><div><h1 class="page-title">' + esc(c.name) + '</h1><p class="page-sub">' + esc(subOf(c)) + '</p></div>' + btnHtml({ label: 'Xóa khách', act: 'delete-client', arg: c.client_id }, 'btn-sec btn-sm') + '</div>' +
+        '<div class="tabs" role="tablist">' + tabsOf(c).map(function (t) {
           var on = t[0] === S.tab;
           return '<button type="button" role="tab" data-tab="' + t[0] + '" data-act="tab" data-arg="' + esc(c.client_id) + '|' + t[0] + '|" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '">' + t[1] + '</button>';
         }).join('') + '</div>';
@@ -1345,8 +1402,9 @@
     function tabOverview(c, s) {
       var html = '';
       if (isV32Client(c)) {
-        html += '<ol class="track">' + PHASES.map(function (p, i) {
-          return '<li class="' + (i < s.phase ? 'done' : i === s.phase ? 'now' : '') + '"' + (i === s.phase ? ' aria-current="step"' : '') + '>' + p + '</li>';
+        var phases = phasesOf(c);
+        html += '<ol class="track" style="grid-template-columns:repeat(' + phases.length + ',minmax(0,1fr))">' + phases.map(function (p) {
+          return '<li class="' + (p[0] < s.phase ? 'done' : p[0] === s.phase ? 'now' : '') + '"' + (p[0] === s.phase ? ' aria-current="step"' : '') + '>' + p[1] + '</li>';
         }).join('') + '</ol>';
       }
       html += '<section class="hero"><div class="hero-label">' + { me: 'Tới lượt anh chị', client: 'Đang chờ khách', ai: 'AI đang làm', done: 'Đã xong' }[s.turn] + '</div><h2 class="hero-title">' + esc(s.title) + '</h2><p class="hero-text">' + esc(s.text) + '</p>' +
@@ -1355,10 +1413,11 @@
       html += '<div class="sec-head"><h2 class="sec-title">Các phần của khách</h2></div><div class="card">' + stageRange(c).map(function (st) {
         var P = partOf(c, st), state, cls = '';
         if (isLocked(c, st) && !(st === 1 && s.phase === 0)) { state = 'Đã duyệt'; cls = 'done'; }
+        else if (askedInPerson(c, st)) state = P.done ? 'Đã ghi ' + P.done + ' câu' : 'Hỏi trong buổi gặp';
         else if (P.submitted || isLocked(c, st)) { state = 'Khách đã gửi'; cls = 'me'; }
         else if (isOpen(c, st)) state = P.done ? 'Đã trả lời ' + P.done + '/' + P.total : 'Chưa trả lời';
         else state = 'Chưa mở';
-        return '<button class="line-item row-btn" data-act="tab" data-arg="' + esc(c.client_id) + '|answers|' + st + '" type="button"><span><span class="li-title">' + partName(st) + '</span><br><span class="li-sub">' + esc(stageTitleOf(c, st)) + '</span></span><span class="turn ' + cls + '">' + state + '</span></button>';
+        return '<button class="line-item row-btn" data-act="tab" data-arg="' + esc(c.client_id) + '|answers|' + st + '" type="button"><span><span class="li-title">' + partName(c, st) + '</span><br><span class="li-sub">' + esc(stageTitleOf(c, st)) + '</span></span><span class="turn ' + cls + '">' + state + '</span></button>';
       }).join('') + '</div>';
 
       html += '<div class="card section"><div class="line-item stack"><div><div class="li-title">Link riêng của khách</div><div class="li-sub">Khách dùng một link này cho mọi phần và để nhận báo cáo.</div></div><div class="row">' +
@@ -1368,7 +1427,7 @@
 
     // ---------- Câu trả lời ----------
     function partPicker(c) {
-      return segHtml('part', stageRange(c).map(function (st) { return [st, partName(st)]; }), S.st, 'Chọn phần');
+      return segHtml('part', stageRange(c).map(function (st) { return [st, partName(c, st)]; }), S.st, 'Chọn phần');
     }
     function tabAnswers(c) {
       var P = partOf(c, S.st, S.round), last = S.st === maxStageOf(c);
@@ -1377,10 +1436,13 @@
       var html = '<div class="row row--between" style="margin-bottom:18px">' + partPicker(c) + (P.done ? '<button class="btn btn-sec btn-sm" data-act="copy-answers" type="button">Copy câu trả lời</button>' : '') + '</div>';
       if (last) html += roundPicker(c);
       if (!isOpen(c, S.st) && !P.done) {
-        return html + '<div class="card"><div class="empty"><strong>' + partName(S.st) + ' chưa mở cho khách</strong>' + (S.st > 1 ? 'Duyệt Phần ' + (S.st - 1) + ' xong thì phần này mở.' : 'Mở ở mục Hồ sơ.') + '</div></div>';
+        return html + '<div class="card"><div class="empty"><strong>' + partName(c, S.st) + ' ' + (askedInPerson(c, S.st) ? 'hỏi trong buổi gặp</strong>Anh chị hỏi và ghi câu trả lời ở tab Buổi gặp, ghi xong hiện ở đây.' : 'chưa mở cho khách</strong>') + (askedInPerson(c, S.st) ? '' : S.st === 3 ? 'Phần này mở sau khi khách nhận báo cáo và chọn đi tiếp.' : S.st > 1 ? 'Duyệt Phần ' + (S.st - 1) + ' xong thì phần này mở.' : 'Mở ở mục Hồ sơ.') + '</div></div>';
       }
-      html += '<div class="sec-head" style="margin-top:0"><div><h2 class="sec-title">' + esc(stageTitleOf(c, S.st) || partName(S.st)) + '</h2><p class="sec-desc">' +
-        (P.submitted ? 'Khách gửi lúc ' + esc(fmtTime(P.review.submitted_at)) + ', ' : 'Khách chưa gửi, ') + 'trả lời ' + P.done + '/' + P.total + ' câu.</p></div></div>';
+      if (!P.done && !P.submitted && isV32Client(c)) {
+        return html + '<div class="card"><div class="empty"><strong>Khách chưa trả lời câu nào</strong>' + partName(c, S.st) + ' có ' + P.total + ' câu. Câu trả lời hiện ở đây ngay khi khách làm.</div></div>' + (isOpen(c, S.st) && !isOnline(c) ? finishCard(c, P) : '');
+      }
+      html += '<div class="sec-head" style="margin-top:0"><div><h2 class="sec-title">' + esc(stageTitleOf(c, S.st) || partName(c, S.st)) + '</h2><p class="sec-desc">' +
+        (P.submitted ? 'Khách gửi lúc ' + esc(fmtTime(P.review.submitted_at)) + ', ' : askedInPerson(c, S.st) ? 'Ghi trong buổi gặp, ' : 'Khách chưa gửi, ') + 'trả lời ' + P.done + '/' + P.total + ' câu.</p></div></div>';
       if (P.flagged || missing) html += '<div style="margin-bottom:18px">' + segHtml('ans-filter', [['all', 'Tất cả', qs.length]].concat(P.flagged ? [['flag', 'Nên hỏi thêm', P.flagged]] : [], missing ? [['missing', 'Chưa trả lời', missing]] : []), S.ansFilter, 'Lọc câu trả lời') + '</div>';
 
       var shown = 0;
@@ -1394,17 +1456,18 @@
           (ok && S.editing !== q.code ? '<button class="edit-link" data-act="edit-answer" data-arg="' + esc(q.code) + '" type="button" aria-label="Sửa câu ' + (i + 1) + '">Sửa</button>' : '') + '</div>';
         if (S.editing === q.code) {
           return head + '<form class="section" data-form="answer" data-arg="' + esc(q.code) + '" data-guard style="margin-top:14px"><label class="fld" for="edAns">Câu trả lời</label><textarea id="edAns" class="inp" data-voice-for="' + esc(q.code) + '">' + esc(r.answer || '') + '</textarea>' +
-            '<div class="voice-interim hidden" data-interim="' + esc(q.code) + '"></div><label class="fld" for="edExt" style="margin-top:14px">Phần bổ sung</label><textarea id="edExt" class="inp" style="min-height:70px">' + esc(r.answer_extra || '') + '</textarea>' +
+            '<div class="voice-interim hidden" data-interim="' + esc(q.code) + '"></div><label class="fld" for="edExt" style="margin-top:14px">' + (q.self_follow ? esc(interpolateVars(q.self_follow, c)) : 'Phần bổ sung') + '</label><textarea id="edExt" class="inp" style="min-height:70px">' + esc(r.answer_extra || '') + '</textarea>' +
             '<div class="ta-foot">' + voiceUi(q.code) + '<span style="flex:1"></span><button class="btn btn-sec btn-sm" data-act="edit-cancel" type="button">Hủy</button><button class="btn btn-primary btn-sm" type="submit">Lưu câu trả lời</button></div></form></div>';
         }
         return head + '<div class="qa-a' + (ok ? '' : ' none') + '">' + (ok ? linkify(plainQuote(r.answer)) : 'Chưa trả lời') +
-          (String(r.answer_extra || '').trim() ? '<div class="qa-extra"><span>Khách bổ sung</span>' + linkify(r.answer_extra.trim()) + '</div>' : '') + '</div>' +
+          (String(r.answer_extra || '').trim() ? '<div class="qa-extra"><span>' + (q.self_follow ? esc(interpolateVars(q.self_follow, c)) : 'Khách bổ sung') + '</span>' + linkify(r.answer_extra.trim()) + '</div>' :
+            ok && q.self_follow ? '<div class="qa-extra none"><span>' + esc(interpolateVars(q.self_follow, c)) + '</span>Khách chưa trả lời câu bổ sung</div>' : '') + '</div>' +
           (ok && flags.length ? '<div class="qa-foot"><span class="flag">' + esc(flags.map(function (f) { return FLAG_LABELS[f] || f; }).join(', ')) + '</span></div>' : '') + '</div>';
       }).join('') + (shown ? '' : '<div class="empty"><strong>Không có câu nào</strong></div>') + '</div>';
 
       var notes = P.notes.filter(function (n) { return n.code !== 'PREP'; });
       if (notes.length) html += '<details class="card fold"><summary>Ghi chú buổi gặp (' + notes.length + ')</summary><div class="fold-body">' + notes.map(noteHtml).join('') + '</div></details>';
-      if (isOpen(c, S.st)) html += finishCard(c, P);
+      if (isOpen(c, S.st) || (askedInPerson(c, S.st) && isLocked(c, 1))) html += finishCard(c, P);
       return html;
     }
     function roundPicker(c) {
@@ -1418,28 +1481,31 @@
     /** Duyệt phần: chỉ một chỗ trên màn hình, ở cuối phần đọc. */
     function finishInfo(c, st) {
       var v32 = isV32Client(c), j = journeyOf(c.client_id);
+      if (v32 && j && st === 2 && isOnline(c)) return { title: 'Chốt bài phỏng vấn', label: 'Chốt bài, sang báo cáo', then: 'Khách không sửa bài được nữa. ' + (aiOn() ? 'AI bắt đầu viết nháp báo cáo.' : 'Bước tiếp theo là anh chị viết báo cáo.') };
+      if (v32 && j && st === 1) return { title: 'Duyệt Phần 1', label: 'Duyệt, sang buổi gặp', then: 'Khách không sửa Phần 1 được nữa. Bước tiếp theo là buổi gặp, câu hỏi Phần 2 nằm sẵn trong tab Buổi gặp.', canOpen: true };
       if (v32 && j && st === 2) return { title: 'Chốt Phần 2', label: 'Xong buổi gặp, chốt Phần 2', then: aiOn() ? 'Khách không sửa Phần 2 được nữa. AI bắt đầu viết nháp báo cáo.' : 'Khách không sửa Phần 2 được nữa. Bước tiếp theo là anh chị viết báo cáo.' };
-      if (st < maxStageOf(c)) return { title: 'Duyệt ' + partName(st), label: 'Duyệt và mở ' + partName(st + 1), then: 'Khách không sửa ' + partName(st) + ' được nữa, ' + partName(st + 1) + ' mở trên link của khách.' };
-      return { title: 'Chốt ' + partName(st), label: 'Chốt ' + partName(st), then: 'Khách không sửa phần này được nữa.' };
+      if (st < maxStageOf(c)) return { title: 'Duyệt ' + partName(c, st), label: 'Duyệt và mở ' + partName(c, st + 1), then: 'Khách không sửa ' + partName(c, st) + ' được nữa, ' + partName(c, st + 1) + ' mở trên link của khách.' };
+      return { title: 'Chốt ' + partName(c, st), label: 'Chốt ' + partName(c, st), then: 'Khách không sửa phần này được nữa.' };
     }
     function finishCard(c, P) {
       var f = finishInfo(c, P.st), sum = String(P.review.approved_summary || '').trim();
       var approved = isLocked(c, P.st) && !(P.st === 1 && stepOf(c).phase === 0);
       if (approved) {
-        return '<div class="card card--pad row row--between"><div><h2 class="sec-title">' + partName(P.st) + ' đã duyệt</h2><p class="sec-desc">' + (sum ? 'Có bản tóm tắt đã thống nhất.' : 'Cần sửa lại thì mở khóa ở mục Hồ sơ.') + '</p></div><div class="row">' +
+        return '<div class="card card--pad row row--between"><div><h2 class="sec-title">' + partName(c, P.st) + ' đã duyệt</h2><p class="sec-desc">' + (sum ? 'Có bản tóm tắt đã thống nhất.' : 'Cần sửa lại thì mở khóa ở mục Hồ sơ.') + '</p></div><div class="row">' +
           (sum ? btnHtml({ label: 'Copy tóm tắt gửi khách', act: 'copy-summary', arg: P.st }, 'btn-sec btn-sm') : '') + btnHtml({ label: 'Ghi chú và tóm tắt', act: 'finish', arg: P.st }, 'btn-sec btn-sm') + '</div></div>';
       }
-      return '<div class="card card--pad row row--between"><div style="flex:1 1 320px"><h2 class="sec-title">' + f.title + '</h2><p class="sec-desc">' + (P.submitted ? '' : 'Khách chưa bấm gửi. ') + f.then + '</p></div>' +
-        btnHtml({ label: f.title, act: 'finish', arg: P.st }, P.submitted ? 'btn-primary' : 'btn-sec') + '</div>';
+      return '<div class="card card--pad row row--between"><div style="flex:1 1 320px"><h2 class="sec-title">' + f.title + '</h2><p class="sec-desc">' + (P.submitted || askedInPerson(c, P.st) ? '' : 'Khách chưa bấm gửi. ') + f.then + '</p></div>' +
+        '<div class="row">' + (isOnline(c) && P.submitted ? btnHtml({ label: 'Copy tin hỏi thêm', act: 'copy-more', arg: P.st }, 'btn-sec') : '') + btnHtml({ label: f.title, act: 'finish', arg: P.st }, P.submitted || askedInPerson(c, P.st) ? 'btn-primary' : 'btn-sec') + '</div></div>';
     }
     function openFinish(c, st) {
       var P = partOf(c, st, S.round), f = finishInfo(c, st), r = P.review, done = isLocked(c, st) && !(st === 1 && stepOf(c).phase === 0);
-      openModal('<h2>' + (done ? 'Ghi chú và tóm tắt ' + partName(st) : f.title) + '</h2>' + (done ? '' : '<p class="muted">' + esc(f.then) + '</p>') +
+      openModal('<h2>' + (done ? 'Ghi chú và tóm tắt ' + partName(c, st) : f.title) + '</h2>' + (done ? '' : '<p class="muted">' + esc(f.then) + '</p>') +
         '<form data-form="finish" data-arg="' + st + '"><div class="section" style="margin-top:18px"><div class="fld">Kiểm lại trước khi duyệt</div>' + checklistLabelsFor(c, st).slice(0, 4).map(function (t, i) {
           return '<label class="check"><input type="checkbox" name="c' + (i + 1) + '"' + (r['check_' + (i + 1)] ? ' checked' : '') + '><span>' + esc(t) + '</span></label>';
         }).join('') + '</div>' +
         '<div class="section"><label class="fld" for="fSum">Tóm tắt đã thống nhất với khách <small>(không bắt buộc)</small></label><textarea id="fSum" class="inp">' + esc(r.approved_summary || '') + '</textarea></div>' +
         '<div class="section"><label class="fld" for="fNote">Ghi chú riêng <small>(khách không thấy)</small></label><textarea id="fNote" class="inp" style="min-height:80px">' + esc(r.review_note || '') + '</textarea></div>' +
+        (f.canOpen && !done ? '<label class="check section"><input type="checkbox" id="fOpenNext"><span>Cho khách trả lời trước Phần 2 trên link</span></label>' : '') +
         '<div class="form-foot"><button class="btn btn-sec" data-act="finish-save" data-arg="' + st + '" type="button">' + (done ? 'Lưu' : 'Lưu, chưa duyệt') + '</button>' + (done ? '' : '<button class="btn btn-primary" type="submit">' + f.label + '</button>') + '</div></form>', true);
     }
 
@@ -1463,6 +1529,7 @@
       var flags = (r.flags || []).map(function (f) { return FLAG_LABELS[f] || f; });
       var typed = q.mode === 'live' || !ok || S.openAnswer === q.code || S.liveDrafts[dk] !== undefined;
       var probes = (Array.isArray(q.probes) ? q.probes : String(q.probes || '').split('|')).map(function (x) { return String(x).trim(); }).filter(Boolean);
+      if (q.self_follow) probes.unshift(interpolateVars(q.self_follow, c));
 
       var html = '<div class="meet-bar">' + partPicker(c) + '<div class="row"><span id="clock" class="clock' + (target && elapsed(t) > target * 60000 ? ' over' : '') + '">' + clock(elapsed(t)) + '</span>' +
         '<button class="btn btn-sec btn-sm" data-act="clock" type="button">' + (t && t.start ? 'Tạm dừng' : elapsed(t) ? 'Chạy tiếp' : 'Bắt đầu tính giờ') + '</button>' +
@@ -1473,7 +1540,8 @@
       }).join('') + '</div>' +
         '<div class="ask-label">Câu ' + (i + 1) + (asked ? '. Đã hỏi ' + asked + '/' + P.qs.length + ' câu' : '') + '</div><h2 class="ask-q">' + esc(interpolateVars(q.question_live || q.question_self, c)) + '</h2>';
       if (ok && q.mode !== 'live') {
-        html += '<div class="said"><span>Khách đã viết' + (flags.length ? ' (' + esc(flags.join(', ').toLowerCase()) + ')' : '') + '</span><div>' + linkify(plainQuote(r.answer)) + '</div></div>';
+        html += '<div class="said"><span>Khách đã viết' + (flags.length ? ' (' + esc(flags.join(', ').toLowerCase()) + ')' : '') + '</span><div>' + linkify(plainQuote(r.answer)) + '</div>' +
+          (String(r.answer_extra || '').trim() ? '<span>' + (q.self_follow ? esc(interpolateVars(q.self_follow, c)) : 'Khách bổ sung') + '</span><div>' + linkify(r.answer_extra.trim()) + '</div>' : '') + '</div>';
       }
       if (typed) {
         var manual = ok && q.mode !== 'live';
@@ -1489,7 +1557,7 @@
       }
       html += '<div class="form-foot"><button class="btn btn-sec" data-act="q" data-arg="' + (i - 1) + '" type="button"' + (i ? '' : ' disabled') + '>Câu trước</button>' +
         (i < P.qs.length - 1 ? '<button class="btn btn-primary" data-act="q-next" data-arg="' + (i + 1) + '" type="button">Câu tiếp theo</button>'
-          : (isOpen(c, S.st) && !isLocked(c, S.st) ? '<button class="btn btn-primary" data-act="finish" data-arg="' + S.st + '" type="button">Xong buổi gặp</button>' : '')) + '</div></div>';
+          : ((isOpen(c, S.st) || (askedInPerson(c, S.st) && isLocked(c, 1))) && !isLocked(c, S.st) ? '<button class="btn btn-primary" data-act="finish" data-arg="' + S.st + '" type="button">Xong buổi gặp</button>' : '')) + '</div></div>';
 
       // Cột phải: ghi nhanh
       var d = S.noteDrafts[cid] || {}, notes = P.notes.filter(function (n) { return n.code !== 'PREP'; }).slice().reverse();
@@ -1565,7 +1633,7 @@
       if (sub === 'S3-BRIEF' || sub === 'S3-ANALYSIS') return '<div class="card"><div class="empty"><strong>AI đang viết nháp</strong>Xong việc, báo cáo hiện ở đây để anh chị duyệt.</div></div>';
       if (!writable && !ready && !after) {
         var s = stepOf(c);
-        return '<div class="card"><div class="empty"><strong>Chưa tới bước báo cáo</strong>Báo cáo mở sau khi anh chị chốt Phần 2. Hiện tại: ' + esc(s.title.charAt(0).toLowerCase() + s.title.slice(1)) + '.</div></div>' + reference(c, null);
+        return '<div class="card"><div class="empty"><strong>Chưa tới bước báo cáo</strong>Báo cáo mở sau khi anh chị chốt ' + (isOnline(c) ? 'bài phỏng vấn' : 'Phần 2') + '. Hiện tại: ' + esc(s.title.charAt(0).toLowerCase() + s.title.slice(1)) + '.</div></div>' + reference(c, null);
       }
       var v = S.view[cid];
       if (!v) { loadView(cid); return '<div class="card"><div class="empty"><strong>Đang mở báo cáo</strong></div></div>'; }
@@ -1620,11 +1688,12 @@
       var time = c.branch === 'B' || (c.branch !== 'A' && by.Q03B && !by.Q03A) ? 'Q03B' : 'Q03A';
       return [
         ['Mục tiêu 6–12 tháng', by.Q15],
-        ['Quỹ thời gian và mức sẵn sàng', by[time]],
+        ['Quỹ thời gian và mức sẵn sàng', by[time]]
+      ].concat(isOnline(c) || by.ON_NGANSACH ? [['Ngân sách mỗi tháng', by.ON_NGANSACH]] : [], [
         ['Nguyên tắc', by.Q11],
         ['Ranh giới riêng tư', by.Q13],
         ['Tuyên bố định vị', by.Q22]
-      ];
+      ]);
     }
     function reference(c, v) {
       var html = '';
@@ -1632,7 +1701,7 @@
         return '<div class="fact"><h3>' + a[0] + '</h3><div class="' + (a[1] ? '' : 'none') + '">' + (a[1] ? linkify(a[1]) : 'Khách chưa trả lời') + '</div></div>';
       }).join('') + '</div></details>';
       var sums = stageRange(c).map(function (st) { return [st, reviewsOf(c.client_id).filter(function (r) { return r.stage === st && String(r.approved_summary || '').trim(); }).pop()]; }).filter(function (x) { return x[1]; });
-      if (sums.length) html += '<details class="card fold"><summary>Tóm tắt đã thống nhất</summary><div class="fold-body">' + sums.map(function (x) { return '<div class="fact"><h3>' + partName(x[0]) + '</h3><div>' + linkify(x[1].approved_summary.trim()) + '</div></div>'; }).join('') +
+      if (sums.length) html += '<details class="card fold"><summary>Tóm tắt đã thống nhất</summary><div class="fold-body">' + sums.map(function (x) { return '<div class="fact"><h3>' + partName(c, x[0]) + '</h3><div>' + linkify(x[1].approved_summary.trim()) + '</div></div>'; }).join('') +
         '<div style="margin-top:16px">' + btnHtml({ label: 'In hồ sơ tóm tắt', act: 'summary-print' }, 'btn-sec btn-sm') + '</div></div></details>';
       var notes = notesOf(c.client_id).filter(function (n) { return n.code !== 'PREP'; });
       if (notes.length) html += '<details class="card fold"><summary>Ghi chú buổi gặp (' + notes.length + ')</summary><div class="fold-body">' + notes.map(noteHtml).join('') + '</div></details>';
@@ -1661,10 +1730,11 @@
       return '<form data-form="profile" data-arg="' + esc(c.client_id) + '" data-guard><div class="card card--pad"><h2 class="sec-title" style="margin-bottom:20px">Thông tin khách</h2><div class="form-grid">' +
         inp('pName', 'Họ tên', c.name) + sel('pSal', 'Xưng hô', [['', 'Anh chị'], ['anh', 'Anh'], ['chị', 'Chị']], salOf(c)) + inp('pField', 'Lĩnh vực', c.field) + inp('pPhone', 'Số điện thoại hoặc Zalo', c.phone, { attr: ' inputmode="tel"' }) +
         inp('pEmail', 'Email', c.email, { attr: ' type="email"' }) + inp('pDue', 'Hạn trả lời', c.deadline, { attr: ' placeholder="20/12/2026"' }) +
+        (isV32Client(c) ? sel('pFormat', 'Hình thức phỏng vấn', [['online', FORMATS.online], ['meet', FORMATS.meet]], isOnline(c) ? 'online' : 'meet') : '') +
         '<div class="full"><label class="fld" for="pIntro">Lời nhắn riêng ở trang khách</label><textarea id="pIntro" class="inp" style="min-height:90px">' + esc(c.intro || '') + '</textarea></div></div></div>' +
         '<details class="card fold"><summary>Mở và khóa từng phần</summary><div class="fold-body"><p class="li-sub" style="margin-bottom:14px">Bình thường các phần tự mở khi anh chị duyệt. Chỉ chỉnh ở đây khi cần cho khách sửa lại.</p>' + stageRange(c).map(function (st) {
           var cur = isLocked(c, st) ? 'locked' : isOpen(c, st) ? 'open' : 'closed';
-          return '<div class="row row--between" style="padding:8px 0"><label for="pSt' + st + '"><strong>' + partName(st) + '</strong> <span class="muted">' + esc(stageTitleOf(c, st)) + '</span></label><select id="pSt' + st + '" class="inp inp--auto" data-stage="' + st + '"><option value="closed"' + (cur === 'closed' ? ' selected' : '') + '>Chưa mở</option><option value="open"' + (cur === 'open' ? ' selected' : '') + '>Khách đang trả lời</option><option value="locked"' + (cur === 'locked' ? ' selected' : '') + '>Đã khóa</option></select></div>';
+          return '<div class="row row--between" style="padding:8px 0"><label for="pSt' + st + '"><strong>' + partName(c, st) + '</strong> <span class="muted">' + esc(stageTitleOf(c, st)) + '</span></label><select id="pSt' + st + '" class="inp inp--auto" data-stage="' + st + '"><option value="closed"' + (cur === 'closed' ? ' selected' : '') + '>Chưa mở</option><option value="open"' + (cur === 'open' ? ' selected' : '') + '>Khách đang trả lời</option><option value="locked"' + (cur === 'locked' ? ' selected' : '') + '>Đã khóa</option></select></div>';
         }).join('') + '</div></details>' +
         '<details class="card fold"><summary>Tùy chỉnh câu hỏi và trạng thái</summary><div class="fold-body"><div class="form-grid">' +
         sel('pBranch', 'Nhóm khách', [['', 'Tự nhận theo câu trả lời'], ['A', 'Nhóm A'], ['B', 'Nhóm B']], c.branch || '') + sel('pStatus', 'Trạng thái hồ sơ', [['active', 'Đang làm việc'], ['closed', 'Đã đóng'], ['archived', 'Lưu trữ']], has(['closed', 'archived'], c.status) ? c.status : 'active') +
@@ -1759,7 +1829,8 @@
         markNudged(p[0]);
       },
       'copy-next': function (b, a) { var p = a.split('|'); closeModal(); copyText(nextPartText(clientOf(p[0]), p[1]), 'Đã copy tin nhắn, dán vào Zalo gửi khách'); },
-      'copy-answers': function () { copyText(answersText(clientOf(S.cid), S.st), 'Đã copy câu trả lời ' + partName(S.st)); },
+      'copy-answers': function () { var c = clientOf(S.cid); copyText(answersText(c, S.st), 'Đã copy câu trả lời ' + partName(c, S.st)); },
+      'copy-more': function (b, a) { var t = askMoreText(clientOf(S.cid), parseInt(a, 10)); copyText(t, t.indexOf('một ý: ') === -1 ? 'Đã copy tin hỏi thêm, dán vào Zalo gửi khách' : 'Đã copy tin. Anh chị ghi thêm câu muốn hỏi rồi gửi khách'); },
       'copy-summary': function (b, a) { var c = clientOf(S.cid), st = parseInt(a, 10); copyText(summaryText(c, st, partOf(c, st, S.round).review.approved_summary), 'Đã copy bản tóm tắt'); },
 
       'edit-answer': function (b, a) {
@@ -1834,14 +1905,14 @@
         var c = clientOf(S.cid);
         function fact(t, x) { return '<div class="fact"><h3>' + esc(t) + '</h3><div>' + esc(x) + '</div></div>'; }
         printHtml('Hồ sơ chiến lược thương hiệu cá nhân – ' + c.name, c.field || '', anchorsOf(c).filter(function (a) { return a[1]; }).map(function (a) { return fact(a[0], a[1]); }).join('') +
-          stageRange(c).map(function (st) { var r = reviewsOf(c.client_id).filter(function (x) { return x.stage === st && String(x.approved_summary || '').trim(); }).pop(); return r ? fact('Tóm tắt ' + partName(st), r.approved_summary) : ''; }).join(''));
+          stageRange(c).map(function (st) { var r = reviewsOf(c.client_id).filter(function (x) { return x.stage === st && String(x.approved_summary || '').trim(); }).pop(); return r ? fact('Tóm tắt ' + partName(c, st), r.approved_summary) : ''; }).join(''));
       },
       'ai-draft': function (b) { var cid = S.cid; confirmBox('Nhờ AI viết nháp?', 'AI đọc toàn bộ câu trả lời và ghi chú. Báo cáo vẫn chờ anh chị duyệt.', 'Cho AI viết', function () { act('ccJourneyEvent', { client_id: cid, event: 'RUN_DIAGNOSIS' }, b, function () { tickThen('AI đã nhận việc', cid); }); }); },
       'gate-undo': function (b, a) { var cid = S.cid; confirmBox('Thu hồi báo cáo?', 'Khách sẽ không còn thấy báo cáo trên link.', 'Thu hồi', function () { act('ccUndoGate', { gate_id: a }, b, function () { afterChange('Đã thu hồi báo cáo', cid); }); }); },
 
       'client-add': function () {
         var t = (S.snap && S.snap.templates) || {}, names = { v32: 'Bộ câu hỏi chuẩn', 'v32-solo': 'Chuẩn, thêm phần cho người làm một mình', 'v32-sme': 'Chuẩn, thêm phần cho chủ doanh nghiệp', 'v32-platform': 'Chuẩn, thêm phần cho người xây nền tảng' };
-        openModal('<h2>Thêm khách</h2><form data-form="client-new"><div class="form-grid"><div class="full"><label class="fld" for="nName">Họ tên</label><input id="nName" class="inp" autocomplete="off"></div>' +
+        openModal('<h2>Thêm khách</h2><form data-form="client-new"><div style="margin:16px 0 20px">' + formatPicker('nFmt', '') + '</div><div class="form-grid"><div class="full"><label class="fld" for="nName">Họ tên</label><input id="nName" class="inp" autocomplete="off"></div>' +
           '<div><label class="fld" for="nSal">Xưng hô</label><select id="nSal" class="inp"><option value="">Anh chị</option><option value="anh">Anh</option><option value="chị">Chị</option></select></div><div><label class="fld" for="nField">Lĩnh vực</label><input id="nField" class="inp"></div>' +
           '<div><label class="fld" for="nEmail">Email</label><input id="nEmail" class="inp" type="email"></div><div><label class="fld" for="nDue">Hạn trả lời</label><input id="nDue" class="inp" placeholder="20/12/2026"></div></div>' +
           '<details class="probes"><summary>Bộ câu hỏi và lời nhắn riêng</summary><div class="form-grid" style="margin-top:14px"><div class="full"><label class="fld" for="nTpl">Bộ câu hỏi</label><select id="nTpl" class="inp">' + Object.keys(t).map(function (k) { return '<option value="' + esc(k) + '"' + (k === 'v32' ? ' selected' : '') + '>' + esc(names[k] || k + ' – ' + String(t[k].description || '').slice(0, 50)) + '</option>'; }).join('') +
@@ -1866,7 +1937,7 @@
       'lead-undo': function (b, a) { act('ccLeadUndo', { lead_id: a }, b, function () { afterChange('Đã hoàn tác, đăng ký chờ anh chị duyệt lại'); }); },
       'lead-copypay': function (b, a) {
         var l = leadOf(a), who = l.salutation || 'anh chị';
-        copyText('Chào ' + who + ' ' + l.name + ', nhu cầu ' + who + ' chia sẻ phù hợp với buổi chẩn đoán 1:1 (90 phút). Mã QR thanh toán và lịch hẹn ở đây: ' + l.link + '\nNội dung chuyển khoản: ' + l.pay_code, 'Đã copy tin nhắn, dán vào Zalo gửi khách');
+        copyText('Chào ' + who + ' ' + l.name + ', nhu cầu ' + who + ' chia sẻ phù hợp với ' + (l.format === 'online' ? 'Expert Diagnostic theo hình thức phỏng vấn online. Mã QR thanh toán ở đây: ' : 'buổi chẩn đoán 1:1 (90 phút). Mã QR thanh toán và lịch hẹn ở đây: ') + l.link + '\nNội dung chuyển khoản: ' + l.pay_code, 'Đã copy tin nhắn, dán vào Zalo gửi khách');
       },
       'lead-copyask': function (b, a) {
         var l = leadOf(a), who = l.salutation || 'anh chị';
@@ -1874,13 +1945,8 @@
       },
       'lead-paid': function (b, a) {
         var l = leadOf(a);
-        confirmBox('Đã nhận tiền của ' + l.name + '?', 'Kiểm tra giao dịch có nội dung ' + l.pay_code + '. Xác nhận xong, hệ thống tạo hồ sơ' + (l.email ? ' và gửi khách link Phần 1 qua email.' : '. Khách không có email nên anh chị copy link gửi qua Zalo.'), 'Đã nhận tiền', function () {
-          act('ccLeadMarkPaid', { lead_id: a }, b, function () {
-            // Email gửi ngầm, anh chị không phải chờ
-            callServer('ccRunTickNow', [], function () {}, function () {});
-            afterChange(l.email ? 'Đã tạo hồ sơ khách và gửi link Phần 1' : 'Đã tạo hồ sơ khách, anh chị gửi link qua Zalo nhé');
-          });
-        });
+        openModal('<h2>Đã nhận tiền của ' + esc(l.name) + '?</h2><p class="muted">Kiểm tra giao dịch có nội dung ' + esc(l.pay_code) + '. Xác nhận xong, hệ thống tạo hồ sơ' + (l.email ? ' và gửi khách link phỏng vấn qua email.' : '. Khách không có email nên anh chị copy link gửi qua Zalo.') + '</p>' +
+          '<form data-form="lead-paid" data-arg="' + esc(a) + '"><div class="section">' + formatPicker('paidFmt', l.format) + '</div><div class="form-foot"><span class="err" id="paidErr" role="alert"></span><button class="btn btn-primary" type="submit">Đã nhận tiền, tạo hồ sơ</button></div></form>');
       }
     };
     /** Chạy ngay việc tự động rồi tải lại; động cơ bận thì vẫn tải lại bình thường. */
@@ -1961,11 +2027,13 @@
             act('ccJourneyEvent', { client_id: c.client_id, event: 'SESSION2_DONE' }, btn, function () {
               closeModal();
               enterClient(c.client_id, 'report');
-              (aiOn() ? tickThen : afterChange)('Đã chốt Phần 2', c.client_id);
+              (aiOn() ? tickThen : afterChange)('Đã chốt ' + partName(c, 2), c.client_id);
             });
           });
           return;
         }
+        var meetNext = finishInfo(c, st).canOpen && !($('fOpenNext') && $('fOpenNext').checked);
+        if (meetNext) p.open_next = false;
         act('ccCompleteAndOpenNextStage', p, btn, function (res) {
           saveReviewLocal(p, res);
           c.stages_open = res.stages_open || c.stages_open;
@@ -1973,7 +2041,7 @@
           closeModal();
           enterClient(c.client_id, 'overview');
           if (res.opened_stage) partOpened(c, res.opened_stage);
-          else afterChange('Đã chốt ' + partName(st), c.client_id);
+          else afterChange(meetNext ? 'Đã duyệt Phần 1, sẵn sàng cho buổi gặp' : 'Đã chốt ' + partName(c, st), c.client_id);
         });
       },
       report: function (f, a, btn) {
@@ -1998,8 +2066,9 @@
       profile: function (f, cid, btn) {
         var c = clientOf(cid), open = [], locked = [];
         if (!$('pName').value.trim()) { showToast('Anh chị chưa nhập họ tên'); $('pName').focus(); return; }
-        Array.prototype.forEach.call(f.querySelectorAll('[data-stage]'), function (s) { var n = parseInt(s.getAttribute('data-stage'), 10); if (s.value !== 'closed') open.push(n); if (s.value === 'locked') locked.push(n); });
+        Array.prototype.forEach.call(f.querySelectorAll('[data-stage]'), function (s) { var n = parseInt(s.getAttribute('data-stage'), 10); var part1 = isOnline(c) && n === 2, hidden = s.value === 'locked' && isLocked(c, n) && !isOpen(c, n); if (s.value !== 'closed' && !hidden) { if (part1) open.push(1); open.push(n); } if (s.value === 'locked') { if (part1) locked.push(1); locked.push(n); } });
         var p = { client_id: cid, name: $('pName').value, salutation: $('pSal').value, field: $('pField').value, phone: $('pPhone').value, email: $('pEmail').value, deadline: $('pDue').value, intro: $('pIntro').value, branch: $('pBranch').value, include: $('pInc').value, exclude: $('pExc').value, show_probes: $('pProbes').checked, stages_open: open, stages_locked: locked };
+        if ($('pFormat')) p.format = $('pFormat').value;
         var was = has(['closed', 'archived'], c.status) ? c.status : 'active';
         if ($('pStatus').value !== was) p.status = $('pStatus').value;
         var auto = $('pAuto') && $('pAuto').checked !== Boolean((journeyOf(cid) || {}).autopilot) ? $('pAuto').checked : null;
@@ -2010,9 +2079,11 @@
       },
       'client-new': function (f, a, btn) {
         var name = $('nName').value.trim(), dup = clients().filter(function (c) { return String(c.name || '').trim().toLowerCase() === name.toLowerCase() && c.status !== 'archived'; })[0];
+        var fmt = pickedFormat(f, 'nFmt');
+        if (!fmt) { $('nErr').textContent = 'Anh chị chọn hình thức phỏng vấn.'; return; }
         if (!name) { $('nErr').textContent = 'Anh chị nhập họ tên khách.'; $('nName').focus(); return; }
         if (dup && f.getAttribute('data-dup') !== name) { f.setAttribute('data-dup', name); $('nErr').textContent = 'Đã có khách tên này (' + dup.client_id + '). Bấm Tạo hồ sơ lần nữa nếu vẫn muốn thêm.'; return; }
-        act('ccCreateClient', { name: name, salutation: $('nSal').value, field: $('nField').value, template: $('nTpl').value, deadline: $('nDue').value, email: $('nEmail').value, intro: $('nIntro').value }, btn, function (res) {
+        act('ccCreateClient', { format: fmt, name: name, salutation: $('nSal').value, field: $('nField').value, template: $('nTpl').value, deadline: $('nDue').value, email: $('nEmail').value, intro: $('nIntro').value }, btn, function (res) {
           if (res.client) S.snap.clients.push(res.client);
           closeModal();
           S.guard = false;
@@ -2026,6 +2097,16 @@
         if (!p.name || (!p.phone && !p.email) || !p.need) { $('lErr').textContent = 'Cần họ tên, số điện thoại hoặc email, và điều khách cần.'; return; }
         act('ccCreateLead', p, btn, function (r) { closeModal(); S.leadFilter = ''; if (r && r.lead_id) { S.scr = 'lead'; S.leadId = r.lead_id; } afterChange(r && r.duplicate ? 'Người này đã đăng ký, đã gộp thông tin' : 'Đã lưu đăng ký'); });
       },
+      'lead-paid': function (f, id, btn) {
+        var l = leadOf(id), fmt = pickedFormat(f, 'paidFmt');
+        if (!fmt) { $('paidErr').textContent = 'Anh chị chọn hình thức phỏng vấn.'; return; }
+        act('ccLeadMarkPaid', { lead_id: id, format: fmt }, btn, function () {
+          closeModal();
+          // Email gửi ngầm, anh chị không phải chờ
+          callServer('ccRunTickNow', [], function () {}, function () {});
+          afterChange(l.email ? 'Đã tạo hồ sơ khách và gửi link' : 'Đã tạo hồ sơ khách, anh chị gửi link qua Zalo nhé');
+        });
+      },
       'lead-decide': function (f, id, btn) {
         var d = f.elements.outcome.value, p = { lead_id: id, outcome: d };
         if (!d) return;
@@ -2033,7 +2114,11 @@
           p.questions = $('leadQs').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
           if (!p.questions.length) { $('leadErr').textContent = 'Anh chị nhập ít nhất một câu hỏi.'; $('leadQs').focus(); return; }
         }
-        act('ccLeadDecide', p, btn, function () { afterChange((leadOf(id) || {}).email ? { QUALIFIED: 'Đã mời khách thanh toán và đặt lịch', PENDING_INFO: 'Đã gửi câu hỏi cho khách', NURTURE: 'Đã hẹn xem lại sau', DISQUALIFIED: 'Đã trả lời khách' }[d] : 'Đã lưu quyết định, anh chị nhắn khách qua Zalo nhé'); });
+        if (d === 'QUALIFIED') {
+          p.format = pickedFormat(f, 'lFmt');
+          if (!p.format) { $('leadErr').textContent = 'Anh chị chọn hình thức phỏng vấn.'; return; }
+        }
+        act('ccLeadDecide', p, btn, function () { afterChange((leadOf(id) || {}).email ? { QUALIFIED: p.format === 'online' ? 'Đã mời khách thanh toán' : 'Đã mời khách thanh toán và đặt lịch', PENDING_INFO: 'Đã gửi câu hỏi cho khách', NURTURE: 'Đã hẹn xem lại sau', DISQUALIFIED: 'Đã trả lời khách' }[d] : 'Đã lưu quyết định, anh chị nhắn khách qua Zalo nhé'); });
       }
     };
 
@@ -2065,14 +2150,20 @@
           $('pickBar').innerHTML = pickBarInner();
           return;
         }
+        if (t.type === 'radio' && t.closest('.choice')) {
+          Array.prototype.forEach.call(t.form.elements[t.name], function (x) { x.closest('.choice').classList.toggle('on', x.checked); });
+          var err = t.form.querySelector('.err');
+          if (err) err.textContent = '';
+        }
         if (t.name === 'outcome' || t.name === 'gate') {
-          Array.prototype.forEach.call(t.form.querySelectorAll('.choice'), function (c) { c.classList.toggle('on', c.contains(t)); });
           if (t.name === 'gate') {
             $('gateNoteBox').classList.toggle('hidden', t.value === 'PASS');
             $('gateSubmit').disabled = false;
             $('gateSubmit').textContent = t.value === 'HOLD' ? 'Giữ báo cáo lại' : 'Gửi báo cáo cho khách';
           } else {
             $('leadAsk').classList.toggle('hidden', t.value !== 'PENDING_INFO');
+            $('leadFmt').classList.toggle('hidden', t.value !== 'QUALIFIED');
+            if (t.value === 'QUALIFIED') $('leadFmt').scrollIntoView({ block: 'center', behavior: 'smooth' });
             if ($('leadBank')) $('leadBank').classList.toggle('hidden', t.value !== 'QUALIFIED');
             $('leadSubmit').disabled = false;
             $('leadSubmit').textContent = { QUALIFIED: 'Mời khách', PENDING_INFO: 'Gửi câu hỏi', NURTURE: 'Hẹn xem lại', DISQUALIFIED: 'Từ chối' }[t.value];
@@ -2121,12 +2212,15 @@
       var el = $('thcn-bootstrap'), raw = el ? String(el.textContent || '').trim() : '';
       if (raw.charAt(0) === '{') { try { start(JSON.parse(raw)); return; } catch (e) {} }
       if (isStandaloneWebMode() && !getStoredAdminPin()) { showPinGate(''); return; }
-      var cached = readCachedSnapshot();
+      var cached = readCachedSnapshot(), want = String(window.location.hash || '');
       if (cached) start(cached); else render();
+      // Link tới khách hoặc đăng ký mới mà bản lưu trên máy chưa có: đợi dữ liệu mới rồi mở đúng hồ sơ đó
+      var missed = Boolean(cached) && /^#(c|lead)=/.test(want) && S.scr === 'today';
       var first = !cached;
       callServer('ccLoadSnapshot', [], function (s) {
         if (first) { start(s); return; }
         setSnapshot(s);
+        if (missed && S.scr === 'today') { try { history.replaceState(null, '', want); } catch (e) {} if (readHash()) { render(); return; } }
         if (isTyping()) renderNav(); else render(true);
       }, function (e) {
         if (!cached) { S.loadError = e && e.message ? e.message : String(e); render(); }

@@ -395,7 +395,6 @@ function buildAiDossier_(clientId, anonymize) {
   allStages.stages_open = [];
   for (var st = 1; st <= maxStage; st++) allStages.stages_open.push(st);
   allStages.stages_locked = [];
-  var resolved = resolveClientQuestions_(allStages, bundle, { includeLive: true });
   // Câu thiếu chỉ tính trong phạm vi đang chẩn đoán: v32 = Chuẩn bị · Buổi 1 · Buổi 2, hoặc phần khách đã được mở.
   var openMax = client.stages_open.length ? Math.max.apply(null, client.stages_open) : 1;
   var missingMax = Math.max(isV32Client_(client) ? V32_DIAGNOSIS_MAX_STAGE : maxStage, openMax);
@@ -409,6 +408,9 @@ function buildAiDossier_(clientId, anonymize) {
     if ((String(r.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND) !== DEFAULT_ROUND) return;
     resp[String(r.code || '').trim()] = r;
   });
+  var answeredCodes = {};
+  Object.keys(resp).forEach(function (code) { if (String(resp[code].answer || '').trim()) answeredCodes[code] = true; });
+  var resolved = resolveClientQuestions_(allStages, bundle, { includeLive: true, answered: answeredCodes });
 
   var j = getJourney_(clientId);
   var mdStatus = (j && j.module_d_status) || 'unreviewed';
@@ -434,7 +436,7 @@ function buildAiDossier_(clientId, anonymize) {
     lines.push('[' + q.code + '] ' + qText);
     lines.push('Trả lời: ' + ans);
     var extra = String(r.answer_extra || '').trim();
-    if (extra) lines.push('Dẫn chứng bổ sung: ' + extra);
+    if (extra) lines.push(extraLabel_(q, interp) + (q.self_follow ? '\nTrả lời: ' : ': ') + extra);
     var flags = parsePipeList_(r.flags);
     if (flags.length) lines.push('Hệ thống đánh dấu: ' + flags.join(', '));
     lines.push('');

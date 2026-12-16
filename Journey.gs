@@ -230,6 +230,11 @@ function journeyOnEvent_(clientId, event, data) {
       return getJourney_(clientId);
 
     case 'PORTAL_SUBMITTED':
+      // Khách online gửi một lần cả Phần 1 và Phần 2: tới lượt chuyên gia đọc bài
+      if (isOnlineClient_(client)) {
+        return parseInt(data.stage, 10) === P.DISCOVERY && ['S3-PREWORK', 'S3-BRIEF', 'S3-SESSION1'].indexOf(sub) !== -1
+          ? setJourney_(clientId, { substate: 'S3-SESSION2' }) : j;
+      }
       if (v32 && parseInt(data.stage, 10) === P.PREWORK && sub === 'S3-PREWORK') {
         // Khoá Pre-work chờ chuyên gia duyệt; TUYỆT ĐỐI KHÔNG tự mở phần Khám phá & Chẩn đoán (Stage 2)
         setPortalStages_(client, [P.PREWORK], [P.PREWORK]);
@@ -247,7 +252,11 @@ function journeyOnEvent_(clientId, event, data) {
 
     case 'SESSION2_DONE':
     case 'RUN_DIAGNOSIS':
-      if (v32) setPortalStages_(client, [P.PREWORK, P.DISCOVERY], [P.PREWORK, P.DISCOVERY]);
+      if (v32) {
+        // Phần 2 hỏi trong buổi gặp thì chưa từng hiện trên link: chốt xong vẫn để ẩn
+        var shown = client.stages_open.indexOf(P.DISCOVERY) !== -1;
+        setPortalStages_(client, shown ? [P.PREWORK, P.DISCOVERY] : [P.PREWORK], [P.PREWORK, P.DISCOVERY]);
+      }
       if (isAiPaused_()) return setJourney_(clientId, { substate: 'S3-WRITE', note: '' });
       startAiRun_(clientId, 'S3_DIAGNOSIS', data.by || 'consultant');
       return setJourney_(clientId, { substate: 'S3-ANALYSIS' });
@@ -715,11 +724,12 @@ function buildTodayTasks_(clients, journeyMap, runs, jobs) {
       tasks.push({ client_id: c.client_id, name: c.name, who: who, priority: priority, title: title, sub: subTxt || '', action: action, tone: tone || 'accent', substate: sub });
     }
     if (sub === 'S3-REPORT-READY') add(1, 'Đọc & duyệt báo cáo chẩn đoán', (paused ? 'Báo cáo đã viết xong. ' : 'AI đã viết xong. ') + 'Duyệt là báo cáo được gửi cho khách.', 'review_report', 'accent');
-    else if (sub === 'S3-WRITE') add(1, 'Viết báo cáo chẩn đoán', 'Buổi gặp đã xong. Viết báo cáo rồi duyệt gửi khách.', 'open_ai', 'accent');
+    else if (sub === 'S3-WRITE') add(1, 'Viết báo cáo chẩn đoán', (isOnlineClient_(c) ? 'Đã chốt bài phỏng vấn online. ' : 'Buổi gặp đã xong. ') + 'Viết báo cáo rồi duyệt gửi khách.', 'open_ai', 'accent');
     else if (sub === 'S3-AI-ERROR') add(0, 'AI gặp lỗi khi chẩn đoán', j.note || 'Bấm để xem lỗi và chạy lại.', 'open_ai', 'red');
     else if (sub === 'S3-HOLD') add(2, paused ? 'Sửa báo cáo đang tạm dừng' : 'Bổ sung dữ liệu rồi chạy lại AI', j.note || 'Báo cáo đang tạm dừng (G2 HOLD).', 'open_ai', 'amber');
     else if (sub === 'S3-SESSION1' && paused) add(1, 'Duyệt Phần 1 và mở Phần 2', 'Đọc câu trả lời Phần 1, duyệt xong thì Phần 2 mở trên link của khách.', 'open_session', 'accent');
     else if (sub === 'S3-SESSION1') add(2, 'Buổi 1 – Brief đã sẵn sàng', 'Mở Copilot để dẫn buổi gặp. Xong buổi bấm "Xong Buổi 1".', 'open_session', 'accent');
+    else if (sub === 'S3-SESSION2' && isOnlineClient_(c)) add(2, 'Đọc bài phỏng vấn online', 'Cần hỏi thêm thì nhắn khách, xong chốt bài để viết báo cáo.', 'open_session', 'accent');
     else if (sub === 'S3-SESSION2') add(2, 'Buổi 2 – Khách hàng, định vị & kinh doanh', paused ? 'Xong buổi bấm "Xong buổi gặp" để chuyển sang viết báo cáo.' : 'Xong buổi bấm "Xong Buổi 2" để AI chẩn đoán.', 'open_session', 'accent');
     else if (sub === 'S3-REPORT-SENT') add(3, 'Ghi lựa chọn của khách sau báo cáo', 'Khách có thể tự chọn trên link; hoặc anh chị ghi thay.', 'open_ai', 'accent');
     else if (sub === 'S4-RECEIVED') add(3, 'Khách đi tiếp – chuẩn bị thiết kế giải pháp', 'Khách đã xác nhận đi tiếp – chuẩn bị thiết kế giải pháp & chọn module (Stage 4).', 'open_ai', 'green');
@@ -728,7 +738,7 @@ function buildTodayTasks_(clients, journeyMap, runs, jobs) {
       if (!paused && !hasRun && c.status === 'submitted') add(4, 'Hồ sơ cũ đã nộp – có thể chạy AI chẩn đoán', 'Bấm để AI lập báo cáo từ câu trả lời hiện có.', 'open_ai', 'accent');
     } else if (sub === 'S3-PREWORK') {
       var created = Date.parse(c.created_at || '') || nowMs;
-      if (nowMs - created > reminderHrs * 3600 * 1000) add(3, 'Nhắc khách làm phần Chuẩn bị', 'Đã quá ' + reminderHrs + ' giờ chưa nộp.', 'nudge', 'amber');
+      if (nowMs - created > reminderHrs * 3600 * 1000) add(3, isOnlineClient_(c) ? 'Nhắc khách làm bài phỏng vấn' : 'Nhắc khách làm phần Chuẩn bị', 'Đã quá ' + reminderHrs + ' giờ chưa nộp.', 'nudge', 'amber');
     }
     if (sub === 'S3-BRIEF' || sub === 'S3-ANALYSIS') {
       running.push({ client_id: c.client_id, who: who, title: JOURNEY_SUBSTATES[sub].label });

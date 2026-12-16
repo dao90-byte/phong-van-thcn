@@ -92,6 +92,7 @@ function readLeads_() {
       undo_until: String(r.undo_until || ''), review_at: String(r.review_at || ''), booked_at: String(r.booked_at || ''),
       pay_claimed_at: String(r.pay_claimed_at || ''), paid_at: String(r.paid_at || ''), paid_amount: String(r.paid_amount || ''),
       payment_ref: String(r.payment_ref || ''), client_id: String(r.client_id || ''), dup_of: String(r.dup_of || ''),
+      format: String(r.format || '').trim().toLowerCase(),
       history: parseJsonSafe_(r.history, [])
     };
   });
@@ -317,7 +318,7 @@ function buildLeadPublicView_(lead) {
     lead_id: lead.lead_id, name: lead.name, salutation: leadWho_(lead), status: lead.status, has_email: Boolean(lead.email),
     brand: String(getConfigValue_('brand_name', '')), service: LEAD_SERVICES[lead.service] || '',
     questions: [], booking_url: '', qr_url: '', pay_code: '', price: 0, paid: Boolean(lead.paid_at),
-    pay_claimed: Boolean(lead.pay_claimed_at), booked: Boolean(lead.booked_at), client_link: ''
+    pay_claimed: Boolean(lead.pay_claimed_at), booked: Boolean(lead.booked_at), client_link: '', format: normalizeFormat_(lead.format)
   };
   var publicStatus = lead.status;
   // Quyết định AI còn trong thời gian hoàn tác → khách vẫn thấy "đang xem xét"
@@ -333,12 +334,15 @@ function buildLeadPublicView_(lead) {
       bin: String(getConfigValue_('bank_bin', '')), account: String(getConfigValue_('bank_account', '')),
       name: String(getConfigValue_('bank_account_name', ''))
     };
-    view.booking_url = String(getConfigValue_('booking_url', ''));
+    if (view.format !== 'online') view.booking_url = String(getConfigValue_('booking_url', ''));
   }
   if (publicStatus === 'CONVERTED' && lead.client_id) {
     var c = findClientById_(lead.client_id);
-    if (c) view.client_link = buildClientLink_(c.token, getClientAppBaseUrl_());
-    view.booking_url = String(getConfigValue_('booking_url', ''));
+    if (c) {
+      view.client_link = buildClientLink_(c.token, getClientAppBaseUrl_());
+      view.format = c.format;
+    }
+    if (view.format !== 'online') view.booking_url = String(getConfigValue_('booking_url', ''));
   }
   return view;
 }
@@ -528,6 +532,10 @@ function decideLead_(input) {
     if (qs.length) patch.missing = qs.slice(0, 5);
     else if (!(lead.missing || []).length) patch.missing = ['Anh chị có thể chia sẻ cụ thể hơn về tình hình hiện tại và kết quả mong muốn không?'];
   }
+  if (outcome === 'QUALIFIED' && input.format) {
+    ensureColumn_(TABS.LEADS, 'format');
+    patch.format = normalizeFormat_(input.format);
+  }
   updateLead_(lead.lead_id, patch, 'G1 ' + outcome + ' bởi ' + (isAi ? 'AI' : 'chuyên gia') + (input.rationale ? (': ' + input.rationale) : ''));
   var gateId = shortUid_('GT');
   appendRowByHeader_(TABS.GATES, {
@@ -581,7 +589,9 @@ function markLeadPaid_(leadId, info) {
   }
   info = info || {};
   var amount = info.amount || parseInt(getConfigValue_('price_diagnosis', '2900000'), 10) || 0;
+  var format = normalizeFormat_(info.format || lead.format);
   var created = ccCreateClient({
+    format: format,
     name: lead.name, field: lead.field || String(lead.answers.q1 || '').slice(0, 200), salutation: lead.salutation,
     email: lead.email, phone: lead.phone, lead_id: lead.lead_id
   });
@@ -632,7 +642,7 @@ function handleSepayWebhook_(secret, body) {
   if (!lock.tryLock(20000)) return { success: false };
   try {
     var res = markLeadPaid_(lead.lead_id, { amount: amount, ref: ref, via: 'SePay' });
-    notifyConsultantLead_(getLead_(lead.lead_id), 'Tiền về – đã tạo khách', lead.name + ' đã chuyển ' + amount + 'đ. Hệ thống tạo khách ' + res.client_id + ' và gửi link phần Chuẩn bị.');
+    notifyConsultantLead_(getLead_(lead.lead_id), 'Tiền về – đã tạo khách', lead.name + ' đã chuyển ' + amount + 'đ. Hệ thống tạo khách ' + res.client_id + ' và gửi link phỏng vấn.');
     return { success: true, matched: true, converted: true };
   } finally {
     lock.releaseLock();
@@ -682,10 +692,13 @@ function sendLeadEmail_(lead, kind) {
   } else if (kind === 'qualified') {
     var price = parseInt(getConfigValue_('price_diagnosis', '2900000'), 10) || 0;
     subject = 'Bước tiếp theo: buổi chẩn đoán thương hiệu cá nhân';
-    body = 'Chào ' + who + ' ' + lead.name + ',\n\nNhu cầu ' + who + ' chia sẻ phù hợp với buổi Expert Diagnostic (1:1, 90 phút). ' +
-      'Sau buổi, ' + who + ' nhận hồ sơ hiện trạng, bản đồ điểm nghẽn và 3 ưu tiên chiến lược.\n' +
+    var onl = lead.format === 'online';
+    if (onl) subject = 'Bước tiếp theo: phỏng vấn online về thương hiệu cá nhân';
+    body = 'Chào ' + who + ' ' + lead.name + ',\n\nNhu cầu ' + who + ' chia sẻ phù hợp với ' +
+      (onl ? 'Expert Diagnostic theo hình thức phỏng vấn online: ' + who + ' trả lời qua một đường link riêng, chia thành từng chặng ngắn. ' : 'buổi Expert Diagnostic (1:1, 90 phút). ') +
+      (onl ? 'Sau đó, ' : 'Sau buổi, ') + who + ' nhận hồ sơ hiện trạng, bản đồ điểm nghẽn và 3 ưu tiên chiến lược.\n' +
       'Phí: ' + formatVnd_(price) + ' (đã gồm VAT). Nội dung chuyển khoản: ' + leadPaymentCode_(lead.lead_id) + '\n' +
-      (link ? ('Mã QR thanh toán và lịch hẹn: ' + link + '\n') : '');
+      (link ? ((onl ? 'Mã QR thanh toán: ' : 'Mã QR thanh toán và lịch hẹn: ') + link + '\n') : '');
   } else if (kind === 'pending') {
     subject = 'Bổ sung một chút thông tin để chuyên gia tư vấn đúng hơn';
     body = 'Chào ' + who + ' ' + lead.name + ',\n\nĐể đề xuất đúng bước tiếp theo, ' + who + ' trả lời giúp vài câu ngắn:\n- ' +
@@ -708,6 +721,13 @@ function sendLeadEmail_(lead, kind) {
       'Bước 1 – Phần Chuẩn bị (khoảng 15 phút) giúp buổi gặp đi thẳng vào điều quan trọng nhất' + (clink ? (': ' + clink) : '.') + '\n' +
       (booking && !lead.booked_at ? ('Bước 2 – Chọn lịch buổi gặp: ' + booking + '\n') : '') +
       'Đường link này dùng cho cả hành trình, ' + who + ' lưu lại giúp nhé.';
+    if (c && isOnlineClient_(c)) {
+      subject = 'Đã nhận phí – mời ' + who + ' bắt đầu phỏng vấn online';
+      body = 'Chào ' + who + ' ' + lead.name + ',\n\nĐã nhận phí chẩn đoán. Cảm ơn ' + who + '!\n' +
+        'Bài phỏng vấn online của ' + who + ' ở đây' + (clink ? (': ' + clink) : '.') + '\n' +
+        'Bài chia thành từng chặng ngắn, câu trả lời tự lưu nên ' + who + ' nghỉ giữa chừng rồi làm tiếp lúc nào cũng được.\n' +
+        'Đường link này dùng cho cả hành trình, ' + who + ' lưu lại giúp nhé.';
+    }
   } else {
     return false;
   }
@@ -774,7 +794,7 @@ function buildLeadsSnapshot_() {
       scores: l.scores, score_total: l.score_total, ai_outcome: l.ai_outcome, ai_confidence: l.ai_confidence,
       ai_summary: l.ai_summary, missing: l.missing, decided_by: l.decided_by, decided_at: l.decided_at,
       undo_until: l.undo_until, review_at: l.review_at, booked_at: l.booked_at, pay_claimed_at: l.pay_claimed_at,
-      paid_at: l.paid_at, client_id: l.client_id, dup_of: l.dup_of, created_at: l.created_at,
+      format: l.format, paid_at: l.paid_at, client_id: l.client_id, dup_of: l.dup_of, created_at: l.created_at,
       link: buildLeadLink_(l.token), pay_code: leadPaymentCode_(l.lead_id), history: (l.history || []).slice(-8)
     };
   });
@@ -817,7 +837,7 @@ function requireLead_(input) {
 function ccLeadDecide(input) {
   var l = requireLead_(input);
   return withScriptLock_(function () {
-    return decideLead_({ lead_id: l.lead_id, outcome: input.outcome, rationale: input.rationale || '', decided_by: 'consultant', questions: input.questions || [] });
+    return decideLead_({ lead_id: l.lead_id, outcome: input.outcome, rationale: input.rationale || '', decided_by: 'consultant', format: input.format || '', questions: input.questions || [] });
   });
 }
 
@@ -838,7 +858,7 @@ function ccLeadSeen(input) {
 function ccLeadMarkPaid(input) {
   var l = requireLead_(input);
   return withScriptLock_(function () {
-    return markLeadPaid_(l.lead_id, { amount: parseInt(input.amount, 10) || 0, ref: input.ref || '', via: 'chuyên gia xác nhận' });
+    return markLeadPaid_(l.lead_id, { amount: parseInt(input.amount, 10) || 0, ref: input.ref || '', via: 'chuyên gia xác nhận', format: input.format || '' });
   });
 }
 

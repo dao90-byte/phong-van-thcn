@@ -225,6 +225,15 @@ function jobReminderPrework_(job) {
   }
   var link = buildClientLink_(client.token, getClientAppBaseUrl_());
   var who = (client.salutation || 'Anh chị');
+  if (isOnlineClient_(client)) {
+    MailApp.sendEmail(client.email,
+      'Nhắc nhẹ: bài phỏng vấn online',
+      'Chào ' + who + ' ' + client.name + ',\n\n' +
+      'Bài phỏng vấn online chia thành từng chặng ngắn, ' + who.toLowerCase() + ' làm dần lúc nào tiện cũng được. Những câu đã trả lời vẫn được lưu.\n' +
+      (link ? ('Mở tại đây: ' + link + '\n') : '') + '\nTrân trọng.');
+    logEvent_('INFO', 'REMINDER_SENT', client.client_id, '', 'online');
+    return { done: true };
+  }
   MailApp.sendEmail(client.email,
     'Nhắc nhẹ: phần Chuẩn bị trước buổi gặp',
     'Chào ' + who + ' ' + client.name + ',\n\n' +
