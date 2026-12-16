@@ -70,7 +70,27 @@ function retryJob_(jobId) {
 /** Điểm vào cho trigger thời gian (mỗi phút). */
 function orchestratorTick() {
   CacheService.getScriptCache().put('thcn_tick_alive', '1', 300);
-  return runOrchestrator_(TICK_BUDGET_MS_TRIGGER);
+  var stats = hasNoJobDue_() ? { processed: 0, idle: true } : runOrchestrator_(TICK_BUDGET_MS_TRIGGER);
+  try { prepareSessions_(); } catch (e) { logEvent_('WARN', 'PREPARE_SESSION_FAILED', '', '', e && e.message ? e.message : String(e)); }
+  return stats;
+}
+
+/**
+ * Nhịp trước đã đọc hàng đợi, chưa có việc nào đến hạn và từ đó không ai thêm việc: khỏi mở Google Sheet.
+ * Nhờ vậy nhịp rảnh chỉ tốn phần nhỏ của giây, không ăn hết hạn mức chạy nền mỗi ngày (90 phút với Gmail thường).
+ * Dù vậy cứ 10 phút vẫn đọc lại một lần.
+ */
+var JOBS_PEEK_KEY = 'thcn_jobs_peek';
+function hasNoJobDue_() {
+  try {
+    var cache = CacheService.getScriptCache();
+    var peek = JSON.parse(cache.get(JOBS_PEEK_KEY) || 'null');
+    if (!peek || Date.now() - peek.at > 10 * 60 * 1000) return false;
+    if (peek.next && peek.next <= Date.now()) return false;
+    return isFresh_(peek.at, cache.getAll([STAMP_PREFIX + 'jobs']), ['jobs']);
+  } catch (e) {
+    return false;
+  }
 }
 
 /**
@@ -92,10 +112,14 @@ function runOrchestrator_(budgetMs) {
       guard++;
       resetExecutionCache_(); // khách và chuyên gia có thể vừa ghi dữ liệu trong lúc việc trước đang chạy
       var nowMs = Date.now();
-      var due = readJobs_().filter(function (j) {
+      var jobs = readJobs_();
+      var due = jobs.filter(function (j) {
         return j.status === 'queued' && !seen[j.job_id] && (Date.parse(j.run_at) || 0) <= nowMs;
       });
-      if (!due.length) break;
+      if (!due.length) {
+        rememberJobsPeek_(jobs, nowMs);
+        break;
+      }
       due.sort(function (a, b) { return (Date.parse(a.run_at) || 0) - (Date.parse(b.run_at) || 0); });
       var job = due[0];
       seen[job.job_id] = true;
@@ -107,6 +131,16 @@ function runOrchestrator_(budgetMs) {
     props.deleteProperty('THCN_TICK_RUNNING');
   }
   return stats;
+}
+
+function rememberJobsPeek_(jobs, readAt) {
+  var next = 0;
+  jobs.forEach(function (j) {
+    if (j.status !== 'queued') return;
+    var t = Date.parse(j.run_at) || 1; // việc đã chạy hụt trong nhịp này thì nhịp sau phải đọc lại
+    if (!next || t < next) next = t;
+  });
+  try { CacheService.getScriptCache().put(JOBS_PEEK_KEY, JSON.stringify({ at: readAt, next: next }), 900); } catch (e) {}
 }
 
 /** Nhịp mỗi phút có đang chạy thật không (dấu hiệu trong 5 phút gần nhất). */

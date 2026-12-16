@@ -12,7 +12,7 @@
 - **An toàn dữ liệu thật**: Không xóa hoặc ghi đè dữ liệu khách hàng thật trong `CSDL Phỏng vấn THCN` (`1GW8ldtGK-AYyr1R2uHgRv_X2LC_uu3M28v7TYKtrIMw`).
 
 ## 3. Quy trình phát hành & nâng cấp chuẩn
-1. Chạy 7 bộ kiểm thử (`test_gas.js`, `test_v5.js`, `test_intake.js`, `test_ai_paused.js`, `test_delete.js`, `test_five_clients.js`, `test_client_logic.js`), kiểm tra cú pháp JS (`docs/*.js`, `CommandCenter.html`, `admin.html`) và kiểm tra 0 chữ `bạn` trong `docs/` và `gas/`.
+1. Chạy 8 bộ kiểm thử (`test_gas.js`, `test_v5.js`, `test_intake.js`, `test_ai_paused.js`, `test_delete.js`, `test_five_clients.js`, `test_fast_open.js`, `test_client_logic.js`), kiểm tra cú pháp JS (`docs/*.js`, `CommandCenter.html`, `admin.html`) và kiểm tra 0 chữ `bạn` trong `docs/` và `gas/`.
 2. Commit trên `main` (chỉ các file dự án, bỏ qua `system file/`) và chạy `./scripts/release.sh --push` để đồng bộ nhánh `gas` (15 file phẳng) và đẩy `main` + `gas` lên `origin`.
 3. Nâng cấp cấu trúc/dữ liệu mới trên Sheet thật `1GW8ldtGK-AYyr1R2uHgRv_X2LC_uu3M28v7TYKtrIMw` trong nền qua `AGY_ACCOUNT=daothuan90@gmail.com gsheets` (bổ sung cột/seed còn thiếu, idempotent, `--value-input RAW`).
 4. Triển khai Apps Script `THCN_App` (`1h8RuMF8BA6NCb0Q13AczVN8bS1H3qzxaR1dMtfX4zeBa9Hnx0rb9mqym`, tài khoản `daothuan90@gmail.com`) trong nền bằng `clasp` (khi `~/.clasprc.json` đã đăng nhập) vào đúng deployment hiện tại để giữ nguyên URL `/exec`, rồi xác minh endpoint `/exec` và dữ liệu Sheet.

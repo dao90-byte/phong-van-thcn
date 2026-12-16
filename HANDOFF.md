@@ -32,6 +32,9 @@ Tài liệu bàn giao nhanh để tiếp tục phát triển và vận hành d�
 - **Xóa khách và đăng ký** (`ccDeleteRecords`): xóa từng người hoặc chọn nhiều người; xóa khách thì xóa mọi dòng liên quan và đăng ký nguồn. Trước khi xóa luôn ghi tệp JSON vào thư mục Drive `THCN_Khach_da_xoa`, ghi lỗi thì không xóa gì. Mã đã xóa không cấp lại (`THCN_ID_FLOOR` trong Script Properties).
 - **Gửi bài không mất câu**: trang khách gửi theo thứ tự hướng câu hỏi → mọi câu còn chờ → `submitStage` kèm `codes`; máy chủ từ chối nếu còn câu chưa lưu (`MISSING_ANSWERS`) hoặc phần trống (`EMPTY_STAGE`). Lời cảm ơn chỉ hiện khi máy chủ đã nhận. Đóng trang giữa chừng thì lần mở sau tự gửi tiếp.
 - **Tốc độ máy chủ**: mỗi lần chạy chỉ đọc một tab một lần (`TAB_VALUES_` trong `Core.gs`); luôn lấy khóa bằng `scriptLock_()` (xóa bộ nhớ đệm sau khi có khóa), không gọi thẳng `LockService`.
+- **Mở trang khách không mở Google Sheet** (riêng việc mở Sheet đã mất khoảng 2 giây): `prepareSessions_` trong `ClientApi.gs` dựng sẵn phiên từng khách vào CacheService mỗi phút. Mọi chỗ ghi Sheet phải đi qua `upsertRowByHeader_` hoặc `deleteRowsWhere_` để `markChanged_` bỏ bản cũ; ghi thẳng bằng `setValues` thì tự gọi `markChanged_`. Xóa dòng bằng tay trong Sheet có thể chậm khoảng 10 phút mới tới khách.
+- **Nhịp mỗi phút** không có việc đến hạn thì không mở Sheet (`hasNoJobDue_`), để không chạm trần 90 phút chạy nền mỗi ngày của Gmail thường.
+- **Trang khách nhớ phiên trên máy** (`rememberSession` trong `docs/app.js`, 14 ngày): mở lại là hiện ngay, bản mới ghép vào sau bằng `applyFresh`, không ghi đè câu đang gõ. Chỉ nhớ câu máy chủ đã nhận.
 - **Email báo khách gửi bài** đi qua hàng đợi (`submit_notify`); nhịp mỗi phút tắt quá 5 phút thì gửi ngay tại chỗ.
 - **Cách gọi**: khách thấy `Phần 1–4`; các phần nhỏ bên trong Phần 2 gọi là `Chặng`.
 - Bản xuất cho AI (đọc trước, đánh giá) không còn trên Trung tâm; vẫn có trong `ExportEngine.gs`.
@@ -48,6 +51,7 @@ Máy dùng `jsc` tích hợp sẵn của macOS và `python3` (không cần `node
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_delete.js
 # 5 khách giả đi từ đăng ký tới hết Phần 4, kèm đếm số lượt gọi Google Sheet mỗi thao tác
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_five_clients.js
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_fast_open.js
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_client_logic.js
 
 # Kiểm tra danh xưng (phải trả về 0 kết quả)

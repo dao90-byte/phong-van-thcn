@@ -292,6 +292,36 @@ function scriptLock_() {
   };
 }
 
+// ==================== DỮ LIỆU CHUẨN BỊ SẴN (không phải mở Google Sheet) ====================
+/**
+ * Riêng việc mở Google Sheet đã mất khoảng 2 giây, nên phiên của khách được chuẩn bị sẵn trong CacheService.
+ * Mỗi lần ghi Sheet để lại một "dấu giờ"; bản chuẩn bị bắt đầu đọc trước dấu giờ đó thì coi như đã cũ và bị bỏ.
+ * Khoảng đệm 3 giây bù lệch đồng hồ giữa các máy chủ Google.
+ */
+var STAMP_PREFIX = 'thcn_stamp_';
+var STAMP_TTL_SECONDS = 21600;
+var STAMP_SKEW_MS = 3000;
+var SESSION_TABS = ['Clients', 'Responses', 'StageReviews', 'Artifacts', 'Journey'];
+
+function putStamp_(name) {
+  try { CacheService.getScriptCache().put(STAMP_PREFIX + name, String(Date.now()), STAMP_TTL_SECONDS); } catch (e) {}
+}
+
+/** Gọi sau khi đã ghi xong một dòng. clientId trống = không rõ của ai, bỏ bản chuẩn bị của mọi khách. */
+function markChanged_(sheetName, clientId, isNew) {
+  if (sheetName === TABS.JOBS) putStamp_('jobs');
+  else if (SESSION_TABS.indexOf(sheetName) !== -1) putStamp_(clientId ? 'c_' + clientId : 'all');
+  if (isNew && sheetName === TABS.CLIENTS) putStamp_('new'); // khách vừa tạo chưa có trong danh sách dựng sẵn
+}
+
+/** Bản đọc lúc readAt có còn đúng so với các dấu giờ không. */
+function isFresh_(readAt, stamps, names) {
+  return names.every(function (n) {
+    var t = parseInt(stamps[STAMP_PREFIX + n] || '0', 10);
+    return !t || readAt > t + STAMP_SKEW_MS;
+  });
+}
+
 function readTabAsObjects_(sheetName) {
   var values = TAB_VALUES_[sheetName];
   if (!values) {
@@ -373,10 +403,13 @@ function upsertRowByHeader_(sheetName, recordObj, matchFn) {
   }
 
   var plainCols = PLAIN_TEXT_COLUMNS[sheetName] || [];
+  var cidCol = headers.indexOf('client_id');
+  var changedClient = cidCol === -1 ? '' : String(rowToWrite[cidCol] || '').trim();
   if (targetRowIndex > 0) {
     var updateRange = sheet.getRange(targetRowIndex, 1, 1, headers.length);
     updateRange.setValues([rowToWrite]);
     SpreadsheetApp.flush();
+    markChanged_(sheetName, changedClient);
     return { action: 'updated', rowIndex: targetRowIndex };
   } else {
     var newRowIndex = Math.max(lastRow + 1, 2);
@@ -387,6 +420,7 @@ function upsertRowByHeader_(sheetName, recordObj, matchFn) {
     applyPlainTextToRowRange_(insertRange, headers, plainCols);
     insertRange.setValues([rowToWrite]);
     SpreadsheetApp.flush();
+    markChanged_(sheetName, changedClient, true);
     return { action: 'inserted', rowIndex: newRowIndex };
   }
 }
@@ -444,6 +478,8 @@ function deleteRowsWhere_(sheetName, matchFn) {
     end = start - 1;
   }
   delete TAB_VALUES_[sheetName];
+  SpreadsheetApp.flush();
+  markChanged_(sheetName, '');
   return idx.length;
 }
 
@@ -526,6 +562,7 @@ function loadStaticBundle_() {
 function clearStaticCache_() {
   BUNDLE_MEMO_ = null;
   CacheService.getScriptCache().remove(CACHE_KEYS.STATIC_BUNDLE);
+  putStamp_('all');
 }
 
 function generateSecureToken_(length) {

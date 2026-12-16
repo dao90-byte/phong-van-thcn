@@ -275,6 +275,7 @@
         return {
           get: function (k) { return Object.prototype.hasOwnProperty.call(cacheStore, k) ? cacheStore[k] : null; },
           put: function (k, v) { cacheStore[k] = String(v); },
+          getAll: function (ks) { var o = {}; ks.forEach(function (k) { if (Object.prototype.hasOwnProperty.call(cacheStore, k)) o[k] = cacheStore[k]; }); return o; },
           remove: function (k) { delete cacheStore[k]; }
         };
       }

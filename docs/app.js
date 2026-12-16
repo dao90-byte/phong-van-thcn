@@ -303,6 +303,10 @@
         return e.returnValue;
       }
     });
+    ['click', 'input', 'keydown'].forEach(function (type) {
+      document.addEventListener(type, function () { state.touched = true; }, true);
+    });
+    window.addEventListener('pagehide', rememberSession);
     window.addEventListener('offline', function () { setSyncStatus('offline', 'Mất mạng, đã giữ trên máy'); });
   }
 
@@ -343,24 +347,127 @@
   }
 
   function loadLiveSession() {
+    var remembered = readRememberedSession();
+    if (remembered) {
+      // Khách quay lại: hiện ngay bản lần trước, bản mới từ máy chủ ghép vào sau vài giây
+      hydrateSession(remembered);
+      state.touched = false;
+      state.openedHashes = {};
+      Object.keys(state.responses).forEach(function (code) { state.openedHashes[code] = hashResponse(state.responses[code]); });
+      refreshRemembered([3000, 10000, 30000]);
+      return;
+    }
     showOnly('viewLoading');
     callApi('getSession', {})
       .then(function (sessionData) {
         hydrateSession(sessionData);
+        rememberSession();
       })
-      .catch(function (err) {
-        if (err && (err.code === 'NOT_FOUND' || err.code === 'INVALID_TOKEN' || err.code === 'SESSION_CLOSED')) {
-          try { sessionStorage.removeItem('thcn_active_token'); } catch (e) {}
-        }
-        var fatal = err && (err.code === 'NOT_FOUND' || err.code === 'INVALID_TOKEN' || err.code === 'SESSION_CLOSED');
-        var icon = err.code === 'SESSION_CLOSED' ? '✓' : '!';
-        var title = err.code === 'SESSION_CLOSED' ? 'Phiên phỏng vấn đã đóng'
-          : (fatal ? 'Đường link chưa đúng hoặc đã hết hạn' : 'Chưa kết nối được máy chủ');
-        showError(icon, title, err.message || 'Anh chị vui lòng kiểm tra kết nối mạng rồi thử lại.', {
-          retry: !fatal,
-          help: err.code !== 'SESSION_CLOSED'
-        });
-      });
+      .catch(showLoadError);
+  }
+
+  function isFatalLoadError(err) {
+    return Boolean(err) && (err.code === 'NOT_FOUND' || err.code === 'INVALID_TOKEN' || err.code === 'SESSION_CLOSED');
+  }
+
+  function showLoadError(err) {
+    var fatal = isFatalLoadError(err);
+    var closed = err.code === 'SESSION_CLOSED';
+    if (fatal) {
+      state.linkDead = true; // rời trang sau đó cũng không ghi lại bản nhớ
+      forgetSession();
+      try { sessionStorage.removeItem('thcn_active_token'); } catch (e) {}
+    }
+    var title = closed ? 'Phiên phỏng vấn đã đóng'
+      : (fatal ? 'Đường link chưa đúng hoặc đã hết hạn' : 'Chưa kết nối được máy chủ');
+    showError(closed ? '✓' : '!', title, err.message || 'Anh chị vui lòng kiểm tra kết nối mạng rồi thử lại.', { retry: !fatal, help: !closed });
+  }
+
+  // ==================== NHỚ PHIÊN TRÊN MÁY KHÁCH (mở lại là hiện ngay) ====================
+
+  var REMEMBER_DAYS = 14;
+
+  /** Không đưa mã link vào tên khóa, chỉ dùng số rút gọn của nó. */
+  function rememberKey() {
+    var h = 5381;
+    for (var i = 0; i < state.token.length; i++) h = ((h * 33) ^ state.token.charCodeAt(i)) >>> 0;
+    return 'thcn_session_' + h.toString(36);
+  }
+
+  /** Chỉ nhớ những câu máy chủ đã nhận; câu chưa gửi nằm trong bản nháp và hàng đợi như trước. */
+  function rememberSession() {
+    var s = state.session;
+    if (!s || state.linkDead || !s.client.has_consented || s.needs_branch_choice || readPendingBranch()) return;
+    var saved = {};
+    Object.keys(state.responses).forEach(function (code) {
+      var r = state.responses[code];
+      if (state.lastSavedHashByCode[code] === hashResponse(r)) saved[code] = r;
+    });
+    try { localStorage.setItem(rememberKey(), JSON.stringify({ t: Date.now(), s: Object.assign({}, s, { responses: saved }) })); } catch (e) {}
+  }
+
+  function forgetSession() { try { localStorage.removeItem(rememberKey()); } catch (e) {} }
+
+  function readRememberedSession() {
+    try {
+      var kept = JSON.parse(localStorage.getItem(rememberKey()));
+      if (!kept || Date.now() - kept.t > REMEMBER_DAYS * 864e5 || !kept.s.client || !kept.s.questions.length) return null;
+      // Còn việc dở dang từ lần trước thì lấy bản máy chủ trước rồi mới gửi tiếp
+      var cid = kept.s.client.client_id;
+      var unfinished = ['thcn_submit_pending_', 'thcn_branch_pending_', 'thcn_consent_pending_'].some(function (k) { return localStorage.getItem(k + cid); }) ||
+        JSON.parse(localStorage.getItem('thcn_queue_' + cid) || '[]').length;
+      return unfinished ? null : kept.s;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function refreshRemembered(delays) {
+    callApi('getSession', {}).then(function (fresh) {
+      applyFresh(fresh);
+      rememberSession();
+    }).catch(function (err) {
+      if (isFatalLoadError(err)) {
+        stopVoiceIfRunning();
+        showLoadError(err);
+      } else if (delays.length) {
+        setTimeout(function () { refreshRemembered(delays.slice(1)); }, delays[0]);
+      }
+    });
+  }
+
+  function sessionShape(s) {
+    return JSON.stringify([s.client, s.round, s.needs_branch_choice, s.stage_titles, s.report, s.questions, s.submitted_stages, s.approved_summaries]);
+  }
+
+  /** Ghép bản mới vào màn đang mở. Khách chưa chạm gì thì vẽ lại thoải mái; đang làm dở thì không được giật màn hay mất chữ. */
+  function applyFresh(fresh) {
+    var theirs = fresh.responses || {};
+    function differs(code) { return hashResponse(state.responses[code] || {}) !== hashResponse(theirs[code] || {}); }
+    var changed = Object.keys(Object.assign({}, state.responses, theirs)).filter(differs);
+    if (!changed.length && sessionShape(fresh) === sessionShape(state.session)) return;
+    if (!state.touched) { hydrateSession(fresh); return; }
+
+    // Khách vừa gửi bài hoặc đổi hướng trong lúc chờ: trạng thái trên máy mới hơn bản vừa tải
+    if (state.submitting || state.submittedHere || readPendingBranch() || fresh.needs_branch_choice !== state.session.needs_branch_choice) return;
+    var stage = state.activeStage;
+    var lockedHere = state.session.client.stages_locked.indexOf(stage) !== -1;
+    if (!lockedHere && fresh.client.stages_locked.indexOf(stage) !== -1) { onLockedElsewhere(stage); return; }
+    if (lockedHere && fresh.client.stages_locked.indexOf(stage) === -1) { hydrateSession(fresh); return; } // Thuận vừa mở lại phần này
+
+    var current = getCurrentQuestion() || {};
+    changed.forEach(function (code) {
+      var editedHere = hashResponse(state.responses[code] || {}) !== (state.openedHashes[code] || hashResponse({}));
+      if (editedHere || !theirs[code]) return;
+      if (code === current.code && !el.viewQuestion.classList.contains('hidden')) return; // đang xem hoặc đang gõ câu này
+      state.responses[code] = Object.assign({}, theirs[code]);
+      state.lastSavedHashByCode[code] = hashResponse(state.responses[code]);
+    });
+    state.session = fresh;
+    var idx = fresh.questions.findIndex(function (q) { return q.code === current.code; });
+    if (idx !== -1) state.currentIndex = idx;
+    updateHeaderProgress();
+    if (!el.viewHub.classList.contains('hidden')) openHubView('');
   }
 
   function hydrateSession(sessionData) {
@@ -1102,6 +1209,7 @@
           state.inFlightCount = Math.max(0, state.inFlightCount - 1);
           if (state.inFlightCount === 0 && state.pendingQueue.length === 0) {
             setSyncStatus('saved', 'Đã lưu ✓');
+            rememberSession();
           }
         });
     });
@@ -1479,6 +1587,7 @@
    */
   function sendStage(stage, round) {
     state.submitting = true;
+    state.submittedHere = true;
     try { localStorage.setItem(submitPendingKey(), JSON.stringify({ stage: stage, round: round })); } catch (e) {}
     setSendState('sending', 'Anh chị giữ trang thêm vài giây nhé.');
     setSyncStatus('saving', 'Đang gửi…');
@@ -1522,6 +1631,7 @@
       state.session.submitted_stages[String(stage)] = res.submitted_at;
       setSendState('done', 'Đã ghi nhận lúc ' + formatTimeVi(res.submitted_at));
       if (Array.isArray(res.stages_locked)) applyLocks(res.stages_locked);
+      rememberSession();
     }, function (err) {
       state.submitting = false;
       if (err.code === 'EMPTY_STAGE' || err.code === 'INVALID_STAGE') clearPendingSubmit();
