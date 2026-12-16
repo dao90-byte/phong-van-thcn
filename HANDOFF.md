@@ -39,7 +39,7 @@ Tài liệu bàn giao nhanh để tiếp tục phát triển và vận hành d�
 - **Cách gọi**: khách thấy `Phần 1–4`; các phần nhỏ bên trong Phần 2 gọi là `Chặng`.
 - Bản xuất cho AI (đọc trước, đánh giá) không còn trên Trung tâm; vẫn có trong `ExportEngine.gs`.
 
-- **Hai hình thức phỏng vấn** (16/12/2026): `online` và `meet`, quy tắc ở mục 3c của `GEMINI.md`. Bài online 30 câu (mới bắt đầu: 29), mỗi câu gồm câu chính và câu hỏi bổ sung (nếu có); bản gặp trực tiếp đổi lời 3 câu tự điền và 10 câu trong buổi gặp; phần Nội dung, Tăng trưởng dùng chung lời mới. Sheet thật tự thêm cột `format` ở lần ghi đầu tiên; hồ sơ cũ để trống vẫn chạy như gặp trực tiếp.
+- **Hai hình thức phỏng vấn** (16/12/2026): `online` và `meet`, quy tắc ở mục 3c của `GEMINI.md`. Bài online 31 câu (mới bắt đầu: 30), sau câu mục tiêu có câu lọc `ON_TAMNHIN`: khách chọn chia sẻ thì mở thêm chặng tầm nhìn 11 câu (`show_if` trong `gas/Core.gs`), đổi ý thì 11 câu này không hiện và không vào bản xuất nhưng vẫn giữ trong Sheet; mỗi câu gồm câu chính và câu hỏi bổ sung (nếu có); bản gặp trực tiếp đổi lời 3 câu tự điền và 10 câu trong buổi gặp; phần Nội dung, Tăng trưởng dùng chung lời mới. Sheet thật tự thêm cột `format` ở lần ghi đầu tiên; hồ sơ cũ để trống vẫn chạy như gặp trực tiếp.
 
 ## 4. Lệnh kiểm thử & phát hành cục bộ (macOS)
 Máy dùng `jsc` tích hợp sẵn của macOS và `python3` (không cần `node`):

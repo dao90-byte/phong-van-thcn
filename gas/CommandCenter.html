@@ -691,10 +691,12 @@
       (c.exclude || []).forEach(function (x) { delete set[x]; });
       var branch = c.branch || tpl.default_branch || '';
       var on = isOnline(c), kept = [], had = {};
-      responsesOf(c.client_id).forEach(function (r) { if (String(r.answer || '').trim()) had[r.code] = true; });
+      responsesOf(c.client_id).forEach(function (r) { if (String(r.answer || '').trim()) had[r.code] = String(r.answer).trim(); });
       return ((S.snap && S.snap.questions) || []).filter(function (q) {
         if (q.online_only ? !isV32Client(c) || has(c.exclude || [], q.code) : !set[q.code]) return false;
         if (!inPart(c, q.stage, st)) return false;
+        // Câu tầm nhìn chỉ có khi khách chọn chia sẻ ở câu lọc: isShown_ trong gas/Core.gs
+        if (q.show_if && had[q.show_if.code] !== q.show_if.value) return false;
         if (q.branch && !branch && !(tpl.stage_titles && tpl.stage_titles.length)) return false;
         if (q.branch && branch && q.branch !== branch) return false;
         // Câu của hình thức kia: chỉ hiện (ở cuối) khi khách đã trả lời trước lúc đổi hình thức
@@ -1454,6 +1456,11 @@
         var text = interpolateVars(q.mode === 'live' ? (q.question_live || q.question_self) : (q.question_self || q.question_live), c);
         var head = '<div class="qa" id="qa-' + esc(q.code) + '"><div class="qa-q"><b title="' + esc(q.code) + '">' + (i + 1) + '</b><span>' + esc(text) + '</span>' +
           (ok && S.editing !== q.code ? '<button class="edit-link" data-act="edit-answer" data-arg="' + esc(q.code) + '" type="button" aria-label="Sửa câu ' + (i + 1) + '">Sửa</button>' : '') + '</div>';
+        if (S.editing === q.code && q.choices) {
+          return head + '<form class="section" data-form="answer" data-arg="' + esc(q.code) + '" data-guard style="margin-top:14px"><label class="fld" for="edAns">Câu trả lời</label><select id="edAns" class="inp">' +
+            q.choices.map(function (x) { return '<option' + (x === String(r.answer || '').trim() ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' +
+            '<div class="ta-foot"><span style="flex:1"></span><button class="btn btn-sec btn-sm" data-act="edit-cancel" type="button">Hủy</button><button class="btn btn-primary btn-sm" type="submit">Lưu câu trả lời</button></div></form></div>';
+        }
         if (S.editing === q.code) {
           return head + '<form class="section" data-form="answer" data-arg="' + esc(q.code) + '" data-guard style="margin-top:14px"><label class="fld" for="edAns">Câu trả lời</label><textarea id="edAns" class="inp" data-voice-for="' + esc(q.code) + '">' + esc(r.answer || '') + '</textarea>' +
             '<div class="voice-interim hidden" data-interim="' + esc(q.code) + '"></div><label class="fld" for="edExt" style="margin-top:14px">' + (q.self_follow ? esc(interpolateVars(q.self_follow, c)) : 'Phần bổ sung') + '</label><textarea id="edExt" class="inp" style="min-height:70px">' + esc(r.answer_extra || '') + '</textarea>' +
@@ -2018,7 +2025,7 @@
         function done() { btn.disabled = false; btn.textContent = 'Mở Trung tâm Điều khiển'; }
         callServer('ccLoadSnapshot', [], function (snap) { done(); $('pinInput').value = ''; hidePinGate(); start(snap); }, function (e) { done(); showPinGate(e && e.message ? e.message : 'Chưa kiểm tra được mã PIN.'); });
       },
-      answer: function (f, code, btn) { saveAnswer(code, $('edAns').value, $('edExt').value, btn); },
+      answer: function (f, code, btn) { saveAnswer(code, $('edAns').value, $('edExt') ? $('edExt').value : '', btn); },
       finish: function (f, a, btn) {
         var st = parseInt(a, 10), c = clientOf(S.cid), p = finishPayload(st);
         if (isV32Client(c) && journeyOf(c.client_id) && st === 2) {

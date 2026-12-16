@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:wght@500;600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="brand-system.css?v=20261216a">
-  <link rel="stylesheet" href="styles.css?v=20261216b">
+  <link rel="stylesheet" href="styles.css?v=20261216c">
 </head>
 <body>
   <!-- Cảnh báo trình duyệt nhúng Zalo / Messenger -->
@@ -229,8 +229,9 @@
 
       <!-- Lượt 2: khách trả lời -->
       <div id="answerTurn" class="reply">
+        <div id="choiceList" class="choice-list hidden" role="radiogroup" aria-labelledby="qTitle"></div>
         <label class="sr-only" for="answerInput">Anh chị trả lời</label>
-        <div class="composer">
+        <div id="answerBox" class="composer">
           <div id="answerBar" class="composer-bar">
             <button id="voiceBtn" class="voice-btn hidden" type="button">
               <span class="voice-dot"></span>
@@ -428,7 +429,7 @@
   </aside>
 
   <script src="config.js?v=20261216a"></script>
-  <script src="logic.js?v=20261216e"></script>
-  <script src="app.js?v=20261216e"></script>
+  <script src="logic.js?v=20261216f"></script>
+  <script src="app.js?v=20261216f"></script>
 </body>
 </html>

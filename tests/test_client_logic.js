@@ -237,6 +237,14 @@ var sp2 = Logic.splitQuestion('Anh điền một khung: (1) "Tôi giúp A." (2) 
 assert(sp2.main === 'Anh điền một khung:' && sp2.notes.length === 2, 'câu hỏi: mỗi khung mẫu nằm một dòng');
 assert(Logic.splitQuestion('Anh cung cấp link. Có gì muốn bổ sung không?').notes.length === 0, 'câu hỏi: không tách khi ý hỏi nằm cuối');
 
+// Câu tầm nhìn chỉ hiện khi khách chọn chia sẻ ở câu lọc
+var gateQ = [{ code: 'F', stage: 2 }, { code: 'V1', stage: 2, show_if: { code: 'F', value: 'Có' } }, { code: 'N', stage: 2 }];
+var yes = { F: { answer: 'Có' } }, no = { F: { answer: 'Không' } };
+assert(Logic.computeStageProgress(gateQ, yes, 2).total === 3 && Logic.computeStageProgress(gateQ, no, 2).total === 2, 'tầm nhìn: tiến độ đổi theo lựa chọn');
+assert(Logic.findNextNavigationTarget({ questions: gateQ, responses: no, currentIndex: 0, activeStage: 2 }).index === 2 &&
+  Logic.findNextNavigationTarget({ questions: gateQ, responses: yes, currentIndex: 0, activeStage: 2 }).index === 1, 'tầm nhìn: không chọn thì bỏ qua khi bấm tiếp');
+assert(Logic.findNextUnansweredIndex(gateQ, { F: { answer: 'Không' }, N: { answer: 'x' } }, 2, -1) === -1, 'tầm nhìn: không tính là câu bỏ trống');
+
 print('\n==============================');
 print('CLIENT LOGIC TESTS: ' + passed + ' passed, ' + failed + ' failed');
 if (failed > 0) {

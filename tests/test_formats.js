@@ -32,7 +32,8 @@ var on = ccCreateClient({ name: 'Khách Online', field: 'Tư vấn', format: 'on
 var s = session(on);
 assert(s.client.format === 'online' && s.client.stages_open.join() === '2' && !s.client.stages_locked.length, 'Online: khách chỉ thấy một phần duy nhất');
 assert(s.needs_branch_choice && s.questions.length === 0, 'Online: hỏi hướng trước, chưa hiện câu nào');
-assert(s.pending_branch_count === 30 && s.branch_preview.A.length === 30 && s.branch_preview.B.length === 29, 'Online: 30 câu khi đã có doanh nghiệp, 29 câu khi mới bắt đầu, đủ cả câu trước đây chỉ hỏi trực tiếp');
+function shownIn(list, answers) { return list.filter(function (q) { return isShown_(q, answers || {}); }); }
+assert(s.pending_branch_count === 31 && shownIn(s.branch_preview.A).length === 31 && shownIn(s.branch_preview.B).length === 30, 'Online: 31 câu khi đã có doanh nghiệp, 30 câu khi mới bắt đầu, đủ cả câu trước đây chỉ hỏi trực tiếp');
 assert(!/buổi gặp|buổi trao đổi|chuẩn bị trước/i.test(JSON.stringify([s.client.intro, s.stage_titles[2], s.branch_preview])), 'Online: không nhắc tới buổi gặp ở bất cứ đâu');
 post('setBranch', on.token, { branch: 'A' });
 s = session(on);
@@ -42,7 +43,7 @@ var q12 = s.questions.filter(function (q) { return q.code === 'Q12'; })[0];
 assert(q12.mode === 'hybrid' && !/Pre-work|ảnh chụp/.test(q12.question_self) && q12.self_hint, 'Online: Q12 là bản tự trả lời');
 function textOf(list, code) { return list.filter(function (q) { return q.code === code; })[0] || {}; }
 assert(!has(codes, 'Q02A') && codes.indexOf('ON_XACNHAN') === codes.indexOf('Q09') + 1 && codes.indexOf('ON_BINHLUAN') === codes.indexOf('Q13') + 1 &&
-  codes.indexOf('ON_DUYET') === codes.indexOf('Q13') + 2 && codes[29] === 'ON_NGANSACH' && codes.indexOf('ON_BAIHOC') === codes.indexOf('Q10') + 1 && codes.indexOf('ON_KHACHKHO') === codes.indexOf('Q18') + 1, 'Online: bỏ câu trùng, câu tách ra nằm đúng chỗ');
+  codes.indexOf('ON_DUYET') === codes.indexOf('Q13') + 2 && codes[codes.length - 1] === 'ON_NGANSACH' && codes.indexOf('ON_BAIHOC') === codes.indexOf('Q10') + 1 && codes.indexOf('ON_KHACHKHO') === codes.indexOf('Q18') + 1, 'Online: bỏ câu trùng, câu tách ra nằm đúng chỗ');
 resetExecutionCache_();
 var both = ['A', 'B'].map(function (b) { return resolveClientQuestions_(Object.assign({}, client(on), { branch: b }), getStaticBundle_(), {}).questions; });
 both = both[0].concat(both[1]);
@@ -52,8 +53,25 @@ assert(!wrong.length, 'Online: câu chính một ý, câu bổ sung một ý, g�
 assert(both.every(function (q) { return q.online_only || ONLINE_QUESTION_TEXT[q.code]; }), 'Online: mọi câu đều có lời riêng');
 assert(/Cái giá phải trả/.test(textOf(s.questions, 'Q10').follow_up) && /trả phí thấp nhất/.test(textOf(s.questions, 'ON_KHACHKHO').question_self), 'Online: có cái giá sau cú vấp và nhóm khách tốn công trả phí thấp');
 assert(textOf(s.questions, 'Q08').follow_up && !textOf(s.questions, 'ON_NGANSACH').follow_up, 'Online: trang khách nhận câu hỏi bổ sung');
+// Câu lọc và nhánh tầm nhìn
+var vis = s.questions.filter(function (q) { return q.show_if; }).map(function (q) { return q.code; });
+assert(vis.length === 11 && codes.indexOf('ON_TAMNHIN') === codes.indexOf('Q15') + 1 && codes.indexOf(vis[0]) === codes.indexOf('Q15') + 2 && codes.indexOf('Q16A') === codes.indexOf(vis[10]) + 1, 'Tầm nhìn: câu lọc ngay sau mục tiêu, 11 câu tầm nhìn đứng trước phần khách hàng');
+assert(textOf(s.questions, 'ON_TAMNHIN').choices.length === 2 && vis.every(function (c) { return textOf(s.questions, c).follow_up; }), 'Tầm nhìn: câu lọc có hai lựa chọn, câu nào cũng có câu hỏi bổ sung');
+function progressOf(c) { resetExecutionCache_(); return buildCleanAnswersText_(c.client_id, 2, 'R1').match(/Tiến độ tự điền: (\S+)/)[1]; }
+post('saveAnswer', on.token, { code: 'ON_TAMNHIN', answer: VISION_CHOICES[1], round: 'R1' });
+assert(progressOf(on) === '1/31' && !/ON_TRANTRO/.test(buildCleanAnswersText_(on.client_id, 2, 'R1')), 'Tầm nhìn: chọn tập trung công việc thì không tính 11 câu');
+post('saveAnswer', on.token, { code: 'ON_TAMNHIN', answer: VISION_CHOICES[0], round: 'R1' });
+assert(progressOf(on) === '1/42', 'Tầm nhìn: chọn chia sẻ thì bài có 42 câu');
+post('saveAnswer', on.token, { code: 'ON_TRANTRO', answer: 'Điều trăn trở riêng', round: 'R1' });
+var dossier = function (c) { resetExecutionCache_(); var d = buildAiDossier_(c.client_id, false); return d.text || d; };
+assert(/Điều trăn trở riêng/.test(buildCleanAnswersText_(on.client_id, 2, 'R1')) && /Điều trăn trở riêng/.test(dossier(on)), 'Tầm nhìn: bản xuất và hồ sơ có câu trả lời');
+post('saveAnswer', on.token, { code: 'ON_TAMNHIN', answer: VISION_CHOICES[1], round: 'R1' });
+assert(progressOf(on) === '1/31' && !/Điều trăn trở riêng/.test(dossier(on)) && session(on).responses.ON_TRANTRO.answer === 'Điều trăn trở riêng', 'Tầm nhìn: khách đổi ý thì không đưa vào bản xuất, câu đã viết vẫn còn');
+post('saveAnswer', on.token, { code: 'ON_TAMNHIN', answer: VISION_CHOICES[0], round: 'R1' });
+var keepChoice = post; post = function (a, t, p) { return keepChoice(a, t, a === 'saveAnswer' && p.code === 'ON_TAMNHIN' ? Object.assign({}, p, { answer: VISION_CHOICES[0] }) : p); };
 var res = answerAll(on);
-assert(res.codes.length === 30 && res.bad === 0, 'Online: lưu được đủ 30 câu');
+post = keepChoice;
+assert(res.codes.length === 42 && res.bad === 0 && progressOf(on) === '42/42', 'Online: lưu được đủ 42 câu khi khách chọn chia sẻ');
 post('saveAnswer', on.token, { code: 'Q08', answer: 'Ca khó', answer_extra: 'Làm ngược quy trình', round: 'R1' });
 assert(/Câu hỏi bổ sung: Ở ca đó[^\n]*\nTrả lời: Làm ngược quy trình/.test(buildCleanAnswersText_(on.client_id, 2, 'R1')), 'Online: bản xuất ghi đủ câu hỏi bổ sung và câu trả lời');
 var raw = readTabAsObjects_(TABS.RESPONSES).filter(function (r) { return r.client_id === on.client_id; });
@@ -117,9 +135,9 @@ res = answerAll(sw);
 post('submitStage', sw.token, { stage: 1, round: 'R1', codes: res.codes });
 ccUpdateClient({ client_id: sw.client_id, format: 'online', stages_open: [1], stages_locked: [1] });
 s = session(sw);
-assert(s.questions.length === 30 && Object.keys(s.responses).length === 3 && !s.questions[0].locked && !s.submitted_stages['2'] && sub(sw) === 'S3-PREWORK', 'Đổi sang online: giữ 4 câu đã trả lời, mở tiếp phần còn lại');
+assert(shownIn(s.questions).length === 31 && Object.keys(s.responses).length === 3 && !s.questions[0].locked && !s.submitted_stages['2'] && sub(sw) === 'S3-PREWORK', 'Đổi sang online: giữ 4 câu đã trả lời, mở tiếp phần còn lại');
 assert(/\[Q02A\][^\n]*\nTrả lời: Trả lời Q02A/.test(buildCleanAnswersText_(sw.client_id, 2, 'R1')) && /Trả lời Q02A/.test(buildAiDossier_(sw.client_id, false).text || buildAiDossier_(sw.client_id, false)), 'Đổi sang online: câu 2 đã trả lời vẫn tới chuyên gia');
-assert(/Tiến độ tự điền: 3\/30/.test(buildCleanAnswersText_(sw.client_id, 2, 'R1')), 'Đổi sang online: tiến độ chỉ tính 30 câu của bài');
+assert(/Tiến độ tự điền: 3\/31/.test(buildCleanAnswersText_(sw.client_id, 2, 'R1')), 'Đổi sang online: tiến độ chỉ tính 31 câu của bài');
 assert(post('saveAnswer', sw.token, { code: 'ON_NGANSACH', answer: '10 triệu', round: 'R1' }).ok, 'Online: lưu được câu ngân sách');
 post('saveAnswer', sw.token, { code: 'Q05', answer: 'Đã trả lời online', round: 'R1' });
 ccUpdateClient({ client_id: sw.client_id, format: 'meet' });

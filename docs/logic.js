@@ -173,11 +173,18 @@
     return 'Anh chị kể rõ thêm giúp Thuận được không? Một con số, một tình huống thực tế hoặc một câu nói nguyên văn là đủ.';
   }
 
+  /** Câu tầm nhìn chỉ hiện khi khách đã chọn chia sẻ ở câu lọc. Trùng với isShown_ trong gas/Core.gs. */
+  function isShown(q, responses) {
+    if (!q || !q.show_if) return true;
+    var r = responses && responses[q.show_if.code];
+    return String((r && r.answer) || '').trim() === q.show_if.value;
+  }
+
   /**
    * Tính tiến độ riêng cho giai đoạn đang làm (activeStage) để thanh tiến độ luôn khớp mẫu số.
    */
   function computeStageProgress(questions, responsesMap, activeStage) {
-    var stageQs = (questions || []).filter(function (q) { return q.stage === activeStage; });
+    var stageQs = (questions || []).filter(function (q) { return q.stage === activeStage && isShown(q, responsesMap); });
     var answered = 0;
     var skipped = 0;
     stageQs.forEach(function (q) {
@@ -222,7 +229,7 @@
       var idx = (start + offset) % len;
       if (idx === excludeIndex) continue;
       var q = list[idx];
-      if (!q || q.stage !== activeStage || q.locked) continue;
+      if (!q || q.stage !== activeStage || q.locked || !isShown(q, responses)) continue;
       var r = responses && responses[q.code];
       if (!r || !String(r.answer || '').trim()) {
         return idx;
@@ -261,8 +268,8 @@
       return { type: 'review' };
     }
 
-    if (currentIndex < questions.length - 1) {
-      return { type: 'question', index: currentIndex + 1 };
+    for (var next = currentIndex + 1; next < questions.length; next++) {
+      if (isShown(questions[next], responses)) return { type: 'question', index: next };
     }
     if (needsBranchChoice && activeStage === 2 && !hasBranch) {
       return { type: 'branch' };
@@ -430,6 +437,9 @@
         doneNote: 'Cảm ơn anh chị đã kể lại hành trình của mình. Những trải nghiệm thật này giúp Thuận hiểu đúng con người và thế mạnh của anh chị.' },
       { id: 'c2', groups: ['B1.N3', 'B1.N4'], title: 'Giá trị, Ranh giới & Mục tiêu', subtitle: 'Bài học nghề nghiệp, nguyên tắc sống và đích đến 6–12 tháng.',
         doneNote: 'Khi giá trị và mục tiêu đã rõ, những lựa chọn phía sau sẽ nhẹ nhàng hơn nhiều. Cảm ơn anh chị đã chia sẻ thẳng thắn.' },
+      // Chỉ có khi khách chọn chia sẻ ở câu lọc cuối chặng trước
+      { id: 'cv', groups: ['B1.TN'], title: 'Tầm nhìn & Điều muốn thay đổi', subtitle: 'Điều anh chị trăn trở, niềm tin riêng và thay đổi anh chị muốn góp phần tạo ra.',
+        doneNote: 'Cảm ơn anh chị đã chia sẻ những điều ít khi được hỏi tới. Đây là phần làm nên chiều sâu của một thương hiệu cá nhân.' },
       { id: 'c3', groups: ['B2.N1', 'B2.N2', 'B2.N3'], title: 'Khách hàng & Góc nhìn Khác biệt', subtitle: 'Chân dung khách hàng lý tưởng, quan điểm riêng và tuyên bố định vị.',
         doneNote: 'Biết rõ mình muốn phục vụ ai và nhìn vấn đề khác ở đâu là nền tảng của định vị. Anh chị đã đi được một chặng rất quan trọng.' },
       { id: 'c4', groups: ['B2.N4', 'MA', 'MB', 'MC'], title: 'Mô hình Kinh doanh & Vận hành', subtitle: 'Sản phẩm chủ lực, quy trình bàn giao và năng lực đáp ứng.',
@@ -554,6 +564,7 @@
     countWords: countWords,
     hasHardEvidenceSignal: hasHardEvidenceSignal,
     evaluateEvidence: evaluateEvidence,
+    isShown: isShown,
     computeStageProgress: computeStageProgress,
     determineActiveStage: determineActiveStage,
     findNextUnansweredIndex: findNextUnansweredIndex,

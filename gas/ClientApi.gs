@@ -256,6 +256,8 @@ function handleGetSession_(client, payload) {
       probes: client.show_probes ? q.probes : [],
       min_words: q.min_words,
       check_vague: q.check_vague,
+      choices: q.choices || null,
+      show_if: q.show_if || null,
       locked: lockedStages.indexOf(stage) !== -1
     };
   };
@@ -271,7 +273,9 @@ function handleGetSession_(client, payload) {
     };
     // Bài online: hỏi hướng trước rồi mới vào câu đầu tiên, không để câu chọn hướng chen giữa bài
     if (online) {
-      pendingBranchCount = Math.max(branchPreview.A.length, branchPreview.B.length);
+      pendingBranchCount = Math.max.apply(null, ['A', 'B'].map(function (b) {
+        return branchPreview[b].filter(function (q) { return isShown_(q, {}); }).length;
+      }));
       safeQuestions = [];
     }
   }

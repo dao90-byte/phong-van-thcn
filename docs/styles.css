@@ -962,6 +962,29 @@ body {
   color: var(--ink-secondary);
 }
 
+/* Câu chọn sẵn một trong vài câu trả lời */
+.choice-list { display: grid; gap: 12px; }
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 16px 20px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16.5px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color var(--transition), background-color var(--transition);
+}
+.choice input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--gold); }
+.choice:hover, .choice:has(input:checked) { border-color: var(--gold); }
+.choice:has(input:checked) { background: var(--bg); font-weight: 600; }
+.choice:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+.choice:has(input:disabled) { cursor: default; }
+
 /* ==================== REVIEW SCREEN ====================
    Chuẩn hiển thị hỏi – đáp: câu hỏi lùi về sau (UI, xám), lời khách là trọng tâm (Lora, mực đậm).
    Trung tâm Điều khiển dùng cùng chuẩn ở .q-ans / .q-extra / .lead-qa-a. */

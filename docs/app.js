@@ -164,7 +164,7 @@
       'viewQuestion', 'qPartLabel', 'qPartTitle', 'qNav', 'pauseToast', 'lockedNotice', 'qTurn', 'qNumber', 'qOpening',
       'qContextEcho', 'qContextEchoLabel', 'qContextEchoText', 'qTitle', 'qNotes',
       'qHintBox', 'qHintText', 'qProbesBox', 'qProbesList',
-      'answerTurn', 'answerBar', 'answerInput', 'voiceBtn', 'voiceBtnLabel', 'wordCountLabel', 'voiceStatus',
+      'answerTurn', 'choiceList', 'answerBox', 'answerBar', 'answerInput', 'voiceBtn', 'voiceBtnLabel', 'wordCountLabel', 'voiceStatus',
       'savedExtraLabel', 'evidenceBox', 'evidenceSaid', 'editAnswerBtn', 'evidenceQuestion', 'extraInput', 'extraVoiceBtn', 'extraVoiceBtnLabel',
       'skipEvidenceBtn',
       'savedExtraWrap', 'savedExtraInput', 'savedExtraToolbar', 'savedExtraVoiceBtn', 'savedExtraVoiceBtnLabel',
@@ -542,7 +542,7 @@
   function findFirstUnansweredIndex(stage) {
     var qs = state.session.questions;
     for (var i = 0; i < qs.length; i++) {
-      if (qs[i].stage !== stage) continue;
+      if (qs[i].stage !== stage || !isShownNow(qs[i])) continue;
       var r = state.responses[qs[i].code];
       if (!r || !String(r.answer || '').trim()) {
         return i;
@@ -594,7 +594,7 @@
     var returning = Boolean(opts && opts.returning);
     state.welcomeReturning = returning;
     var client = state.session.client;
-    var stageQs = state.session.questions.filter(function (q) { return q.stage === state.activeStage; });
+    var stageQs = state.session.questions.filter(function (q) { return q.stage === state.activeStage && isShownNow(q); });
     var count = Logic.estimateStageTotal(stageQs.length, state.session.needs_branch_choice, Boolean(client.branch), state.session.pending_branch_count);
     var minMins = Math.max(5, round5(count * 1.5));
     var maxMins = Math.max(10, round5(count * 2.5));
@@ -656,11 +656,14 @@
     }
   }
 
+  /** Câu tầm nhìn chỉ tính vào bài khi khách đã chọn chia sẻ ở câu lọc. */
+  function isShownNow(q) { return Logic.isShown(q, state.responses); }
+
   // ==================== MICRO-CHAPTER HUB (CHIA PHẦN NHỎ THONG THẢ) ====================
 
   function getActiveStageChapters() {
     if (!state.session) return [];
-    var stageQs = state.session.questions.filter(function (q) { return q.stage === state.activeStage; });
+    var stageQs = state.session.questions.filter(function (q) { return q.stage === state.activeStage && isShownNow(q); });
     return Logic.groupQuestionsIntoChapters(stageQs);
   }
 
@@ -693,6 +696,7 @@
 
   /** Câu thuộc phần chưa mở khoá thì chưa hiện cho khách (mục lục, màn xem lại). */
   function isQuestionRevealed(q, gate) {
+    if (!isShownNow(q)) return false;
     if (!gate || q.stage !== state.activeStage) return true;
     return gate.items.some(function (it) { return it.unlocked && it.chapter.questions.indexOf(q) !== -1; });
   }
@@ -869,7 +873,7 @@
   function getPartQuestions(q) {
     var info = findChapterForCode(q.code);
     if (info) return info.chapter.questions;
-    return state.session.questions.filter(function (x) { return x.stage === q.stage; });
+    return state.session.questions.filter(function (x) { return x.stage === q.stage && isShownNow(x); });
   }
 
   function renderTalkHeader(q) {
@@ -934,6 +938,24 @@
     }
   }
 
+  /** Câu chọn sẵn: hiện các lựa chọn thay cho ô gõ. Lựa chọn vẫn nằm trong ô trả lời nên lưu và gửi như mọi câu khác. */
+  function renderChoices(q) {
+    var choices = q.choices || [];
+    el.choiceList.classList.toggle('hidden', !choices.length);
+    el.answerBox.classList.toggle('hidden', choices.length > 0);
+    el.choiceList.innerHTML = choices.map(function (c) {
+      return '<label class="choice"><input type="radio" name="choice" value="' + escapeHtml(c) + '"' + (el.answerInput.value.trim() === c ? ' checked' : '') + (q.locked ? ' disabled' : '') + '><span>' + escapeHtml(c) + '</span></label>';
+    }).join('');
+    Array.prototype.forEach.call(el.choiceList.querySelectorAll('input'), function (input) {
+      input.addEventListener('change', function () {
+        el.answerInput.value = input.value;
+        persistCurrentAnswer({ forceServer: false });
+        // Lựa chọn có thể mở thêm hoặc bớt một chặng
+        el.nextBtn.textContent = getNextButtonLabel();
+      });
+    });
+  }
+
   function openQuestionByIndex(index) {
     stopVoiceIfRunning();
     el.voiceStatus.classList.add('hidden');
@@ -983,6 +1005,7 @@
     el.extraInput.value = resp.answer_extra || '';
     el.savedExtraInput.value = resp.answer_extra || '';
     el.savedExtraInput.disabled = Boolean(q.locked);
+    renderChoices(q);
 
     el.evidenceBox.classList.add('hidden');
     el.savedExtraLabel.textContent = 'Câu hỏi bổ sung' + (q.follow_up ? ': ' + txt(q.follow_up) : '');
@@ -1246,7 +1269,9 @@
       openReviewView();
       return;
     }
-    openQuestionByIndex(state.currentIndex - 1);
+    var prev = state.currentIndex - 1;
+    while (prev > 0 && !isShownNow(state.session.questions[prev])) prev--;
+    openQuestionByIndex(prev);
   }
 
   /** Câu liền trước (-1) hoặc liền sau (1) trong danh sách của màn Xem lại; -1 khi không còn. */
