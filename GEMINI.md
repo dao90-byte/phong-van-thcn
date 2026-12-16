@@ -12,7 +12,7 @@
 - **An toàn dữ liệu thật**: Không xóa hoặc ghi đè dữ liệu khách hàng thật trong `CSDL Phỏng vấn THCN` (`1GW8ldtGK-AYyr1R2uHgRv_X2LC_uu3M28v7TYKtrIMw`).
 
 ## 3. Quy trình phát hành & nâng cấp chuẩn
-1. Chạy 8 bộ kiểm thử (`test_gas.js`, `test_v5.js`, `test_intake.js`, `test_ai_paused.js`, `test_delete.js`, `test_five_clients.js`, `test_fast_open.js`, `test_client_logic.js`), kiểm tra cú pháp JS (`docs/*.js`, `CommandCenter.html`, `admin.html`) và kiểm tra 0 chữ `bạn` trong `docs/` và `gas/`.
+1. Chạy 9 bộ kiểm thử (`test_gas.js`, `test_v5.js`, `test_intake.js`, `test_ai_paused.js`, `test_delete.js`, `test_five_clients.js`, `test_fast_open.js`, `test_formats.js`, `test_client_logic.js`), kiểm tra cú pháp JS (`docs/*.js`, `CommandCenter.html`, `admin.html`) và kiểm tra 0 chữ `bạn` trong `docs/` và `gas/`.
 2. Commit trên `main` (chỉ các file dự án, bỏ qua `system file/`) và chạy `./scripts/release.sh --push` để đồng bộ nhánh `gas` (15 file phẳng) và đẩy `main` + `gas` lên `origin`.
 3. Nâng cấp cấu trúc/dữ liệu mới trên Sheet thật `1GW8ldtGK-AYyr1R2uHgRv_X2LC_uu3M28v7TYKtrIMw` trong nền qua `AGY_ACCOUNT=daothuan90@gmail.com gsheets` (bổ sung cột/seed còn thiếu, idempotent, `--value-input RAW`).
 4. Triển khai Apps Script `THCN_App` (`1h8RuMF8BA6NCb0Q13AczVN8bS1H3qzxaR1dMtfX4zeBa9Hnx0rb9mqym`, tài khoản `daothuan90@gmail.com`) trong nền bằng `clasp` (khi `~/.clasprc.json` đã đăng nhập) vào đúng deployment hiện tại để giữ nguyên URL `/exec`, rồi xác minh endpoint `/exec` và dữ liệu Sheet.
@@ -20,6 +20,16 @@
 ## 3b. Trung tâm Điều khiển & AI tạm ngừng (từ 15/12/2026)
 - **AI đang tạm ngừng** theo yêu cầu chủ sở hữu: khóa `ai_paused` trong `Config` (thiếu dòng hoặc để trống = tạm ngừng, chỉ `FALSE` mới bật). Khi tạm ngừng không có yêu cầu nào tới Claude và không Gate nào tự quyết; chuyên gia duyệt đăng ký, duyệt từng phần, viết và duyệt báo cáo. Không tự bật lại khi chưa được yêu cầu. Kiểm thử: `tests/test_ai_paused.js`.
 - **Mỗi màn hình một việc**: 4 mục Hôm nay, Đăng ký mới, Khách hàng, Hệ thống; trong hồ sơ khách có 5 tab Tổng quan, Câu trả lời, Buổi gặp, Báo cáo, Hồ sơ. Bước tiếp theo của mỗi khách chỉ tính ở một nơi: hàm `stepOf` trong `gas/CommandCenter.html`. Không hiện mã câu, mã trạng thái hay từ kỹ thuật ra giao diện.
+
+## 3c. Hai hình thức phỏng vấn trên cùng một hệ thống (từ 16/12/2026)
+- Mỗi khách có một hình thức, cột `format` trong `Clients` và `Leads`: `online` hoặc `meet` (gặp trực tiếp; để trống = `meet`). Chọn khi thêm khách, khi mời khách đăng ký hoặc khi xác nhận tiền; đổi được trong tab Hồ sơ, câu trả lời giữ nguyên.
+- **Online**: khách thấy một bài liền mạch (Phần 1 + Phần 2 gộp lúc hiển thị), gửi một lần, không nhắc tới buổi gặp ở bất cứ đâu; admin không có tab Buổi gặp. **Gặp trực tiếp**: link chỉ có 4 câu chuẩn bị, Phần 2 hỏi trong tab Buổi gặp và không hiện trên link, trừ khi chuyên gia tích "Cho khách trả lời trước Phần 2 trên link".
+- Dữ liệu luôn lưu theo phần gốc của câu hỏi. Việc gộp chỉ nằm ở `portalStage_`, `portalOpenStages_`, `portalLockedStages_` (`gas/Core.gs`); không tạo bảng riêng cho online.
+- Bài online có **30 câu** (đã có doanh nghiệp) hoặc **29 câu** (mới bắt đầu), khai báo trong `gas/Core.gs`: `ONLINE_QUESTION_TEXT` (câu chính `question`, câu hỏi bổ sung `follow`, gợi ý `hint`; dùng thay chữ trong Sheet), `ONLINE_SKIP_CODES` (bỏ Q02 vì trùng Q07, Q08), `ONLINE_EXTRA_QUESTIONS` (`ON_XACNHAN`, `ON_BAIHOC`, `ON_BINHLUAN`, `ON_DUYET`, `ON_KHACHKHO`, `ON_NGANSACH`).
+- **Bản gặp trực tiếp** lấy câu hỏi từ Sheet, trừ các câu trong `MEET_REWRITE_CODES` dùng chung lời với online (Q01, Q03, Q04; trong buổi gặp Q08, Q10, Q12, Q16A, Q16B, Q17, Q20, Q22, Q25B) và `Q07` có lời riêng trong `MEET_QUESTION_TEXT`. Ý cần hỏi thêm nằm ở `MEET_EXTRA_PROBES`. Đã chốt giữ nguyên các câu còn lại.
+- **Phần Nội dung và Tăng trưởng (`Q26`–`Q37`)** dùng chung một lời cho cả hai hình thức, khai báo trong `ONLINE_QUESTION_TEXT`; chữ trong Sheet của các câu này không còn được dùng.
+- **Quy tắc tách câu theo logic, không theo độ dài**: câu chính chỉ hỏi một ý; ý đào sâu đúng chuyện đó là câu hỏi bổ sung, hiện sau khi khách trả lời câu chính và lưu ở `answer_extra`; ý thuộc chuyện khác thì thành câu riêng; gợi ý chỉ hướng dẫn cách trả lời, không chứa câu hỏi. Khách đổi hình thức thì câu đã trả lời vẫn hiện cho chuyên gia, ở cuối danh sách.
+- Kiểm thử: `tests/test_formats.js`.
 
 ## 4. Kiến trúc hệ thống chuẩn V3.2 (Tuyệt đối không dùng bộ 39 câu MECE cũ)
 - Toàn bộ hệ thống vận hành duy nhất theo **Interview & Diagnostic System V3.2** (`IDS-REL-2026-001`, 14/12/2026) và **Stage 3 SOP V1.5**:

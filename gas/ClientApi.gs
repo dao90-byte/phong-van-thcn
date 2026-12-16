@@ -164,7 +164,7 @@ function dispatchClientAction_(action, token, payload) {
 }
 
 // ==================== PHIÊN CHUẨN BỊ SẴN ====================
-var SESSION_CACHE_PREFIX = 'thcn_session_';
+var SESSION_CACHE_PREFIX = 'thcn_session_v25_';
 var SESSION_TTL_SECONDS = 1500;         // 25 phút
 var SESSION_REFRESH_MS = 10 * 60 * 1000; // quá 10 phút thì nhịp tự động dựng lại, phòng khi có người xóa dòng thẳng trong Sheet
 var SESSION_PREPARE_MAX = 40;
@@ -236,11 +236,15 @@ function handleGetSession_(client, payload) {
   var round = String((payload && payload.round) || DEFAULT_ROUND).trim() || DEFAULT_ROUND;
   var bundle = getStaticBundle_();
   var resolved = resolveClientQuestions_(client, bundle, { includeLive: false });
+  var online = isOnlineClient_(client);
+  var openStages = portalOpenStages_(client);
+  var lockedStages = portalLockedStages_(client);
 
   var mapClientQuestion_ = function (q) {
+    var stage = portalStage_(client, q.stage);
     return {
       code: q.code,
-      stage: q.stage,
+      stage: stage,
       group: q.group,
       order: q.order,
       mode: q.mode,
@@ -248,14 +252,16 @@ function handleGetSession_(client, payload) {
       output: q.output,
       question_self: interpolateVars_(q.question_self || q.question_live, client),
       self_hint: interpolateVars_(q.self_hint, client),
+      follow_up: interpolateVars_(q.self_follow, client),
       probes: client.show_probes ? q.probes : [],
       min_words: q.min_words,
       check_vague: q.check_vague,
-      locked: client.stages_locked.indexOf(q.stage) !== -1
+      locked: lockedStages.indexOf(stage) !== -1
     };
   };
   var safeQuestions = resolved.questions.map(mapClientQuestion_);
   var branchPreview = null;
+  var pendingBranchCount = resolved.pendingBranchCount || 0;
   if (resolved.needsBranchChoice) {
     var clientA = Object.assign({}, client, { branch: 'A' });
     var clientB = Object.assign({}, client, { branch: 'B' });
@@ -263,6 +269,11 @@ function handleGetSession_(client, payload) {
       A: resolveClientQuestions_(clientA, bundle, { includeLive: false }).questions.map(mapClientQuestion_),
       B: resolveClientQuestions_(clientB, bundle, { includeLive: false }).questions.map(mapClientQuestion_)
     };
+    // Bài online: hỏi hướng trước rồi mới vào câu đầu tiên, không để câu chọn hướng chen giữa bài
+    if (online) {
+      pendingBranchCount = Math.max(branchPreview.A.length, branchPreview.B.length);
+      safeQuestions = [];
+    }
   }
 
   var responsesMap = {};
@@ -277,7 +288,7 @@ function handleGetSession_(client, payload) {
     if (!allowedCodes[code]) return;
     responsesMap[code] = {
       code: code,
-      stage: parseInt(r.stage, 10) || 1,
+      stage: portalStage_(client, parseInt(r.stage, 10) || 1),
       answer: String(r.answer || ''),
       answer_extra: String(r.answer_extra || ''),
       input_mode: String(r.input_mode || 'go'),
@@ -294,6 +305,7 @@ function handleGetSession_(client, payload) {
     if (String(sr.client_id || '').trim() !== client.client_id) return;
     var rowRound = String(sr.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND;
     var stNum = parseInt(sr.stage, 10) || 1;
+    if (online && stNum === 1) return; // khách online không có Phần 1 riêng
     if (rowRound === round && String(sr.submitted_at || '').trim()) {
       submittedStages[String(stNum)] = String(sr.submitted_at).trim();
     }
@@ -317,18 +329,19 @@ function handleGetSession_(client, payload) {
         address_name: buildAddressName_(client),
         field: client.field,
         branch: resolved.effectiveBranch,
-        stages_open: client.stages_open,
-        stages_locked: client.stages_locked,
-        intro: personalizeText_(interpolateVars_(client.intro, client), client),
+        format: client.format,
+        stages_open: openStages,
+        stages_locked: lockedStages,
+        intro: personalizeText_(interpolateVars_(clientIntro_(client), client), client),
         deadline: client.deadline,
         has_consented: hasConsented,
         consent_at: client.consent_at
       },
       round: round,
       needs_branch_choice: resolved.needsBranchChoice,
-      pending_branch_count: resolved.pendingBranchCount || 0,
+      pending_branch_count: pendingBranchCount,
       branch_preview: branchPreview,
-      stage_titles: buildStageTitlesMap_(bundle, client),
+      stage_titles: online ? Object.assign(buildStageTitlesMap_(bundle, client), { 2: ONLINE_STAGE_TITLE }) : buildStageTitlesMap_(bundle, client),
       report: buildClientReportView_(client),
       questions: safeQuestions,
       responses: responsesMap,
@@ -341,6 +354,17 @@ function handleGetSession_(client, payload) {
       }
     }
   };
+}
+
+/** Lời chào mặc định theo hình thức. Lời nhắn riêng chuyên gia đã viết thì giữ nguyên. */
+var DEFAULT_INTRO_MEET = 'Chào mừng anh chị!\n\nThuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\nAnh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
+var DEFAULT_INTRO_ONLINE = 'Chào mừng anh chị!\n\nThuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\nĐây là buổi phỏng vấn online dành riêng cho anh chị, chia thành từng chặng ngắn. Anh chị trả lời theo nhịp của mình, nghỉ giữa chừng lúc nào cũng được.';
+
+function defaultIntro_(format) { return format === 'online' ? DEFAULT_INTRO_ONLINE : DEFAULT_INTRO_MEET; }
+
+function clientIntro_(client) {
+  var own = String(client.intro || '').trim();
+  return !own || own === DEFAULT_INTRO_MEET || own === DEFAULT_INTRO_ONLINE ? defaultIntro_(isOnlineClient_(client) ? 'online' : 'meet') : own;
 }
 
 function handleSaveConsent_(client, payload) {
@@ -417,7 +441,7 @@ function handleSaveAnswer_(client, payload) {
     return { ok: false, code: 'FORBIDDEN_QUESTION', error: 'Câu hỏi này không thuộc phiên phỏng vấn hiện tại.' };
   }
 
-  if (client.stages_locked.indexOf(targetQuestion.stage) !== -1) {
+  if (portalLockedStages_(client).indexOf(portalStage_(client, targetQuestion.stage)) !== -1) {
     return { ok: false, code: 'STAGE_LOCKED', error: 'Phần này đã được khóa, chỉ được xem lại.' };
   }
 
@@ -470,10 +494,10 @@ function handleSubmitStage_(client, payload) {
   var stage = parseInt(payload && payload.stage, 10);
   var round = String((payload && payload.round) || DEFAULT_ROUND).trim() || DEFAULT_ROUND;
 
-  if (isNaN(stage) || client.stages_open.indexOf(stage) === -1) {
-    return { ok: false, code: 'INVALID_STAGE', error: 'Giai đoạn nộp bài không hợp lệ.' };
+  if (isNaN(stage) || portalOpenStages_(client).indexOf(stage) === -1) {
+    return { ok: false, code: 'INVALID_STAGE', error: 'Phần này vừa được cập nhật. Anh chị tải lại trang rồi gửi lại nhé.' };
   }
-  if (client.stages_locked.indexOf(stage) !== -1) {
+  if (portalLockedStages_(client).indexOf(stage) !== -1) {
     return { ok: false, code: 'STAGE_LOCKED', error: 'Phần này đã được khóa.' };
   }
 
@@ -488,7 +512,7 @@ function handleSubmitStage_(client, payload) {
     // Gửi xong Phần 1 là khóa, nên phải chắc mọi câu khách đã viết đều nằm trong Sheet trước khi nhận
     var savedCodes = {};
     readTabAsObjects_(TABS.RESPONSES).forEach(function (r) {
-      if (String(r.client_id || '').trim() !== client.client_id || parseInt(r.stage, 10) !== stage) return;
+      if (String(r.client_id || '').trim() !== client.client_id || portalStage_(client, parseInt(r.stage, 10)) !== stage) return;
       if ((String(r.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND) !== round) return;
       if (String(r.answer || '').trim()) savedCodes[String(r.code || '').trim()] = true;
     });
@@ -541,7 +565,7 @@ function handleSubmitStage_(client, payload) {
     ok: true,
     data: {
       stage: stage, round: round, submitted_at: ts,
-      stages_locked: (findClientById_(client.client_id) || client).stages_locked
+      stages_locked: portalLockedStages_(findClientById_(client.client_id) || client)
     }
   };
 }
@@ -644,9 +668,10 @@ function sendSubmitNotificationEmail_(client, stage, round) {
 
   var cleanText = buildCleanAnswersText_(client.client_id, stage, round, { anonymize: false });
   var adminUrl = buildAdminDeepLink_(client.client_id, stage);
-  var subject = '[THCN] Khách ' + client.name + ' (' + client.client_id + ') đã gửi Phần ' + stage;
+  var what = isOnlineClient_(client) && stage === ONLINE_STAGE ? 'bài phỏng vấn online' : 'Phần ' + stage;
+  var subject = '[THCN] Khách ' + client.name + ' (' + client.client_id + ') đã gửi ' + what;
   var body = [
-    'Khách hàng ' + client.name + ' (' + client.client_id + ' – ' + (client.field || 'Chưa rõ') + ') vừa gửi Phần ' + stage + '.',
+    'Khách hàng ' + client.name + ' (' + client.client_id + ' – ' + (client.field || 'Chưa rõ') + ') vừa gửi ' + what + '.',
     adminUrl ? ('Mở thẳng hồ sơ khách trên Trung tâm Điều khiển: ' + adminUrl) : '',
     ssUrl ? ('Mở Google Sheet: ' + ssUrl) : '',
     '',

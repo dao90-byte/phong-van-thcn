@@ -263,9 +263,9 @@ var snap = ccLoadSnapshot();
 var readsForSnapshot = env.getTotalReads();
 assert(readsForSnapshot <= 12,
   'ccLoadSnapshot đọc tối đa 4 tab lõi + các tab v5 (1 lượt/tab khi cache nóng), thực tế: ' + readsForSnapshot);
-assert(snap.clients.length === 3 && snap.questions.length === V32N &&
+assert(snap.clients.length === 3 && snap.questions.length === V32N + ONLINE_EXTRA_QUESTIONS.length &&
   snap.responsesByClient.C001.length === 2 && snap.notesByClient.C001.length === 3,
-  'ccLoadSnapshot trả đủ clients, questions (93 câu V3.2), responsesByClient, notesByClient');
+  'ccLoadSnapshot trả đủ clients, questions (93 câu V3.2 + 2 câu riêng của bài online), responsesByClient, notesByClient');
 
 env.resetReadCounts();
 var wsFast = ccGetClientWorkspace('C001', 2, 'R1', false);
@@ -353,7 +353,7 @@ assert(!wrongPinRes.ok && wrongPinRes.code === 'INVALID_PIN',
   'admin:* từ chối sai mã PIN (INVALID_PIN)');
 
 var okSnapRes = callAdminPost('ccLoadSnapshot', '246810');
-assert(okSnapRes.ok && okSnapRes.data && okSnapRes.data.clients.length === 3 && okSnapRes.data.questions.length === V32N,
+assert(okSnapRes.ok && okSnapRes.data && okSnapRes.data.clients.length === 3 && okSnapRes.data.questions.length === V32N + ONLINE_EXTRA_QUESTIONS.length,
   'admin:ccLoadSnapshot trả đầy đủ snapshot khi đúng mã PIN');
 
 var okCreateWeb = callAdminPost('ccCreateClient', '246810', {

@@ -423,6 +423,9 @@
     if (qs.length <= 6) return [];
 
     var defs = [
+      // Chỉ có ở bài phỏng vấn online: 4 câu đầu nhập chung vào bài, không tách thành phần chuẩn bị riêng
+      { id: 'c0', groups: ['PW'], title: 'Làm quen', subtitle: 'Kênh anh chị đang có, quỹ thời gian mỗi tuần và những người anh chị thích theo dõi.',
+        doneNote: 'Cảm ơn anh chị. Thuận đã hình dung được điểm xuất phát, từ đây mình đi sâu hơn vào câu chuyện của anh chị.' },
       { id: 'c1', groups: ['B1.N1', 'B1.N2'], title: 'Con người & Hành trình', subtitle: 'Năng lực tự nhiên, câu chuyện nghề và những dấu ấn thực tế.',
         doneNote: 'Cảm ơn anh chị đã kể lại hành trình của mình. Những trải nghiệm thật này giúp Thuận hiểu đúng con người và thế mạnh của anh chị.' },
       { id: 'c2', groups: ['B1.N3', 'B1.N4'], title: 'Giá trị, Ranh giới & Mục tiêu', subtitle: 'Bài học nghề nghiệp, nguyên tắc sống và đích đến 6–12 tháng.',

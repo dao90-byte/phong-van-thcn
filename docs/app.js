@@ -165,7 +165,7 @@
       'qContextEcho', 'qContextEchoLabel', 'qContextEchoText', 'qTitle', 'qNotes',
       'qHintBox', 'qHintText', 'qProbesBox', 'qProbesList',
       'answerTurn', 'answerBar', 'answerInput', 'voiceBtn', 'voiceBtnLabel', 'wordCountLabel', 'voiceStatus',
-      'evidenceBox', 'evidenceSaid', 'editAnswerBtn', 'evidenceQuestion', 'extraInput', 'extraVoiceBtn', 'extraVoiceBtnLabel',
+      'savedExtraLabel', 'evidenceBox', 'evidenceSaid', 'editAnswerBtn', 'evidenceQuestion', 'extraInput', 'extraVoiceBtn', 'extraVoiceBtnLabel',
       'skipEvidenceBtn',
       'savedExtraWrap', 'savedExtraInput', 'savedExtraToolbar', 'savedExtraVoiceBtn', 'savedExtraVoiceBtnLabel',
       'prevBtn', 'skipBtn', 'pauseBtn', 'reviewNav', 'reviewPrevBtn', 'reviewNextBtn', 'nextBtn',
@@ -452,6 +452,8 @@
     var changed = Object.keys(Object.assign({}, state.responses, theirs)).filter(differs);
     if (!changed.length && sessionShape(fresh) === sessionShape(state.session)) return;
     if (!state.touched) { hydrateSession(fresh); return; }
+    // Thuận vừa đổi hình thức online hoặc gặp trực tiếp: các phần được ghép lại nên phải dựng lại màn, bản nháp vẫn còn trên máy
+    if ((fresh.client.format || 'meet') !== (state.session.client.format || 'meet') && !state.submitting) { hydrateSession(fresh); return; }
 
     // Khách vừa gửi bài hoặc đổi hướng trong lúc chờ: trạng thái trên máy mới hơn bản vừa tải
     if (state.submitting || state.submittedHere || readPendingBranch() || fresh.needs_branch_choice !== state.session.needs_branch_choice) return;
@@ -606,7 +608,7 @@
         el.welcomeIntro.textContent = txt(STAGE3_WELCOME_INTRO);
         if (el.welcomeIntroCta) el.welcomeIntroCta.textContent = txt('Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
       } else {
-        el.welcomeIntro.textContent = txt((isFreshlyOpenedStage() ? 'Phần ' + state.activeStage + ' đã mở. ' : '') + 'Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
+        el.welcomeIntro.textContent = txt((isFreshlyOpenedStage() ? partLabel(state.activeStage) + ' đã mở. ' : '') + 'Anh chị bấm vào bên dưới để tiếp tục hành trình anh chị nhé!');
       }
       if (el.welcomePrevSummary) el.welcomePrevSummary.open = true;
     } else {
@@ -702,6 +704,7 @@
   function openChapter(ch) {
     state.returnToReviewMode = false;
     state.openedUnansweredFromReview = false;
+    if (resumeFollowUp()) return;
     var target = ch.questions.filter(function (q) {
       var r = state.responses[q.code];
       return !(r && String(r.answer || '').trim());
@@ -913,6 +916,8 @@
     openQuestionByIndex(idx);
   }
 
+  var EXTRA_PLACEHOLDER = 'Ví dụ: tháng 8 vừa rồi có 3 khách nhắn hỏi, doanh thu tăng 25%…';
+
   /** Bật / tắt lượt "Câu hỏi bổ sung": câu trả lời vừa rồi thu lại thành lời đã nói, nhường chỗ cho câu hỏi mới. */
   function setFollowUpMode(on) {
     var q = getCurrentQuestion();
@@ -980,7 +985,9 @@
     el.savedExtraInput.disabled = Boolean(q.locked);
 
     el.evidenceBox.classList.add('hidden');
-    if (resp.answer_extra) {
+    el.savedExtraLabel.textContent = 'Câu hỏi bổ sung' + (q.follow_up ? ': ' + txt(q.follow_up) : '');
+    // Câu có câu hỏi bổ sung mà khách mở lại: hiện luôn ô đó, kể cả khi lần trước bỏ qua
+    if (resp.answer_extra || (q.follow_up && resp.answer && !q.locked)) {
       el.savedExtraWrap.classList.remove('hidden');
       el.savedExtraToolbar.classList.toggle('hidden', Boolean(q.locked) || !state.speechSupported);
     } else {
@@ -1135,7 +1142,8 @@
     if (state.usedVoiceOnCurrent && state.usedTypeOnCurrent) inputMode = 'hon_hop';
     else if (state.usedVoiceOnCurrent) inputMode = 'noi';
 
-    var evalResult = Logic.evaluateEvidence(q, answer, state.session.config.vague_words);
+    // Câu có câu hỏi bổ sung: xét cả hai phần trả lời cùng lúc
+    var evalResult = Logic.evaluateEvidence(q, q.follow_up && answer ? answer + ' ' + answerExtra : answer, state.session.config.vague_words);
     var flags = evalResult.flags.slice();
     if (existing.flags && existing.flags.indexOf('bo_qua_nhac') !== -1 && flags.indexOf('bo_qua_nhac') === -1) {
       flags.push('bo_qua_nhac');
@@ -1275,6 +1283,43 @@
     goForwardAfterCurrent();
   }
 
+  /** Hỏi câu bổ sung ngay sau câu trả lời vừa rồi. */
+  function showFollowUp(q, answer, question) {
+    state.promptedCodes[q.code] = true;
+    if (q.follow_up) markFollowPending(q.code);
+    el.evidenceSaid.textContent = answer;
+    el.evidenceQuestion.textContent = txt(question);
+    el.extraInput.placeholder = q.follow_up ? el.answerInput.placeholder : EXTRA_PLACEHOLDER;
+    el.extraInput.value = '';
+    el.savedExtraWrap.classList.add('hidden');
+    setFollowUpMode(true);
+    el.nextBtn.textContent = getNextButtonLabel();
+    el.extraInput.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Khách tắt trang khi đang ở câu bổ sung: nhớ lại để lần sau mở đúng câu đó
+  function followPendingKey() { return 'thcn_follow_pending_' + state.session.client.client_id; }
+  function markFollowPending(code) {
+    try {
+      if (code) localStorage.setItem(followPendingKey(), code);
+      else localStorage.removeItem(followPendingKey());
+    } catch (e) {}
+  }
+  /** Mở lại câu bổ sung đang dở. Trả về true nếu có. */
+  function resumeFollowUp() {
+    var code = '';
+    try { code = localStorage.getItem(followPendingKey()) || ''; } catch (e) {}
+    if (!code) return false;
+    markFollowPending('');
+    var idx = state.session.questions.findIndex(function (x) { return x.code === code; });
+    var q = state.session.questions[idx], rec = state.responses[code];
+    if (!q || q.locked || !q.follow_up || !rec || !String(rec.answer || '').trim() || String(rec.answer_extra || '').trim()) return false;
+    openQuestionByIndex(idx);
+    showFollowUp(q, rec.answer, q.follow_up);
+    return true;
+  }
+
   function onNextQuestion() {
     stopVoiceIfRunning();
     var q = getCurrentQuestion();
@@ -1288,24 +1333,17 @@
     var answer = el.answerInput.value.trim();
     var existing = state.responses[q.code] || {};
     var hasExtraAlready = Boolean(existing.answer_extra && existing.answer_extra.trim()) ||
-      (!el.savedExtraWrap.classList.contains('hidden') && Boolean(el.savedExtraInput.value.trim()));
+      (!el.savedExtraWrap.classList.contains('hidden') && (Boolean(q.follow_up) || Boolean(el.savedExtraInput.value.trim())));
 
     // Kiểm tra đóng đinh bằng chứng (tối đa 1 lần / câu, chỉ khi chưa có bổ sung)
     // Đang rà lại câu đã trả lời thì không hỏi thêm nữa
     var rereading = state.returnToReviewMode && !state.openedUnansweredFromReview;
     if (answer && !rereading && !state.promptedCodes[q.code] && !hasExtraAlready) {
       var check = Logic.evaluateEvidence(q, answer, state.session.config.vague_words);
-      if (check.needsPrompt) {
-        state.promptedCodes[q.code] = true;
-        el.evidenceSaid.textContent = answer;
-        el.evidenceQuestion.textContent = txt(Logic.buildFollowUpQuestion(check));
-        el.extraInput.value = '';
-        setFollowUpMode(true);
-        el.nextBtn.textContent = getNextButtonLabel();
+      if (q.follow_up || check.needsPrompt) {
+        showFollowUp(q, answer, q.follow_up || Logic.buildFollowUpQuestion(check));
         // Lưu nền luôn câu trả lời chính trong lúc anh chị đọc nhắc bằng chứng
         persistCurrentAnswer({ forceServer: false });
-        el.extraInput.focus({ preventScroll: true });
-        window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
     }
@@ -1316,7 +1354,8 @@
       el.savedExtraInput.value = extraFromBox;
       el.savedExtraWrap.classList.remove('hidden');
     }
-    var skippedOpenEvidence = evidenceOpen && !extraFromBox;
+    markFollowPending('');
+    var skippedOpenEvidence = evidenceOpen && !extraFromBox && !q.follow_up;
     setFollowUpMode(false);
 
     // Lưu chạy nền (0ms lag) và chuyển ngay sang đích tiếp theo
@@ -1337,9 +1376,10 @@
 
   function onSkipEvidence() {
     stopVoiceIfRunning();
+    markFollowPending('');
     setFollowUpMode(false);
     // Chuyển trang tức thì (không chờ mạng), đồng bộ cờ bo_qua_nhac chạy nền
-    persistCurrentAnswer({ forceServer: true, extraOverrides: { addFlag: 'bo_qua_nhac' } });
+    persistCurrentAnswer({ forceServer: true, extraOverrides: (getCurrentQuestion() || {}).follow_up ? null : { addFlag: 'bo_qua_nhac' } });
     goForwardAfterCurrent();
   }
 
@@ -1535,7 +1575,7 @@
               (hasAns
                 ? '<span class="review-item-a">' + escapeHtml(String(r.answer).trim()) + '</span>'
                 : '<span class="review-item-missing">Chưa trả lời</span>') +
-              (extra ? '<span class="review-item-extra"><span class="review-item-extra-label">Dẫn chứng bổ sung</span>' + escapeHtml(extra) + '</span>' : '') +
+              (extra ? '<span class="review-item-extra"><span class="review-item-extra-label">' + escapeHtml(q.follow_up ? txt(q.follow_up) : 'Dẫn chứng bổ sung') + '</span>' + escapeHtml(extra) + '</span>' : '') +
             '</span>' +
             '<span class="review-item-edit">' + (isStageLocked ? 'Xem' : (hasAns ? 'Sửa' : 'Trả lời')) + '</span>' +
           '</button>';
@@ -2110,7 +2150,7 @@
     stopVoiceIfRunning();
     callApi('getSession', {}).then(function (fresh) {
       hydrateSession(fresh);
-      alert(txt('Phần ' + stage + ' đã được gửi từ một cửa sổ khác nên không sửa thêm được. Anh chị cần bổ sung thì nhắn Thuận nhé.'));
+      alert(txt(partLabel(stage) + ' đã được gửi từ một cửa sổ khác nên không sửa thêm được. Anh chị cần bổ sung thì nhắn Thuận nhé.'));
     }, scheduleRetry);
   }
 
@@ -2130,6 +2170,12 @@
 
   function stageName(stage) {
     return txt(Logic.stageTitle(state.session && state.session.stage_titles, stage));
+  }
+
+  /** Khách online không có Phần 1, Phần 2 riêng nên gọi bằng tên, tránh nhảy số từ bài phỏng vấn sang "Phần 3". */
+  function partLabel(stage) {
+    if (state.session.client.format !== 'online') return 'Phần ' + stage;
+    return stage === 2 ? 'Bài phỏng vấn' : 'Phần ' + stageName(stage);
   }
 
   // ==================== BÁO CÁO CHẨN ĐOÁN & LỰA CHỌN CỦA KHÁCH ====================

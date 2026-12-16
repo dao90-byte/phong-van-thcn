@@ -87,7 +87,7 @@ var SCHEMAS = {
     'client_id', 'token', 'name', 'field', 'template', 'include', 'exclude',
     'branch', 'stages_open', 'stages_locked', 'show_probes', 'intro',
     'deadline', 'status', 'consent_at', 'consent_version', 'created_at',
-    'salutation', 'email', 'phone', 'lead_id', 'project_id'
+    'salutation', 'email', 'phone', 'lead_id', 'project_id', 'format'
   ],
   Responses: [
     'client_id', 'round', 'stage', 'code', 'answer', 'answer_extra',
@@ -144,7 +144,7 @@ var SCHEMAS = {
     'source', 'source_note', 'service', 'answers_json', 'status', 'score_json', 'score_total',
     'ai_outcome', 'ai_confidence', 'ai_summary', 'missing_json', 'extra_answers', 'decided_outcome',
     'decided_by', 'decided_at', 'undo_until', 'review_at', 'booked_at', 'pay_claimed_at', 'paid_at',
-    'paid_amount', 'payment_ref', 'client_id', 'dup_of', 'history'
+    'paid_amount', 'payment_ref', 'client_id', 'dup_of', 'history', 'format'
   ],
   AiSteps: [
     'run_id', 'step_key', 'step_no', 'status', 'model', 'effort', 'transport', 'batch_id',
@@ -200,12 +200,12 @@ var STAGE_CHECKLIST_LABELS_V32 = {
   1: [
     'Đủ link kênh cá nhân/tài liệu nền và dấu ấn uy tín xác minh được (Q01A/Q01B)',
     'Kết quả nổi bật hoặc bài toán thực tế có số liệu trước/sau (Q02A/Q02B)',
-    'Rõ quỹ thời gian hằng tuần, nguồn lực đội ngũ và ngân sách (Q03A/Q03B)',
+    'Rõ quỹ thời gian hằng tuần và phần việc cần hỗ trợ (Q03A/Q03B)',
     'Nắm được gu nội dung tham chiếu và phong cách muốn tránh (Q04A/Q04B)'
   ],
   2: [
     'Tách bạch Sự thật [F1]/[F2] và Giả định [A], có Evidence Pinning cho case/lợi thế (Q07/Q08) & VoC (Q09)',
-    'Rõ ranh giới riêng tư (Q11/Q13), KPI 6–12 tháng (Q15) & tín hiệu Module D (chấm riêng 6 chiều nếu bật)',
+    'Rõ ranh giới riêng tư (Q11/Q13), KPI 6–12 tháng và ngân sách (Q15) & tín hiệu Module D (chấm riêng 6 chiều nếu bật)',
     'ICP & hành vi mua (Q16–Q18), POV, Edge, Anti-positioning & Tuyên bố định vị kiểm chứng được (Q19–Q22)',
     'Mô hình kinh doanh, dòng tiền & nút thắt cung ứng khớp quỹ thời gian (Q23–Q25) — đủ dữ kiện xét duyệt Gate G2'
   ],
@@ -488,7 +488,7 @@ function appendRowByHeader_(sheetName, recordObj) {
 }
 
 function getStaticBundle_() {
-  if (!BUNDLE_MEMO_) BUNDLE_MEMO_ = loadStaticBundle_();
+  if (!BUNDLE_MEMO_) BUNDLE_MEMO_ = withOnlineExtras_(loadStaticBundle_());
   return BUNDLE_MEMO_;
 }
 
@@ -792,14 +792,376 @@ function normalizeClient_(raw) {
     email: String(raw.email || '').trim(),
     phone: String(raw.phone || '').trim(),
     lead_id: String(raw.lead_id || '').trim(),
-    project_id: String(raw.project_id || '').trim()
+    project_id: String(raw.project_id || '').trim(),
+    format: normalizeFormat_(raw.format)
   };
+}
+
+// ==================== HÌNH THỨC: ONLINE HOẶC GẶP TRỰC TIẾP ====================
+/**
+ * Một bộ câu hỏi, một hồ sơ, hai cách làm:
+ * - 'meet'   (mặc định): khách trả lời Phần 1 trên link, Phần 2 chuyên gia hỏi trong buổi gặp.
+ * - 'online': khách trả lời Phần 1 và Phần 2 liền một mạch trên link, gửi một lần.
+ * Dữ liệu luôn lưu theo phần gốc (1, 2). Chỉ lúc hiển thị cho khách online mới ghép Phần 1 vào Phần 2,
+ * nên đổi hình thức giữa chừng không mất câu trả lời nào.
+ */
+var ONLINE_STAGE = 2;
+var ONLINE_STAGE_TITLE = 'Phỏng vấn online';
+
+/**
+ * Lời câu hỏi riêng cho bài online: khách tự trả lời một mình, không có người ngồi cạnh để ngắt ý.
+ * - question: câu chính, chỉ hỏi một ý.
+ * - follow: câu hỏi bổ sung, đào sâu đúng ý vừa hỏi; hiện sau khi khách trả lời câu chính, trả lời nằm ở cột answer_extra.
+ * - hint: gợi ý cách trả lời, không phải một câu hỏi khác.
+ * - probes: thay các gợi ý hỏi sâu trong Sheet khi chúng trùng với câu mới. short_ok: trả lời ngắn cũng được, không hỏi dồn.
+ * Ý thuộc chuyện khác thì tách thành câu riêng trong ONLINE_EXTRA_QUESTIONS, không nhét vào follow hay hint.
+ * Dùng thay chữ trong Sheet khi khách làm online. Bản gặp trực tiếp chỉ dùng lời này cho các câu trong MEET_REWRITE_CODES, còn lại lấy từ Sheet.
+ */
+var ONLINE_QUESTION_TEXT = {
+  Q01A: {
+    question: 'Anh chị gửi giúp các link kênh cá nhân, website, bài viết hoặc phỏng vấn công khai tiêu biểu nhất của mình nhé.',
+    follow: 'Ngoài những gì đã công khai, anh chị có giải thưởng, chứng nhận hay dự án lớn nào muốn bổ sung không?'
+  },
+  Q01B: {
+    question: 'Anh chị gửi giúp link trang cá nhân đang dùng nhiều nhất nhé.',
+    hint: 'Facebook, LinkedIn hoặc kênh khác đều được. Chưa có kênh nào thì anh chị ghi "chưa có".',
+    follow: ''
+  },
+  Q03A: {
+    question: 'Mỗi tuần anh chị dành được khoảng bao nhiêu giờ để làm nội dung?',
+    follow: 'Với quỹ thời gian đó, phần nào anh chị muốn tự làm và phần nào cần người hỗ trợ?'
+  },
+  Q03B: {
+    question: 'Mỗi tuần anh chị dành được khoảng bao nhiêu giờ để làm nội dung?',
+    follow: 'Với quỹ thời gian đó, phần nào anh chị muốn tự làm và phần nào cần người hỗ trợ?'
+  },
+  Q04A: {
+    question: 'Anh chị thường thích theo dõi 2–3 nhân vật nào trên mạng xã hội, trong hoặc ngoài ngành?',
+    follow: 'Điều gì ở cách họ chia sẻ khiến anh chị thấy cuốn hút?'
+  },
+  Q04B: {
+    question: 'Anh chị thường thích theo dõi 2–3 nhân vật nào trên mạng xã hội, trong hoặc ngoài ngành?',
+    follow: 'Điều gì ở cách họ chia sẻ khiến anh chị thấy cuốn hút?'
+  },
+  Q05: {
+    question: 'Khi đồng nghiệp hoặc người quen gặp khó khăn, họ thường tìm đến anh chị để nhờ gỡ rối việc gì nhất?',
+    follow: 'Lần gần nhất có người nhờ như vậy, họ đã hỏi anh chị câu gì?'
+  },
+  Q06: {
+    question: 'Cơ duyên hoặc khoảnh khắc nào đã đưa anh chị đến với lĩnh vực hiện tại?',
+    follow: 'Để theo đuổi con đường này, anh chị đã phải vượt qua hoặc đánh đổi điều gì?'
+  },
+  Q07: {
+    question: 'Anh chị kể một trường hợp khách hàng hoặc dự án tiêu biểu nhất mà mình từng trực tiếp xử lý: lúc đầu họ gặp khó khăn gì và anh chị đã gỡ ra sao?',
+    hint: 'Chưa có khách thì anh chị kể một việc ở công ty hoặc một lần giúp người quen.',
+    follow: 'Sau đó kết quả thay đổi thế nào, có con số trước và sau nào không?'
+  },
+  Q08: {
+    question: 'Đâu là ca khó nhất mà người khác chưa xử lý được nhưng anh chị đã gỡ được?',
+    hint: 'Chưa có khách thì anh chị kể một việc ở công ty.',
+    follow: 'Ở ca đó, anh chị đã làm khác người trước ở điểm nào?'
+  },
+  Q09: {
+    question: 'Trong lời cảm ơn hoặc lời giới thiệu gần nhất, khách hàng hoặc đồng nghiệp đã dùng những từ nào để mô tả về anh chị?',
+    hint: 'Anh chị mở lại tin nhắn rồi chép nguyên văn giúp nhé.',
+    follow: 'Trong những từ đó, anh chị muốn được nhớ tới bằng từ nào nhất?'
+  },
+  Q10: {
+    question: 'Đâu là trải nghiệm chưa như ý hoặc cú vấp nghề nghiệp lớn nhất của anh chị?',
+    follow: 'Cái giá phải trả lúc đó là gì?'
+  },
+  Q11: {
+    question: 'Có nguyên tắc cốt lõi nào mà nếu khách hàng hoặc đối tác đi ngược lại, anh chị sẵn sàng từ chối hợp tác dù cơ hội đó rất lớn?',
+    follow: 'Anh chị đã từng từ chối khách hàng hoặc hợp đồng nào vì nguyên tắc này chưa?'
+  },
+  Q12: {
+    question: 'Điều giá trị nhất nào về anh chị mà người xem trên mạng hiện chưa thấy được?',
+    hint: 'Có trang cá nhân thì anh chị mở xem lại một lượt rồi trả lời nhé.',
+    follow: 'Có nội dung nào trên mạng dễ khiến người xem hiểu nhầm về anh chị không?',
+    probes: ['Nội dung nào phản ánh đúng nhất năng lực hiện tại?', 'Kiểu thể hiện nào khiến anh chị thấy thiếu tự nhiên nhất?']
+  },
+  Q13: {
+    question: 'Để giữ sự bình yên cho cá nhân và gia đình, có giới hạn riêng tư nào anh chị tuyệt đối không muốn đưa lên mạng xã hội?',
+    hint: 'Có thể là hình ảnh con cái, chuyện gia đình, thu nhập, quan điểm cá nhân.',
+    follow: 'Có chủ đề nào chia sẻ được nhưng cần hỏi ý anh chị trước không?'
+  },
+  Q14: {
+    question: 'Trong khoảng 3 tháng gần đây, tình huống nào khiến anh chị quyết định phải làm thương hiệu cá nhân ngay lúc này?',
+    follow: 'Nếu để thêm một năm nữa mới làm, anh chị thấy mình sẽ bỏ lỡ cơ hội hoặc khoản doanh thu nào?'
+  },
+  Q15: {
+    question: 'Sau 6 đến 12 tháng tới, kết quả cụ thể nào sẽ khiến anh chị thấy việc đầu tư lần này hoàn toàn xứng đáng?',
+    hint: 'Anh chị ghi con số hiện tại và con số muốn đạt nếu có.',
+    follow: 'Nếu chỉ được chọn một ưu tiên, anh chị chọn điều nào: nhiều người biết tới, được giới chuyên môn nể trọng, hay có thêm khách hàng trả phí cao?'
+  },
+  Q16A: {
+    question: 'Trong số những người anh chị có thể hỗ trợ, nhóm khách hàng nào đang gặp vấn đề cấp bách nhất?',
+    hint: 'Mô tả càng cụ thể càng tốt: vai trò, ngành, quy mô.',
+    follow: 'Trong nhóm đó, ai là người sẵn sàng chi trả xứng đáng nhất để giải quyết vấn đề?'
+  },
+  Q16B: {
+    question: 'Trong các mối quan hệ xung quanh, nhóm người nào hay than phiền nhất về vấn đề mà anh chị có thể giúp giải quyết?',
+    hint: 'Mô tả càng cụ thể càng tốt: họ là ai, đang than phiền chuyện gì.',
+    follow: 'Trong số đó, ai đang chịu áp lực lớn nhất nếu không giải quyết sớm?'
+  },
+  Q17: {
+    question: 'Chuyện gì thường xảy ra khiến nhóm khách hàng đó phải bắt đầu đi tìm giải pháp?',
+    hint: 'Chưa có khách thì anh chị kể về người mà mình muốn phục vụ.',
+    follow: 'Trước khi tìm đến anh chị, họ thường đã thử cách nào mà chưa ổn?'
+  },
+  Q18: {
+    question: 'Trước khi ra quyết định, họ thường tìm thông tin ở đâu hoặc hỏi ý kiến ai?',
+    hint: 'Có thể là một nhóm Facebook, một kênh, một tờ báo hoặc một người trong công ty.',
+    follow: 'Điều gì thường khiến họ còn chần chừ?'
+  },
+  Q19: {
+    question: 'Trong ngành của anh chị, lời khuyên phổ biến nào đang khiến khách hàng hiểu sai hoặc làm sai?',
+    follow: 'Trải nghiệm hoặc số liệu nào cho anh chị thấy điều ngược lại mới đúng?'
+  },
+  Q20: {
+    question: 'Điều gì trong cách làm của anh chị khiến khách chọn anh chị thay vì một bên khác?',
+    hint: 'Chưa có khách thì anh chị nghĩ tới lý do người quen tìm đến mình.',
+    follow: 'Trong những điều đó, phần nào bên khác khó sao chép nhất?'
+  },
+  Q21: {
+    question: 'Có kiểu hình ảnh hoặc nhãn mác nào trong ngành mà anh chị tuyệt đối không muốn bị gắn vào?',
+    follow: 'Kiểu làm truyền thông nào trong ngành khiến anh chị thấy phản cảm nhất, vì sao?'
+  },
+  Q22: {
+    question: 'Nếu chỉ nói một câu, anh chị đang giúp ai, giải quyết vấn đề gì và đạt được kết quả gì?',
+    follow: 'Nếu kể lại câu đó cho một người ngoài ngành, anh chị sẽ nói thế nào để họ hiểu ngay?'
+  },
+  Q23A: {
+    question: 'Trong các sản phẩm hoặc dịch vụ gắn với chuyên môn cốt lõi, cái nào đang mang lại lợi nhuận tốt nhất cho anh chị?',
+    follow: 'Có dịch vụ nào đang bán nhưng anh chị muốn thu gọn bớt không?'
+  },
+  Q24A: {
+    question: 'Khi giao việc cho đội ngũ, khâu nào anh chị vẫn phải trực tiếp xử lý hoặc chỉnh sửa nhiều nhất?',
+    hint: 'Làm một mình thì anh chị kể khâu tốn thời gian nhất.',
+    follow: 'Khâu đó đã có quy trình hoặc tiêu chuẩn viết sẵn chưa?'
+  },
+  Q25A: {
+    question: 'Nếu tháng tới có thêm 20–30 khách hàng, quy trình hiện tại có đáp ứng kịp không?',
+    follow: 'Lúc đó khâu nào sẽ quá tải đầu tiên?'
+  },
+  Q23B: {
+    question: 'Trong 6 tháng tới, anh chị muốn tạo thu nhập từ chuyên môn của mình bằng hình thức nào?',
+    hint: 'Có thể là tư vấn 1-1, đào tạo, dịch vụ trọn gói hoặc sản phẩm số.',
+    follow: 'Với quỹ thời gian hiện tại, anh chị dự kiến khi nào có khoản thu đầu tiên từ hình thức đó?'
+  },
+  Q24B: {
+    question: 'Đã có ai thật sự trả tiền cho lời khuyên hoặc sự hỗ trợ chuyên môn của anh chị chưa?',
+    follow: 'Theo anh chị, điều gì khiến họ đồng ý trả, hoặc còn chưa trả?'
+  },
+  Q25B: {
+    question: 'Nếu tuần tới anh chị mở một gói thử nghiệm cho 5 người đầu tiên, anh chị sẽ mời những ai?',
+    follow: 'Nếu cả 5 người đồng ý, khâu nào anh chị thấy thiếu tự tin nhất: định giá, chào hàng hay bàn giao kết quả?'
+  },
+  // Phần Nội dung và phần Tăng trưởng: dùng chung cho online và gặp trực tiếp
+  Q26: {
+    question: 'Khách mới thường hỏi đi hỏi lại những câu nào trước khi quyết định làm việc với anh chị?',
+    hint: 'Anh chị ghi khoảng 5–10 câu, càng giống lời khách càng tốt.',
+    follow: 'Câu nào anh chị phải giải thích kỹ nhất thì khách mới hiểu?',
+    probes: ['Câu nào xuất hiện ở giai đoạn nhận biết, câu nào khi so sánh giải pháp?', 'Câu hỏi nào cản trở quyết định mua?', 'Có sai lầm phổ biến nào khách thường tự làm rồi hỏng trước khi tìm tới anh chị?']
+  },
+  Q27: {
+    question: 'Ngoài chuyên môn, anh chị thấy thoải mái chia sẻ những chuyện gì về đời sống hoặc hậu trường công việc?',
+    follow: 'Đồng nghiệp thân thiết thấy anh chị ngoài đời khác lúc làm việc ở điểm nào?',
+    probes: ['Câu chuyện nào thể hiện giá trị sống? Câu chuyện nào thể hiện cách làm nghề?', 'Nội dung nào vượt qua ranh giới riêng tư?']
+  },
+  Q28: {
+    question: 'Trong tài liệu anh chị đang dùng hằng ngày, có công cụ, checklist hay biểu mẫu nào tặng được cho khách dùng thử không?',
+    follow: 'Nếu mở một buổi chia sẻ 30 phút, anh chị chọn chủ đề nào?'
+  },
+  Q29: {
+    question: 'Sau khi dùng tài liệu hoặc nghe buổi chia sẻ đó, khách tự giải quyết được tới đâu?',
+    follow: 'Phần nào họ vẫn cần anh chị đồng hành?',
+    probes: ['Sản phẩm trả phí có thực sự cần thiết không?', 'Có dấu hiệu hành vi nào cho thấy người dùng muốn bước tiếp?']
+  },
+  Q30: {
+    question: 'Khi giải thích một vấn đề phức tạp, anh chị thấy tự nhiên nhất khi viết, nói trước ống kính, trò chuyện hay vẽ sơ đồ?',
+    follow: 'Cách nào anh chị có thể làm đều mỗi tuần?',
+    probes: ['Định dạng nào phù hợp với hành vi của khách hàng?', 'Định dạng nào tạo được bằng chứng chuyên môn?']
+  },
+  Q31: {
+    question: 'Nếu chỉ chọn một kênh để đăng đều trong 6 tháng tới, anh chị chọn kênh nào?',
+    follow: 'Vì sao anh chị tin khách hàng của mình có mặt ở kênh đó?',
+    probes: ['Kênh nào phù hợp với định dạng sở trường?', 'Có 1–2 kênh phụ nào muốn tận dụng thêm không?', 'Ai chịu trách nhiệm vận hành và đo lường?']
+  },
+  Q32: {
+    question: 'Trong 3 tháng qua, những người mới tìm đến có hiểu đúng chuyên môn cốt lõi của anh chị không?',
+    hint: 'Anh chị ước lượng bằng phần trăm cũng được.',
+    follow: 'Khi mở lời, họ hay nhắc tới bài viết hoặc video nào nhất?',
+    probes: ['Khoảng bao nhiêu phần trăm người hỏi thăm là đúng nhóm khách mong muốn?']
+  },
+  Q33: {
+    question: 'Khi tư vấn, băn khoăn nào của khách vẫn lặp lại nhiều nhất?',
+    follow: 'Khách chưa chốt thường vì lý do nào: mức phí, chưa tin kết quả hay chưa đúng thời điểm?',
+    probes: ['Nội dung đã chia sẻ có giúp khách bớt băn khoăn trước buổi tư vấn không?']
+  },
+  Q34: {
+    question: 'Nhóm nội dung nào đang mang lại khách hàng chất lượng nhất?',
+    follow: 'Nhóm nào tốn nhiều công nhưng chưa ra kết quả tương xứng?',
+    probes: ['Nếu tinh gọn 50% khối lượng nội dung để dồn lực cho phần hiệu quả nhất, anh chị giữ lại mảng nào?']
+  },
+  Q35: {
+    question: 'Những ca thành công của anh chị thường đi qua các bước chung nào?',
+    follow: 'Nếu đặt một cái tên dễ nhớ cho cách làm đó, anh chị gọi là gì?',
+    probes: ['Bước nào là dấu ấn riêng mà bên khác không có?']
+  },
+  Q36: {
+    question: 'Đã có đồng nghiệp, học viên hoặc khách hàng nào nhắc lại câu nói hay áp dụng cách làm của anh chị chưa?',
+    hint: 'Có link hoặc ảnh chụp thì anh chị gửi kèm nhé.',
+    short_ok: true
+  },
+  Q37: {
+    question: 'Anh chị mong cộng đồng trong ngành thay đổi thói quen hay tiêu chuẩn làm nghề nào?',
+    follow: '5 năm nữa, anh chị muốn được nhớ đến vì đóng góp lớn nhất nào?',
+    probes: ['Vì sao thay đổi đó quan trọng với anh chị?']
+  }
+};
+
+/** Câu không hỏi trong bài online: trùng ý với Q07 và Q08. */
+var ONLINE_SKIP_CODES = ['Q02A', 'Q02B'];
+
+/** Câu chỉ có trong bài online: ý vốn nằm trong gợi ý của câu khác nhưng là một chuyện riêng. Không nằm trong Sheet; câu trả lời vẫn lưu ở tab Responses. */
+var ONLINE_EXTRA_QUESTIONS = [
+  { code: 'ON_XACNHAN', after: 'Q09', group: 'B1.N2', output: 'Kho bằng chứng thô',
+    question: 'Trong số khách hàng hoặc đồng nghiệp cũ, ai sẵn sàng xác nhận chất lượng làm việc của anh chị khi cần?',
+    goal: 'Nguồn xác minh độc lập.' },
+  { code: 'ON_BAIHOC', after: 'Q10', group: 'B1.N3', output: 'Bài học nghề nghiệp',
+    question: 'Sau cú vấp đó, nguyên tắc làm việc của anh chị đã thay đổi thế nào?',
+    goal: 'Nguyên tắc hình thành từ thất bại.' },
+  { code: 'ON_BINHLUAN', after: 'Q13', group: 'B1.N3', output: 'Ranh giới riêng tư & phong cách',
+    question: 'Khi gặp bình luận trái chiều trên mạng, anh chị thường xử lý thế nào?',
+    goal: 'Cách ứng xử trước công chúng.' },
+  { code: 'ON_DUYET', after: 'ON_BINHLUAN', group: 'B1.N3', output: 'Ranh giới riêng tư & phong cách',
+    question: 'Nếu một bài viết đúng khoảng 80% ý nhưng câu chữ hơi khác thói quen, anh chị duyệt đăng luôn hay muốn chỉnh từng chữ?',
+    follow: 'Phần nào anh chị luôn muốn tự xem trước khi bài được đăng?',
+    goal: 'Phong cách và mức tham gia duyệt nội dung.' },
+  { code: 'ON_KHACHKHO', after: 'Q18', group: 'B2.N1', branch: 'A', output: 'ICP Hypothesis',
+    question: 'Trong các khách hàng từng làm việc cùng, nhóm nào tốn công chăm sóc nhất nhưng trả phí thấp nhất?',
+    follow: 'Anh chị có muốn tiếp tục thu hút nhóm này không?',
+    goal: 'Nhóm khách không nên ưu tiên.' },
+  { code: 'ON_NGANSACH', after: 'Q25B', group: 'B2.N4', output: 'Mức độ sẵn sàng',
+    question: 'Ngân sách anh chị dự kiến mỗi tháng cho thương hiệu cá nhân khoảng bao nhiêu?',
+    hint: 'Ước lượng một khoảng là đủ. Chưa định ngân sách thì anh chị ghi "chưa có" nhé.',
+    goal: 'Năng lực đầu tư hằng tháng.' }
+];
+
+/**
+ * Câu của bản gặp trực tiếp dùng chung lời với bài online: 3 câu khách tự điền trước (Q01, Q03, Q04) 10 câu hỏi trong buổi gặp, và cả phần Nội dung, phần Tăng trưởng.
+ * Các câu còn lại của bản gặp trực tiếp lấy từ Sheet như cũ.
+ */
+var MEET_REWRITE_CODES = ['Q01A', 'Q01B', 'Q03A', 'Q03B', 'Q04A', 'Q04B', 'Q08', 'Q10', 'Q12', 'Q16A', 'Q16B', 'Q17', 'Q20', 'Q22', 'Q25B',
+  'Q26', 'Q27', 'Q28', 'Q29', 'Q30', 'Q31', 'Q32', 'Q33', 'Q34', 'Q35', 'Q36', 'Q37'];
+
+/** Câu có lời riêng cho buổi gặp: khách đã kể 2–3 kết quả ở câu tự điền (Q02) nên ở đây chỉ chọn một để đào sâu. */
+var MEET_QUESTION_TEXT = {
+  Q07: {
+    question: 'Trong các kết quả anh chị đã gửi trước, mình chọn một trường hợp tiêu biểu nhất: lúc đầu họ gặp khó khăn gì và anh chị đã gỡ ra sao?',
+    follow: 'Sau đó kết quả thay đổi thế nào, có con số trước và sau nào không?',
+    probes: ['Đâu là phần anh chị trực tiếp làm, đâu là phần của đội ngũ?', 'Kết quả nào đo được, kết quả nào chỉ là cảm nhận?', 'Có tài liệu nào có thể xác minh?']
+  }
+};
+
+/** Ý không còn nằm trong lời câu hỏi, chuyển sang "Gợi ý hỏi sâu" của câu liên quan trong buổi gặp để không mất. */
+var MEET_EXTRA_PROBES = {
+  Q09: ['Trong số khách hàng hoặc đồng nghiệp cũ, ai sẵn sàng xác nhận chất lượng làm việc khi cần?'],
+  Q10: ['Sau cú vấp đó, nguyên tắc làm việc đã thay đổi thế nào?'],
+  Q12: ['Mở ảnh chụp trang cá nhân của khách để cùng xem.'],
+  Q13: ['Khi gặp bình luận trái chiều trên mạng, anh chị thường xử lý thế nào?', 'Nếu một bài viết đúng khoảng 80% ý nhưng câu chữ hơi khác thói quen, anh chị duyệt đăng luôn hay muốn chỉnh từng chữ?'],
+  Q15: ['Ngân sách dự kiến mỗi tháng cho thương hiệu cá nhân khoảng bao nhiêu?'],
+  Q16A: ['Nhóm khách nào tốn công chăm sóc nhất nhưng trả phí thấp nhất?'],
+  Q25B: ['Quy trình, thời gian và cam kết đầu ra đã sẵn sàng tới đâu?']
+};
+
+/** Ghép câu riêng của bài online vào ngân hàng câu hỏi, đúng sau câu gốc mà nó tách ra. */
+function withOnlineExtras_(bundle) {
+  ONLINE_EXTRA_QUESTIONS.forEach(function (x) {
+    var codes = bundle.questions.map(function (q) { return q.code; });
+    var at = codes.indexOf(x.after);
+    if (at === -1 || codes.indexOf(x.code) !== -1) return;
+    bundle.questions.splice(at + 1, 0, {
+      code: x.code, stage: ONLINE_STAGE, group: x.group, order: bundle.questions[at].order, active: true,
+      mode: 'hybrid', branch: x.branch || '', output: x.output, question_live: x.question, question_self: x.question, self_hint: x.hint || '', self_follow: x.follow || '',
+      hidden_goal: x.goal, probes: [], min_words: 0, check_vague: false, online_only: true
+    });
+  });
+  return bundle;
+}
+
+function normalizeFormat_(val) {
+  return String(val || '').trim().toLowerCase() === 'online' ? 'online' : 'meet';
+}
+
+function isOnlineClient_(client) {
+  return Boolean(client) && client.format === 'online' && String(client.template || '').indexOf('v32') === 0;
+}
+
+/** Phần mà khách nhìn thấy ứng với phần lưu trong Sheet. */
+function portalStage_(client, stage) {
+  return isOnlineClient_(client) && stage === 1 ? ONLINE_STAGE : stage;
+}
+
+/** Danh sách phần đang mở như khách nhìn thấy. */
+function portalOpenStages_(client) {
+  var out = [];
+  client.stages_open.forEach(function (s) {
+    var p = portalStage_(client, s);
+    if (out.indexOf(p) === -1) out.push(p);
+  });
+  return out;
+}
+
+/** Danh sách phần đã khóa như khách nhìn thấy: bài online chỉ khóa khi Phần 2 khóa. */
+function portalLockedStages_(client) {
+  return isOnlineClient_(client) ? client.stages_locked.filter(function (s) { return s !== 1; }) : client.stages_locked;
+}
+
+/** Câu dùng cho bài online: có lời riêng thì dùng lời riêng, câu chỉ hỏi trực tiếp thành câu tự trả lời. */
+function onlineQuestion_(q) {
+  var alt = ONLINE_QUESTION_TEXT[q.code];
+  if (!alt) return q;
+  return Object.assign(withText_(q, alt), { mode: q.mode === 'live' ? 'hybrid' : q.mode });
+}
+
+/** Thay lời của một câu bằng lời khai báo trong ONLINE_QUESTION_TEXT hoặc MEET_QUESTION_TEXT. */
+function withText_(q, alt) {
+  return Object.assign({}, q, { question_self: alt.question, question_live: alt.question, self_hint: alt.hint || '', self_follow: alt.follow || '', probes: alt.probes || q.probes },
+    alt.short_ok ? { min_words: 0, check_vague: false } : {});
+}
+
+/** {mã câu: lời mới} của bản gặp trực tiếp. */
+function meetTexts_() {
+  var out = Object.assign({}, MEET_QUESTION_TEXT);
+  MEET_REWRITE_CODES.forEach(function (code) { out[code] = ONLINE_QUESTION_TEXT[code]; });
+  return out;
+}
+
+/** Câu dùng cho bản gặp trực tiếp: vài câu dùng lời mới, cách hỏi (tự điền hay hỏi trực tiếp) giữ nguyên. */
+function meetQuestion_(q) {
+  var alt = MEET_QUESTION_TEXT[q.code] || (MEET_REWRITE_CODES.indexOf(q.code) !== -1 && ONLINE_QUESTION_TEXT[q.code]);
+  var extra = MEET_EXTRA_PROBES[q.code];
+  var out = alt ? withText_(q, alt) : q;
+  return extra ? Object.assign({}, out, { probes: out.probes.concat(extra) }) : out;
+}
+
+/** Nhãn đứng trước phần khách kể thêm trong các bản xuất: có câu hỏi bổ sung thì ghi rõ câu đã hỏi. */
+function extraLabel_(q, client) {
+  return q.self_follow ? 'Câu hỏi bổ sung: ' + interpolateVars_(q.self_follow, client) : 'Dẫn chứng bổ sung';
+}
+
+/** Câu không thuộc hình thức của khách (khách đổi hình thức giữa chừng thì có thể đã trả lời rồi). */
+function offFormat_(q, online) {
+  return online ? ONLINE_SKIP_CODES.indexOf(q.code) !== -1 : Boolean(q.online_only);
 }
 
 /**
  * Lọc danh sách câu hỏi áp dụng cho 1 khách cụ thể.
  * - options.includeLive: true cho Export/CommandCenter, FALSE (mặc định) cho trang khách.
  * - options.stageFilter: số giai đoạn cụ thể (1..4), bỏ trống sẽ lọc theo stages_open.
+ * - options.answered: {mã câu: true}. Câu không thuộc hình thức của khách nhưng đã có trả lời thì vẫn đưa vào cuối, gắn kept.
  */
 function resolveClientQuestions_(client, bundle, options) {
   var opts = options || {};
@@ -814,16 +1176,27 @@ function resolveClientQuestions_(client, bundle, options) {
 
   var effectiveBranch = client.branch || tpl.default_branch || '';
   var openStages = stageFilter ? [stageFilter] : client.stages_open;
+  var online = isOnlineClient_(client);
+  if (online && (openStages.indexOf(ONLINE_STAGE) !== -1 || (!stageFilter && openStages.indexOf(1) !== -1))) {
+    openStages = openStages.concat([1, ONLINE_STAGE]);
+  }
   var needsBranchChoice = false;
   var hasBranchA = false;
   var hasBranchB = false;
   var branchCount = { A: 0, B: 0 };
 
   var matched = [];
+  var kept = [];
   bundle.questions.forEach(function (q) {
     if (!q.active) return;
-    if (!codeSet[q.code]) return;
+    if (q.online_only ? (!isV32Client_(client) || client.exclude.indexOf(q.code) !== -1) : !codeSet[q.code]) return;
     if (openStages.indexOf(q.stage) === -1) return;
+    if (offFormat_(q, online)) {
+      if (opts.answered && opts.answered[q.code] && (!q.branch || !effectiveBranch || q.branch === effectiveBranch)) kept.push(Object.assign({}, q, { kept: true }));
+      return;
+    }
+    if (online) q = onlineQuestion_(q);
+    else if (isV32Client_(client)) q = meetQuestion_(q);
     if (!includeLive && q.mode === 'live') return;
 
     if (q.branch === 'A') hasBranchA = true;
@@ -846,7 +1219,7 @@ function resolveClientQuestions_(client, bundle, options) {
   }
 
   return {
-    questions: matched,
+    questions: matched.concat(kept),
     effectiveBranch: effectiveBranch,
     needsBranchChoice: needsBranchChoice,
     pendingBranchCount: needsBranchChoice ? Math.max(branchCount.A, branchCount.B) : 0

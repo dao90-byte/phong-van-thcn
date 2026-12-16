@@ -37,6 +37,7 @@ function serializeClientForUi_(c, baseUrl) {
     salutation: c.salutation || '',
     email: c.email || '',
     phone: c.phone || '',
+    format: c.format,
     link: buildClientLink_(c.token, baseUrl)
   };
 }
@@ -116,6 +117,10 @@ function ccLoadSnapshot() {
     baseUrl: snap.baseUrl,
     clients: clients,
     questions: activeQuestions,
+    onlineText: ONLINE_QUESTION_TEXT,
+    onlineSkip: ONLINE_SKIP_CODES,
+    meetText: meetTexts_(),
+    meetProbes: MEET_EXTRA_PROBES,
     templates: bundle.templates,
     config: configSubset,
     responsesByClient: responsesByClient,
@@ -366,8 +371,9 @@ function ccCreateClient(input) {
 
   var baseUrl = getClientAppBaseUrl_();
   var token = generateSecureToken_(24);
-  var defaultIntro = String((input && input.intro) || '').trim() ||
-    'Chào mừng anh chị!\n\nThuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\nAnh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
+  var format = normalizeFormat_(input && input.format);
+  if (templateId.indexOf('v32') !== 0) format = 'meet'; // bài online chỉ có ở bộ câu hỏi V3.2
+  var defaultIntro = String((input && input.intro) || '').trim() || defaultIntro_(format);
 
   var record;
   var lock = scriptLock_();
@@ -383,7 +389,7 @@ function ccCreateClient(input) {
       include: '',
       exclude: '',
       branch: tpl.default_branch || '',
-      stages_open: String((input && input.stages_open) || '1').trim(),
+      stages_open: String((input && input.stages_open) || (format === 'online' ? '1|2' : '1')).trim(),
       stages_locked: '',
       show_probes: false,
       intro: defaultIntro,
@@ -394,11 +400,13 @@ function ccCreateClient(input) {
       created_at: nowIso_(),
       salutation: normalizeSalutation_(input && input.salutation),
       email: String((input && input.email) || '').trim(),
-      phone: String((input && input.phone) || '').trim()
+      phone: String((input && input.phone) || '').trim(),
+      format: format
     };
     ensureColumn_(TABS.CLIENTS, 'salutation');
     ensureColumn_(TABS.CLIENTS, 'email');
     ensureColumn_(TABS.CLIENTS, 'phone');
+    ensureColumn_(TABS.CLIENTS, 'format');
     appendRowByHeader_(TABS.CLIENTS, record);
   } finally {
     lock.releaseLock();
@@ -427,7 +435,8 @@ function ccCreateClient(input) {
 function ccUpdateClient(input) {
   var clientId = String((input && input.client_id) || '').trim();
   if (!clientId) throw new Error('Thiếu mã khách hàng.');
-  if (!findClientById_(clientId)) throw new Error('Khách ' + clientId + ' không còn trong hệ thống.');
+  var before = findClientById_(clientId);
+  if (!before) throw new Error('Khách ' + clientId + ' không còn trong hệ thống.');
 
   var patch = {};
   if (input.name !== undefined) patch.name = String(input.name).trim();
@@ -457,6 +466,13 @@ function ccUpdateClient(input) {
     patch.status = (stVal === 'closed' || stVal === 'archived') ? stVal : 'active';
   }
 
+  var substate = '';
+  if (input.format !== undefined && normalizeFormat_(input.format) !== before.format) {
+    if (normalizeFormat_(input.format) === 'online' && !isV32Client_(before)) throw new Error('Phỏng vấn online chỉ dùng được với bộ câu hỏi V3.2.');
+    substate = applyFormatChange_(before, patch, normalizeFormat_(input.format));
+    ensureColumn_(TABS.CLIENTS, 'format');
+  }
+
   if (patch.salutation !== undefined) ensureColumn_(TABS.CLIENTS, 'salutation');
   if (patch.email !== undefined) ensureColumn_(TABS.CLIENTS, 'email');
   if (patch.phone !== undefined) ensureColumn_(TABS.CLIENTS, 'phone');
@@ -471,12 +487,50 @@ function ccUpdateClient(input) {
     lock.releaseLock();
   }
 
+  if (substate) setJourney_(clientId, { substate: substate });
+
   var updated = findClientById_(clientId);
   return {
     ok: true,
     client_id: clientId,
     client: updated ? serializeClientForUi_(updated, getClientAppBaseUrl_()) : null
   };
+}
+
+/**
+ * Đổi hình thức giữa chừng: câu trả lời giữ nguyên, chỉ chỉnh phần nào hiện trên link.
+ * Đã chốt Phần 2 thì không còn gì để chỉnh. Trả về trạng thái hành trình mới (rỗng nếu giữ nguyên).
+ */
+function applyFormatChange_(client, patch, format) {
+  patch.format = format;
+  var open = patch.stages_open === undefined ? client.stages_open.slice() : parseStageList_(patch.stages_open);
+  var locked = patch.stages_locked === undefined ? client.stages_locked.slice() : parseStageList_(patch.stages_locked);
+  if (!isV32Client_(client) || locked.indexOf(2) !== -1) return '';
+
+  var j = getJourney_(client.client_id);
+  var early = Boolean(j) && ['S3-PREWORK', 'S3-BRIEF', 'S3-SESSION1', 'S3-SESSION2'].indexOf(j.substate) !== -1;
+  var sentPart2 = readTabAsObjects_(TABS.STAGE_REVIEWS).some(function (r) {
+    return String(r.client_id || '').trim() === client.client_id && parseInt(r.stage, 10) === 2 &&
+      (String(r.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND) === DEFAULT_ROUND && String(r.submitted_at || '').trim();
+  });
+  var later = open.filter(function (s) { return s > 2; });
+  var sub = '';
+  if (format === 'online') {
+    open = [1, 2].concat(later);
+    locked = locked.filter(function (s) { return s !== 1; });
+    sub = sentPart2 ? 'S3-SESSION2' : 'S3-PREWORK';
+  } else if (sentPart2) {
+    open = [1, 2].concat(later);
+    if (locked.indexOf(1) === -1) locked.unshift(1);
+    sub = 'S3-SESSION2';
+  } else {
+    open = [1].concat(later);
+    locked = locked.filter(function (s) { return s !== 1; });
+    sub = 'S3-PREWORK';
+  }
+  patch.stages_open = open.join('|');
+  patch.stages_locked = locked.join('|');
+  return early && j.substate !== sub ? sub : '';
 }
 
 function ccSaveLiveNotes(input) {
@@ -707,13 +761,16 @@ function ccCompleteAndOpenNextStage(input) {
 
   var maxStage = getMaxStageForClient_(getStaticBundle_(), client);
   var nextStage = stageNum < maxStage ? (stageNum + 1) : maxStage;
+  // Khách gặp trực tiếp: duyệt Phần 1 xong thì Phần 2 hỏi trong buổi gặp, không hiện trên link
+  var keepClosed = input.open_next === false;
   var newOpen = client.stages_open.slice();
   if (newOpen.indexOf(stageNum) === -1) newOpen.push(stageNum);
-  if (stageNum < maxStage && newOpen.indexOf(nextStage) === -1) newOpen.push(nextStage);
+  if (!keepClosed && stageNum < maxStage && newOpen.indexOf(nextStage) === -1) newOpen.push(nextStage);
   newOpen.sort(function (a, b) { return a - b; });
 
   var newLocked = client.stages_locked.slice();
   if (newLocked.indexOf(stageNum) === -1) newLocked.push(stageNum);
+  if (isOnlineClient_(client) && stageNum === ONLINE_STAGE && newLocked.indexOf(1) === -1) newLocked.push(1);
   newLocked.sort(function (a, b) { return a - b; });
 
   var reviewRecord = {
@@ -761,7 +818,7 @@ function ccCompleteAndOpenNextStage(input) {
   return {
     ok: true,
     locked_stage: stageNum,
-    opened_stage: stageNum < maxStage ? nextStage : null,
+    opened_stage: stageNum < maxStage && !keepClosed ? nextStage : null,
     stages_open: newOpen,
     stages_locked: newLocked,
     review: reviewRecord,

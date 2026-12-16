@@ -39,6 +39,7 @@ echo "=== 1. Chạy kiểm thử tự động (GAS v3 + Client Logic) ==="
 "$JSC" tests/test_delete.js
 "$JSC" tests/test_five_clients.js
 "$JSC" tests/test_fast_open.js
+"$JSC" tests/test_formats.js
 "$JSC" tests/test_client_logic.js
 "$JSC" -e "checkSyntax('docs/config.js'); checkSyntax('docs/logic.js'); checkSyntax('docs/app.js'); checkSyntax('docs/dang-ky-validation.js'); checkSyntax('docs/dang-ky.js'); print('✅ Syntax client JS OK');"
 

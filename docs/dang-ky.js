@@ -776,14 +776,15 @@
           return '<div class="field"><label class="field-label" for="m' + i + '">' + esc(q) + '</label><textarea class="field-textarea" id="m' + i + '" data-q="' + esc(q) + '" rows="3"></textarea></div>';
         }).join('') + '<button class="btn" id="moreBtn">GỬI THÔNG TIN BỔ SUNG</button></div>';
     } else if (v.status === 'QUALIFIED' || v.status === 'PAY_CLAIMED') {
-      title = Who + ' ' + v.name + ' phù hợp với buổi chẩn đoán 1:1';
+      var onl = v.format === 'online';
+      title = Who + ' ' + v.name + (onl ? ' phù hợp với Expert Diagnostic' : ' phù hợp với buổi chẩn đoán 1:1');
       var bank = v.bank || {};
       var payBlock = v.qr_url ? '<img class="status-qr" src="' + esc(v.qr_url) + '" alt="Mã QR chuyển khoản">' : '';
-      html = '<div class="status-card"><p>Nhu cầu ' + who + ' chia sẻ phù hợp với <strong>Expert Diagnostic</strong> – buổi chẩn đoán chuyên sâu 1:1 trong 90 phút. Sau buổi, ' + who +
+      html = '<div class="status-card"><p>Nhu cầu ' + who + ' chia sẻ phù hợp với <strong>Expert Diagnostic</strong>' + (onl ? ' theo hình thức phỏng vấn online: ' + who + ' trả lời qua một đường link riêng, chia thành từng chặng ngắn. Sau đó, ' : ' – buổi chẩn đoán chuyên sâu 1:1 trong 90 phút. Sau buổi, ') + who +
         ' nhận hồ sơ đánh giá hiện trạng, bản đồ điểm nghẽn và 3 ưu tiên chiến lược.</p>' +
         '<ol class="status-steps"><li>Chuyển phí chẩn đoán <strong>' + vnd(v.price) + '</strong> (đã bao gồm VAT).</li>' +
         (v.booking_url ? '<li>Chọn lịch buổi trao đổi.</li>' : '') +
-        '<li>Nhận link phần Chuẩn bị ngay sau khi xác nhận phí.</li></ol></div>' +
+        '<li>Nhận link ' + (onl ? 'phỏng vấn online' : 'phần Chuẩn bị') + ' ngay sau khi xác nhận phí.</li></ol></div>' +
         '<div class="status-card"><h2>Thông tin thanh toán</h2>' + payBlock +
         '<dl class="status-kv">' +
         (bank.account ? '<dt>Số tài khoản</dt><dd>' + esc(bank.account) + ' <button type="button" class="copy-btn" data-copy="' + esc(bank.account) + '">Chép</button></dd>' : '') +
@@ -792,12 +793,16 @@
         '<dt>Nội dung</dt><dd>' + esc(v.pay_code) + ' <button type="button" class="copy-btn" data-copy="' + esc(v.pay_code) + '">Chép</button></dd></dl>' +
         (!v.qr_url && !bank.account ? '<p class="muted" style="margin-top:12px">Thuận sẽ gửi thông tin tài khoản qua Zalo/email. Khi chuyển khoản, ' + who + ' ghi đúng nội dung ở trên.</p>' : '') +
         (v.status === 'PAY_CLAIMED'
-          ? '<p style="margin-top:16px"><span class="status-badge status-badge--warn">Đang xác nhận khoản chuyển</span></p><p class="muted">Ngay khi xác nhận, ' + who + ' sẽ nhận link phần Chuẩn bị qua ' + (v.has_email === false ? 'Zalo' : 'email') + '.</p>'
+          ? '<p style="margin-top:16px"><span class="status-badge status-badge--warn">Đang xác nhận khoản chuyển</span></p><p class="muted">Ngay khi xác nhận, ' + who + ' sẽ nhận link ' + (onl ? 'phỏng vấn online' : 'phần Chuẩn bị') + ' qua ' + (v.has_email === false ? 'Zalo' : 'email') + '.</p>'
           : '<button type="button" class="btn btn--secondary" id="paidBtn" style="margin-top:16px">TÔI ĐÃ CHUYỂN KHOẢN</button>') +
         '</div>' +
         (v.booking_url ? '<div class="status-card"><h2>Đặt lịch buổi gặp</h2>' + (v.booked ? '<p><span class="status-badge status-badge--ok">Đã chọn lịch</span></p>' : '') +
           '<a class="btn" id="bookBtn" target="_blank" rel="noopener" href="' + esc(v.booking_url) + '">' + (v.booked ? 'XEM / ĐỔI LỊCH' : 'CHỌN LỊCH') + '</a></div>' : '');
       if (v.status === 'PAY_CLAIMED' && pollCount < 30) { pollCount++; pollTimer = setTimeout(function () { loadStatus(token, true); }, 30000); }
+    } else if (v.status === 'CONVERTED' && v.format === 'online') {
+      title = 'Chào mừng ' + who + ' ' + v.name;
+      html = '<div class="status-card"><span class="status-badge status-badge--ok">Đã xác nhận phí</span><p>Bài phỏng vấn online của ' + who + ' đã sẵn sàng. Bài chia thành từng chặng ngắn, ' + who + ' nghỉ giữa chừng rồi làm tiếp lúc nào cũng được.</p>' +
+        (v.client_link ? '<a class="btn" href="' + esc(v.client_link) + '">BẮT ĐẦU PHỎNG VẤN</a>' : '<p class="muted">Link phỏng vấn đã được gửi qua email.</p>') + '</div>';
     } else if (v.status === 'CONVERTED') {
       title = 'Chào mừng ' + who + ' ' + v.name;
       html = '<div class="status-card"><span class="status-badge status-badge--ok">Đã xác nhận phí</span><p>Bước tiếp theo là phần Chuẩn bị (khoảng 15 phút) để buổi gặp đi thẳng vào điều quan trọng nhất với ' + who + '.</p>' +

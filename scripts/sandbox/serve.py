@@ -69,6 +69,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     http.server.ThreadingHTTPServer.allow_reuse_address = True
+    http.server.ThreadingHTTPServer.request_queue_size = 128  # trang mở hơn 15 tệp cùng lúc
     with http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as srv:
         print(f"Sandbox: http://localhost:{PORT}/admin.html  (PIN 1234)")
         srv.serve_forever()

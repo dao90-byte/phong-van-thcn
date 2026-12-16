@@ -39,6 +39,8 @@ Tài liệu bàn giao nhanh để tiếp tục phát triển và vận hành d�
 - **Cách gọi**: khách thấy `Phần 1–4`; các phần nhỏ bên trong Phần 2 gọi là `Chặng`.
 - Bản xuất cho AI (đọc trước, đánh giá) không còn trên Trung tâm; vẫn có trong `ExportEngine.gs`.
 
+- **Hai hình thức phỏng vấn** (16/12/2026): `online` và `meet`, quy tắc ở mục 3c của `GEMINI.md`. Bài online 30 câu (mới bắt đầu: 29), mỗi câu gồm câu chính và câu hỏi bổ sung (nếu có); bản gặp trực tiếp đổi lời 3 câu tự điền và 10 câu trong buổi gặp; phần Nội dung, Tăng trưởng dùng chung lời mới. Sheet thật tự thêm cột `format` ở lần ghi đầu tiên; hồ sơ cũ để trống vẫn chạy như gặp trực tiếp.
+
 ## 4. Lệnh kiểm thử & phát hành cục bộ (macOS)
 Máy dùng `jsc` tích hợp sẵn của macOS và `python3` (không cần `node`):
 
@@ -52,6 +54,8 @@ Máy dùng `jsc` tích hợp sẵn của macOS và `python3` (không cần `node
 # 5 khách giả đi từ đăng ký tới hết Phần 4, kèm đếm số lượt gọi Google Sheet mỗi thao tác
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_five_clients.js
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_fast_open.js
+# Hai hình thức online và gặp trực tiếp, gồm đổi hình thức giữa chừng
+/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_formats.js
 /System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc tests/test_client_logic.js
 
 # Kiểm tra danh xưng (phải trả về 0 kết quả)
