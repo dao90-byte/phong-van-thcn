@@ -259,17 +259,50 @@ function toBool_(val) {
   return s === 'TRUE' || s === '1' || s === 'YES' || s === 'CO' || s === 'CÓ';
 }
 
-function readTabAsObjects_(sheetName) {
-  var ss = getActiveSpreadsheet_();
-  var sheet = ss.getSheetByName(sheetName);
-  if (!sheet) {
-    throw new Error('Không tìm thấy tab: ' + sheetName + '. Hãy chạy mục "Nâng cấp / Kiểm tra cấu trúc Sheet" trong menu.');
-  }
-  var lastRow = sheet.getLastRow();
-  var lastCol = sheet.getLastColumn();
-  if (lastRow < 2 || lastCol < 1) return [];
+// ==================== BỘ NHỚ ĐỆM TRONG MỘT LƯỢT CHẠY ====================
+/**
+ * Mỗi lượt gọi Google Sheet mất khoảng 0,1–0,3 giây nên trong một lượt chạy, mỗi tab chỉ đọc một lần.
+ * Để không bao giờ ghi theo dữ liệu cũ: xóa khi vừa giữ được khóa (scriptLock_), xóa tab vừa ghi,
+ * và upsertRowByHeader_ luôn tự đọc lại Sheet trước khi ghi.
+ */
+var TAB_VALUES_ = {};
+var BUNDLE_MEMO_ = null;
+var BASE_URL_MEMO_ = null;
 
-  var values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+function resetTabCache_() { TAB_VALUES_ = {}; }
+
+/** Gọi ở đầu mỗi yêu cầu (doPost) và mỗi nhịp của động cơ. */
+function resetExecutionCache_() {
+  resetTabCache_();
+  BUNDLE_MEMO_ = null;
+  BASE_URL_MEMO_ = null;
+}
+
+/** Khóa chung của hệ thống; giữ được khóa thì bỏ hết dữ liệu đã đọc trước đó. */
+function scriptLock_() {
+  var lock = LockService.getScriptLock();
+  return {
+    tryLock: function (ms) {
+      var ok = lock.tryLock(ms);
+      if (ok) resetTabCache_();
+      return ok;
+    },
+    waitLock: function (ms) { lock.waitLock(ms); resetTabCache_(); },
+    releaseLock: function () { lock.releaseLock(); }
+  };
+}
+
+function readTabAsObjects_(sheetName) {
+  var values = TAB_VALUES_[sheetName];
+  if (!values) {
+    var sheet = getActiveSpreadsheet_().getSheetByName(sheetName);
+    if (!sheet) {
+      throw new Error('Không tìm thấy tab: ' + sheetName + '. Hãy chạy mục "Nâng cấp / Kiểm tra cấu trúc Sheet" trong menu.');
+    }
+    values = TAB_VALUES_[sheetName] = sheet.getDataRange().getValues();
+  }
+  if (values.length < 2) return [];
+
   var headers = values[0].map(function (h) { return String(h).trim(); });
   var rows = [];
   for (var r = 1; r < values.length; r++) {
@@ -306,21 +339,21 @@ function upsertRowByHeader_(sheetName, recordObj, matchFn) {
   var sheet = ss.getSheetByName(sheetName);
   if (!sheet) throw new Error('Không tìm thấy tab: ' + sheetName);
 
-  var info = getTabHeaders_(sheet);
-  var headers = info.headers;
-  var lastRow = sheet.getLastRow();
+  delete TAB_VALUES_[sheetName];
+  var allValues = sheet.getDataRange().getValues();
+  var headers = allValues[0].map(function (h) { return String(h).trim(); });
+  var lastRow = allValues.length;
   var targetRowIndex = -1;
   var existingRowValues = null;
 
   if (lastRow >= 2 && typeof matchFn === 'function') {
-    var allValues = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
-    for (var r = 0; r < allValues.length; r++) {
+    for (var r = 1; r < allValues.length; r++) {
       var obj = {};
       for (var c = 0; c < headers.length; c++) {
         obj[headers[c]] = allValues[r][c];
       }
       if (matchFn(obj)) {
-        targetRowIndex = r + 2;
+        targetRowIndex = r + 1;
         existingRowValues = allValues[r];
         break;
       }
@@ -347,6 +380,9 @@ function upsertRowByHeader_(sheetName, recordObj, matchFn) {
     return { action: 'updated', rowIndex: targetRowIndex };
   } else {
     var newRowIndex = Math.max(lastRow + 1, 2);
+    // Hết dòng trống thì nối thêm, nếu không Google Sheet từ chối ghi và mọi câu trả lời sau đó đều hỏng
+    var maxRows = sheet.getMaxRows();
+    if (newRowIndex > maxRows) sheet.insertRowsAfter(maxRows, 200);
     var insertRange = sheet.getRange(newRowIndex, 1, 1, headers.length);
     applyPlainTextToRowRange_(insertRange, headers, plainCols);
     insertRange.setValues([rowToWrite]);
@@ -359,9 +395,14 @@ function applyPlainTextToRowRange_(rowRange, headers, plainCols) {
   if (!plainCols || plainCols.length === 0) return;
   var sheet = rowRange.getSheet();
   var rowNum = rowRange.getRow();
+  // Cột đã ở dạng văn bản thì bỏ qua; cột Google Sheet không cho đổi (typed column) được nhớ lại để lần sau khỏi thử
+  var cache = CacheService.getScriptCache();
+  var typedKey = 'thcn_typed_cols_' + sheet.getName();
+  var typed = String(cache.get(typedKey) || '').split('|');
+  var formats = rowRange.getNumberFormats()[0];
   var colIndices = [];
   for (var c = 0; c < headers.length; c++) {
-    if (plainCols.indexOf(headers[c]) !== -1) {
+    if (plainCols.indexOf(headers[c]) !== -1 && formats[c] !== '@' && typed.indexOf(headers[c]) === -1) {
       colIndices.push(c + 1);
     }
   }
@@ -379,8 +420,11 @@ function applyPlainTextToRowRange_(rowRange, headers, plainCols) {
       try {
         sheet.getRange(rowNum, colIndices[j]).setNumberFormat('@');
         SpreadsheetApp.flush();
-      } catch (e2) {}
+      } catch (e2) {
+        typed.push(headers[colIndices[j] - 1]);
+      }
     }
+    cache.put(typedKey, typed.filter(Boolean).join('|'), 21600);
   }
 }
 
@@ -388,6 +432,7 @@ function applyPlainTextToRowRange_(rowRange, headers, plainCols) {
 function deleteRowsWhere_(sheetName, matchFn) {
   var sheet = getActiveSpreadsheet_().getSheetByName(sheetName);
   if (!sheet) return 0;
+  delete TAB_VALUES_[sheetName];
   var idx = readTabAsObjects_(sheetName).filter(matchFn).map(function (r) { return r._rowIndex; });
   if (!idx.length) return 0;
   // Google Sheets không cho xóa hết các dòng không cố định: luôn chừa sẵn dòng trống ở cuối
@@ -398,6 +443,7 @@ function deleteRowsWhere_(sheetName, matchFn) {
     sheet.deleteRows(idx[start], end - start + 1);
     end = start - 1;
   }
+  delete TAB_VALUES_[sheetName];
   return idx.length;
 }
 
@@ -406,6 +452,11 @@ function appendRowByHeader_(sheetName, recordObj) {
 }
 
 function getStaticBundle_() {
+  if (!BUNDLE_MEMO_) BUNDLE_MEMO_ = loadStaticBundle_();
+  return BUNDLE_MEMO_;
+}
+
+function loadStaticBundle_() {
   var cache = CacheService.getScriptCache();
   var cached = cache.get(CACHE_KEYS.STATIC_BUNDLE);
   if (cached) {
@@ -473,6 +524,7 @@ function getStaticBundle_() {
 }
 
 function clearStaticCache_() {
+  BUNDLE_MEMO_ = null;
   CacheService.getScriptCache().remove(CACHE_KEYS.STATIC_BUNDLE);
 }
 
@@ -568,6 +620,7 @@ function ensureColumn_(sheetName, colName) {
     var info = getTabHeaders_(sheet);
     if (Object.prototype.hasOwnProperty.call(info.map, colName)) return;
     sheet.getRange(1, info.headers.length + 1, 1, 1).setValues([[colName]]);
+    delete TAB_VALUES_[sheetName];
   } catch (e) {}
 }
 
@@ -764,7 +817,8 @@ function resolveClientQuestions_(client, bundle, options) {
 }
 
 function getClientAppBaseUrl_() {
-  return PropertiesService.getScriptProperties().getProperty(PROP_KEYS.WEB_APP_URL) || '';
+  if (BASE_URL_MEMO_ === null) BASE_URL_MEMO_ = PropertiesService.getScriptProperties().getProperty(PROP_KEYS.WEB_APP_URL) || '';
+  return BASE_URL_MEMO_;
 }
 
 function buildClientLink_(token, preloadedBaseUrl) {
@@ -839,8 +893,8 @@ function logEvent_(level, eventName, clientId, stage, detail) {
       stage !== undefined && stage !== null && stage !== '' ? String(stage) : '',
       String(detail || '').slice(0, 500)
     ];
-    var nextRow = Math.max(sheet.getLastRow(), 1) + 1;
-    sheet.getRange(nextRow, 1, 1, row.length).setValues([row]);
+    sheet.appendRow(row); // tự nối thêm dòng khi tab đã đầy
+    delete TAB_VALUES_[TABS.EVENT_LOG];
     var lastRow = sheet.getLastRow();
     if (lastRow > EVENT_LOG_MAX_ROWS + 1 && typeof sheet.deleteRows === 'function') {
       sheet.deleteRows(2, Math.min(200, lastRow - EVENT_LOG_MAX_ROWS - 1));

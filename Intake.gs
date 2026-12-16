@@ -247,8 +247,9 @@ function handleLeadSubmit_(p) {
   var salLower = salRaw.toLowerCase();
   var sal = (salLower === 'anh' || salLower === 'chị') ? salLower : salRaw.slice(0, 30);
 
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   if (!lock.tryLock(15000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng bấm gửi lại.' };
+  var mails = []; // gửi sau khi nhả khóa, để khách khác đang lưu câu trả lời không phải chờ email
   try {
     // Trùng chắc chắn theo SĐT/email → không tạo hồ sơ mới, gắn tương tác vào lead cũ (CJ-S1S2 §2.5)
     var dup = readLeads_().filter(function (l) {
@@ -262,7 +263,7 @@ function handleLeadSubmit_(p) {
       if (reopen) patch.status = leadReviewStatus_();
       updateLead_(dup.lead_id, patch, 'Đăng ký lại từ ' + source + (reopen ? ' → thẩm định lại' : '') + (name !== dup.name ? ', lần này ghi tên ' + name : ''));
       if (reopen && !isAiPaused_()) enqueueJob_(dup.lead_id, 'lead_qualify', { lead_id: dup.lead_id }, 0);
-      notifyConsultantLead_(dup, 'Lead đăng ký lại', name + ' vừa gửi form lần nữa (' + LEAD_SOURCES[source] + ').');
+      mails.push(function () { notifyConsultantLead_(dup, 'Lead đăng ký lại', name + ' vừa gửi form lần nữa (' + LEAD_SOURCES[source] + ').'); });
       logEvent_('INFO', 'LEAD_DUPLICATE', dup.lead_id, '', source);
       // Chỉ trả lại link cũ khi khớp cả SĐT lẫn email (tránh người khác xem hồ sơ chỉ bằng một số điện thoại)
       var sameOwner = phone && email && normalizePhone_(dup.phone) === phone && normalizeEmail_(dup.email) === email;
@@ -289,12 +290,13 @@ function handleLeadSubmit_(p) {
     if (!isAiPaused_()) enqueueJob_(leadId, 'lead_qualify', { lead_id: leadId }, 0);
     logEvent_('INFO', 'LEAD_CREATED', leadId, '', source);
     var lead = getLead_(leadId);
-    sendLeadEmail_(lead, 'thanks');
-    notifyConsultantLead_(lead, 'Lead mới', name + ' (' + LEAD_SOURCES[source] + ') vừa đăng ký. ' + (isAiPaused_() ? 'Hồ sơ đang chờ anh chị duyệt.' : 'AI đang thẩm định.') +
-      (existingClient ? ('\nLưu ý: trùng thông tin với khách cũ ' + existingClient.client_id + '.') : ''));
+    mails.push(function () { sendLeadEmail_(lead, 'thanks'); });
+    mails.push(function () { notifyConsultantLead_(lead, 'Lead mới', name + ' (' + LEAD_SOURCES[source] + ') vừa đăng ký. ' + (isAiPaused_() ? 'Hồ sơ đang chờ anh chị duyệt.' : 'AI đang thẩm định.') +
+      (existingClient ? ('\nLưu ý: trùng thông tin với khách cũ ' + existingClient.client_id + '.') : '')); });
     return { ok: true, data: { lead_token: token, status: 'AI_REVIEW', duplicate: false } };
   } finally {
     lock.releaseLock();
+    mails.forEach(function (send) { send(); });
   }
 }
 
@@ -312,7 +314,7 @@ function mergeAnswers_(oldA, newA) {
 function buildLeadPublicView_(lead) {
   var price = parseInt(getConfigValue_('price_diagnosis', '2900000'), 10) || 0;
   var view = {
-    lead_id: lead.lead_id, name: lead.name, salutation: leadWho_(lead), status: lead.status,
+    lead_id: lead.lead_id, name: lead.name, salutation: leadWho_(lead), status: lead.status, has_email: Boolean(lead.email),
     brand: String(getConfigValue_('brand_name', '')), service: LEAD_SERVICES[lead.service] || '',
     questions: [], booking_url: '', qr_url: '', pay_code: '', price: 0, paid: Boolean(lead.paid_at),
     pay_claimed: Boolean(lead.pay_claimed_at), booked: Boolean(lead.booked_at), client_link: ''
@@ -507,6 +509,11 @@ function decideLead_(input) {
   var outcome = String(input.outcome || '').toUpperCase();
   if (['QUALIFIED', 'NURTURE', 'DISQUALIFIED', 'PENDING_INFO'].indexOf(outcome) === -1) throw new Error('Kết quả thẩm định không hợp lệ.');
   var by = input.decided_by || 'consultant';
+  // Bấm hai lần hoặc hai cửa sổ cùng duyệt: kết quả giống hệt thì trả lại quyết định cũ, không gửi email lần nữa
+  if (by === 'consultant' && lead.decided_by === by && lead.status === outcome && outcome !== 'PENDING_INFO') {
+    var last = readGates_(lead.lead_id).filter(function (g) { return g.gate === 'G1' && g.status === 'active'; }).pop();
+    if (last) return { lead_id: lead.lead_id, status: outcome, undo_until: lead.undo_until, gate_id: last.gate_id, repeated: true };
+  }
   var isAi = by === 'AI';
   var delayMin = isAi ? (parseFloat(getConfigValue_('lead_auto_delay_min', '10')) || 0) : 0;
   var undoUntil = new Date(Date.now() + Math.max(delayMin, isAi ? 0 : 5) * 60000).toISOString();
@@ -621,7 +628,7 @@ function handleSepayWebhook_(secret, body) {
     notifyConsultantLead_(lead, 'Tiền về chưa đủ', lead.name + ' chuyển ' + amount + 'đ, phí là ' + price + 'đ.');
     return { success: true, matched: true, converted: false };
   }
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   if (!lock.tryLock(20000)) return { success: false };
   try {
     var res = markLeadPaid_(lead.lead_id, { amount: amount, ref: ref, via: 'SePay' });

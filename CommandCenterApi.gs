@@ -370,7 +370,7 @@ function ccCreateClient(input) {
     'Chào mừng anh chị!\n\nThuận rất vui được đồng hành cùng anh chị trong hành trình khám phá và phát triển thương hiệu cá nhân.\nAnh chị vui lòng dành khoảng 5–10 phút để chia sẻ một số thông tin cần thiết. Điều này giúp chúng ta có một buổi trao đổi sâu sắc và hiệu quả hơn.';
 
   var record;
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   lock.waitLock(10000);
   try {
     var clientId = generateNextClientId_();
@@ -461,7 +461,7 @@ function ccUpdateClient(input) {
   if (patch.email !== undefined) ensureColumn_(TABS.CLIENTS, 'email');
   if (patch.phone !== undefined) ensureColumn_(TABS.CLIENTS, 'phone');
 
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   lock.waitLock(10000);
   try {
     upsertRowByHeader_(TABS.CLIENTS, patch, function (row) {
@@ -508,7 +508,7 @@ function ccSaveLiveNotes(input) {
       note: text,
       created_at: ts
     };
-    var prepLock = LockService.getScriptLock();
+    var prepLock = scriptLock_();
     prepLock.waitLock(10000);
     try {
       upsertRowByHeader_(TABS.LIVE_NOTES, prepRec, function (row) {
@@ -566,7 +566,7 @@ function ccSaveLiveNotes(input) {
     });
   }
 
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   lock.waitLock(10000);
   try {
     rowsToAdd.forEach(function (rec) {
@@ -634,7 +634,7 @@ function ccSaveResponse(input) {
     updated_at: ts
   };
 
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   lock.waitLock(10000);
   try {
     upsertRowByHeader_(TABS.RESPONSES, record, function (row) {
@@ -681,7 +681,7 @@ function ccSaveStageReview(input) {
     approved_summary: String(input.approved_summary || '').trim()
   };
 
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   lock.waitLock(10000);
   try {
     upsertRowByHeader_(TABS.STAGE_REVIEWS, record, function (row) {
@@ -728,7 +728,7 @@ function ccCompleteAndOpenNextStage(input) {
     approved_summary: String(input.approved_summary || '').trim()
   };
 
-  var lock = LockService.getScriptLock();
+  var lock = scriptLock_();
   lock.waitLock(10000);
   try {
     upsertRowByHeader_(TABS.STAGE_REVIEWS, reviewRecord, function (row) {
