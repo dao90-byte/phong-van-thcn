@@ -409,7 +409,7 @@ function buildAiDossier_(clientId, anonymize) {
     resp[String(r.code || '').trim()] = r;
   });
   var answeredCodes = {};
-  Object.keys(resp).forEach(function (code) { if (String(resp[code].answer || '').trim()) answeredCodes[code] = true; });
+  Object.keys(resp).forEach(function (code) { var text = String(resp[code].answer || '').trim(); if (text) answeredCodes[code] = text; });
   var resolved = resolveClientQuestions_(allStages, bundle, { includeLive: true, answered: answeredCodes });
 
   var j = getJourney_(clientId);

@@ -167,9 +167,11 @@ function ccBootstrap() {
 
     var resolved = resolveClientQuestions_(c, bundle, { includeLive: false, stageFilter: activeStage });
     var allowedMap = {};
-    resolved.questions.forEach(function (q) { allowedMap[q.code] = true; });
-
     var cResps = respByClient[c.client_id] || [];
+    var given = {};
+    cResps.forEach(function (r) { given[String(r.code || '').trim()] = String(r.answer || '').trim(); });
+    var shownQs = resolved.questions.filter(function (q) { return isShown_(q, given); });
+    shownQs.forEach(function (q) { allowedMap[q.code] = true; });
     var answeredActive = 0;
     var flagsActive = 0;
     var latestUpdate = '';
@@ -203,7 +205,7 @@ function ccBootstrap() {
       status: c.status,
       deadline: c.deadline,
       answered: answeredActive,
-      total: resolved.questions.length,
+      total: shownQs.length,
       flags: flagsActive,
       submitted_stages: submittedMap,
       badge: badge,

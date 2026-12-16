@@ -1076,6 +1076,73 @@ var MEET_EXTRA_PROBES = {
   Q25B: ['Quy trình, thời gian và cam kết đầu ra đã sẵn sàng tới đâu?']
 };
 
+/** Câu lọc ở cuối phần mục tiêu. Khách chọn "Có" thì mở thêm chặng tầm nhìn, chọn "Hiện tại" thì đi thẳng tới phần khách hàng. */
+var VISION_CODE = 'ON_TAMNHIN';
+var VISION_CHOICES = ['Có, tôi muốn chia sẻ', 'Hiện tại tôi tập trung vào công việc'];
+var VISION_GROUP = 'B1.TN';
+[
+  { code: VISION_CODE, group: 'B1.N4', choices: VISION_CHOICES,
+    question: 'Ngoài công việc và thu nhập, anh chị có điều gì muốn thay đổi cho ngành nghề hoặc xã hội không?',
+    goal: 'Lọc: khách có tầm nhìn vượt ra ngoài việc kinh doanh hay chưa.' },
+  { code: 'ON_TRANTRO',
+    question: 'Trong ngành hoặc ngoài xã hội, điều gì khiến anh chị trăn trở nhiều năm mà vẫn chưa thấy ai giải quyết ổn thỏa?',
+    follow: 'Ai đang chịu thiệt nhiều nhất vì điều đó?',
+    goal: 'Vấn đề lớn mà khách thật sự quan tâm.' },
+  { code: 'ON_CHUYENBIEN',
+    question: 'Trải nghiệm nào đã thay đổi cách anh chị nhìn về con người, về nghề hoặc về cuộc sống?',
+    hint: 'Một lần gặp gỡ, một biến cố hay một chuyến đi đều được.',
+    follow: 'Trước trải nghiệm đó, anh chị từng nghĩ khác thế nào?',
+    goal: 'Gốc rễ của thế giới quan.' },
+  { code: 'ON_NIEMTIN',
+    question: 'Điều gì anh chị vẫn tin, dù nhiều người trong ngành chưa đồng ý?',
+    hint: 'Ở đây là niềm tin về con người, về nghề hoặc về cuộc sống, không cần là kiến thức chuyên môn.',
+    follow: 'Niềm tin đó thể hiện thế nào trong cách anh chị làm việc hằng ngày?',
+    goal: 'Niềm tin sâu và mức nhất quán với hành động.' },
+  { code: 'ON_LYTUONG',
+    question: 'Điều gì anh chị thấy rất đúng về lý tưởng, nhưng lại khó làm trong thực tế?',
+    follow: 'Khi buộc phải chọn giữa lý tưởng và thực tế, anh chị ưu tiên điều gì?',
+    goal: 'Độ chín của tư tưởng khi va chạm thực tế.' },
+  { code: 'ON_THAYDOI',
+    question: 'Trong 5 đến 10 năm tới, nếu chỉ được tạo ra một thay đổi, anh chị muốn đó là thay đổi gì?',
+    follow: 'Dấu hiệu nào sẽ cho anh chị biết thay đổi đó đã thành sự thật?',
+    goal: 'Tầm nhìn cụ thể, có dấu hiệu nhận biết.' },
+  { code: 'ON_CHOAI',
+    question: 'Anh chị muốn thay đổi đó đến với ai trước tiên?',
+    follow: 'Vì sao anh chị chọn nhóm người này trước?',
+    goal: 'Nhóm người và phạm vi ảnh hưởng.' },
+  { code: 'ON_DELAI',
+    question: 'Nhiều năm sau nhìn lại, anh chị mong điều gì vẫn tiếp tục nhờ những gì mình đã đóng góp?',
+    hint: 'Có thể là một cách làm, một cộng đồng, một tổ chức hoặc một cách nghĩ.',
+    follow: 'Anh chị mong ai sẽ tiếp nối điều đó?',
+    goal: 'Di sản khách muốn để lại.' },
+  { code: 'ON_LANTOA',
+    question: 'Anh chị muốn dùng cách nào để mọi người không chỉ đồng tình mà còn bắt tay vào làm?',
+    hint: 'Ví dụ: giảng dạy, viết sách, làm sản phẩm, xây cộng đồng.',
+    follow: 'Trong cách đó, anh chị muốn trực tiếp đảm nhận vai trò gì?',
+    goal: 'Con đường đưa tư tưởng thành hành động.' },
+  { code: 'ON_DALAM',
+    question: 'Anh chị đã làm việc gì, dù nhỏ, để góp phần tạo ra thay đổi đó?',
+    hint: 'Chưa làm gì thì anh chị ghi "chưa có" nhé.',
+    follow: 'Việc đó đã mang lại điều gì cho những người xung quanh?',
+    goal: 'Hành động thật đứng sau tầm nhìn.' },
+  { code: 'ON_DANGCAN',
+    question: 'Điều gì đang cản anh chị đi tiếp trên con đường này?',
+    follow: 'Nếu có thêm một người đồng hành, anh chị mong người đó giúp việc gì nhất?',
+    goal: 'Rào cản và nguồn lực còn thiếu.' },
+  { code: 'ON_VIECDAU',
+    question: 'Với những gì đang có, việc đầu tiên anh chị có thể làm là gì?',
+    follow: 'Anh chị muốn bắt đầu việc đó vào khoảng thời gian nào?',
+    goal: 'Bước đầu tiên nối tầm nhìn với hành động.' }
+].forEach(function (x, i, list) {
+  ONLINE_EXTRA_QUESTIONS.push(Object.assign({ group: VISION_GROUP, output: 'Thế giới quan & tầm nhìn', after: i ? list[i - 1].code : 'Q15' }, x,
+    i ? { show_if: { code: VISION_CODE, value: VISION_CHOICES[0] } } : {}));
+});
+
+/** Câu chỉ hiện khi khách đã chọn đúng câu trả lời ở câu lọc. answers: {mã câu: câu trả lời}. Trùng với isShown trong docs/logic.js. */
+function isShown_(q, answers) {
+  return !q.show_if || String((answers && answers[q.show_if.code]) || '').trim() === q.show_if.value;
+}
+
 /** Ghép câu riêng của bài online vào ngân hàng câu hỏi, đúng sau câu gốc mà nó tách ra. */
 function withOnlineExtras_(bundle) {
   ONLINE_EXTRA_QUESTIONS.forEach(function (x) {
@@ -1085,7 +1152,7 @@ function withOnlineExtras_(bundle) {
     bundle.questions.splice(at + 1, 0, {
       code: x.code, stage: ONLINE_STAGE, group: x.group, order: bundle.questions[at].order, active: true,
       mode: 'hybrid', branch: x.branch || '', output: x.output, question_live: x.question, question_self: x.question, self_hint: x.hint || '', self_follow: x.follow || '',
-      hidden_goal: x.goal, probes: [], min_words: 0, check_vague: false, online_only: true
+      hidden_goal: x.goal, probes: [], min_words: 0, check_vague: false, online_only: true, choices: x.choices || null, show_if: x.show_if || null
     });
   });
   return bundle;
@@ -1161,7 +1228,7 @@ function offFormat_(q, online) {
  * Lọc danh sách câu hỏi áp dụng cho 1 khách cụ thể.
  * - options.includeLive: true cho Export/CommandCenter, FALSE (mặc định) cho trang khách.
  * - options.stageFilter: số giai đoạn cụ thể (1..4), bỏ trống sẽ lọc theo stages_open.
- * - options.answered: {mã câu: true}. Câu không thuộc hình thức của khách nhưng đã có trả lời thì vẫn đưa vào cuối, gắn kept.
+ * - options.answered: {mã câu: câu trả lời}. Có truyền vào thì bỏ các câu tầm nhìn khách không mở. Câu không thuộc hình thức của khách nhưng đã có trả lời thì vẫn đưa vào cuối, gắn kept.
  */
 function resolveClientQuestions_(client, bundle, options) {
   var opts = options || {};
@@ -1191,6 +1258,7 @@ function resolveClientQuestions_(client, bundle, options) {
     if (!q.active) return;
     if (q.online_only ? (!isV32Client_(client) || client.exclude.indexOf(q.code) !== -1) : !codeSet[q.code]) return;
     if (openStages.indexOf(q.stage) === -1) return;
+    if (opts.answered && !isShown_(q, opts.answered)) return;
     if (offFormat_(q, online)) {
       if (opts.answered && opts.answered[q.code] && (!q.branch || !effectiveBranch || q.branch === effectiveBranch)) kept.push(Object.assign({}, q, { kept: true }));
       return;

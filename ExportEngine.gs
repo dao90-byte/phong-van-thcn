@@ -35,7 +35,8 @@ function collectClientStageData_(clientId, stage, round, snapshot) {
 
   var answeredCodes = {};
   Object.keys(stageResponses).forEach(function (code) {
-    if (String(stageResponses[code].answer || '').trim()) answeredCodes[code] = true;
+    var text = String(stageResponses[code].answer || '').trim();
+    if (text) answeredCodes[code] = text;
   });
   var resolved = resolveClientQuestions_(client, bundle, {
     includeLive: true,
