@@ -49,6 +49,9 @@ var LEAD_QUESTIONS = [
   { key: 'q7', label: 'Trong 3–5 năm tới, anh chị mong muốn xây dựng hình ảnh và vị thế của mình như thế nào trong lĩnh vực đang hoạt động?' }
 ];
 
+/** Hình thức phỏng vấn khách chọn trên form; chuyên gia vẫn đổi được khi duyệt. */
+var LEAD_FORMATS = { online: 'Online', meet: 'Gặp trực tiếp' };
+
 var LEAD_OPEN = ['NEW', 'AI_REVIEW', 'WAIT_DECISION', 'PENDING_INFO', 'QUALIFIED', 'PAY_CLAIMED', 'NURTURE'];
 
 // ==================== ĐỌC / GHI ====================
@@ -244,6 +247,8 @@ function handleLeadSubmit_(p) {
   if (!LEAD_SOURCES[source]) source = 'OTHER';
   var rawSvc = String(p.service || p.interested_service || '').trim().toUpperCase();
   var service = LEAD_SERVICES[rawSvc] ? rawSvc : 'UNSURE';
+  var format = String(p.format || p.interview_format || '').trim().toLowerCase();
+  if (!LEAD_FORMATS[format]) format = '';
   var salRaw = String(p.salutation !== undefined ? p.salutation : (p.preferred_pronoun || '')).trim();
   var salLower = salRaw.toLowerCase();
   var sal = (salLower === 'anh' || salLower === 'chị') ? salLower : salRaw.slice(0, 30);
@@ -252,6 +257,7 @@ function handleLeadSubmit_(p) {
   if (!lock.tryLock(15000)) return { ok: false, code: 'LOCK_TIMEOUT', error: 'Hệ thống đang bận, anh chị vui lòng bấm gửi lại.' };
   var mails = []; // gửi sau khi nhả khóa, để khách khác đang lưu câu trả lời không phải chờ email
   try {
+    if (format) ensureColumn_(TABS.LEADS, 'format');
     // Trùng chắc chắn theo SĐT/email → không tạo hồ sơ mới, gắn tương tác vào lead cũ (CJ-S1S2 §2.5)
     var dup = readLeads_().filter(function (l) {
       return (phone && normalizePhone_(l.phone) === phone) || (email && normalizeEmail_(l.email) === email);
@@ -262,7 +268,10 @@ function handleLeadSubmit_(p) {
       if (!dup.phone && phone) patch.phone = phone;
       var reopen = ['NURTURE', 'DISQUALIFIED', 'PENDING_INFO', 'NEW'].indexOf(dup.status) !== -1;
       if (reopen) patch.status = leadReviewStatus_();
-      updateLead_(dup.lead_id, patch, 'Đăng ký lại từ ' + source + (reopen ? ' → thẩm định lại' : '') + (name !== dup.name ? ', lần này ghi tên ' + name : ''));
+      // Hồ sơ chưa duyệt thì theo lựa chọn mới; đã mời thanh toán thì chỉ ghi lại để chuyên gia quyết
+      var newFormat = format && format !== dup.format;
+      if (newFormat && (reopen || ['WAIT_DECISION', 'AI_REVIEW'].indexOf(dup.status) !== -1)) patch.format = format;
+      updateLead_(dup.lead_id, patch, 'Đăng ký lại từ ' + source + (newFormat ? ', chọn ' + LEAD_FORMATS[format] : '') + (reopen ? ' → thẩm định lại' : '') + (name !== dup.name ? ', lần này ghi tên ' + name : ''));
       if (reopen && !isAiPaused_()) enqueueJob_(dup.lead_id, 'lead_qualify', { lead_id: dup.lead_id }, 0);
       mails.push(function () { notifyConsultantLead_(dup, 'Lead đăng ký lại', name + ' vừa gửi form lần nữa (' + LEAD_SOURCES[source] + ').'); });
       logEvent_('INFO', 'LEAD_DUPLICATE', dup.lead_id, '', source);
@@ -281,7 +290,7 @@ function handleLeadSubmit_(p) {
     var now = nowIso_();
     appendRowByHeader_(TABS.LEADS, {
       lead_id: leadId, token: token, created_at: now, updated_at: now, name: name, salutation: sal,
-      phone: phone, email: email, field: answers.q1.slice(0, 200), source: source,
+      phone: phone, email: email, field: answers.q1.slice(0, 200), source: source, format: format,
       source_note: String(p.source_note || '').trim().slice(0, 200), service: service,
       answers_json: JSON.stringify(answers), status: leadReviewStatus_(), score_json: '', score_total: '',
       ai_outcome: '', ai_confidence: '', ai_summary: '', missing_json: '[]', extra_answers: '[]',
@@ -292,7 +301,7 @@ function handleLeadSubmit_(p) {
     logEvent_('INFO', 'LEAD_CREATED', leadId, '', source);
     var lead = getLead_(leadId);
     mails.push(function () { sendLeadEmail_(lead, 'thanks'); });
-    mails.push(function () { notifyConsultantLead_(lead, 'Lead mới', name + ' (' + LEAD_SOURCES[source] + ') vừa đăng ký. ' + (isAiPaused_() ? 'Hồ sơ đang chờ anh chị duyệt.' : 'AI đang thẩm định.') +
+    mails.push(function () { notifyConsultantLead_(lead, 'Lead mới', name + ' (' + LEAD_SOURCES[source] + ') vừa đăng ký' + (format ? ', chọn phỏng vấn ' + LEAD_FORMATS[format].toLowerCase() : '') + '. ' + (isAiPaused_() ? 'Hồ sơ đang chờ anh chị duyệt.' : 'AI đang thẩm định.') +
       (existingClient ? ('\nLưu ý: trùng thông tin với khách cũ ' + existingClient.client_id + '.') : '')); });
     return { ok: true, data: { lead_token: token, status: 'AI_REVIEW', duplicate: false } };
   } finally {
@@ -767,11 +776,11 @@ function leadResubmit_(history) {
   for (var i = (history || []).length - 1; i >= 0; i--) {
     var note = String(history[i].note || '');
     if (note.indexOf('Đăng ký lại từ ') === 0) {
-      return { at: String(history[i].at || ''), name: (note.match(/, lần này ghi tên (.+)$/) || [])[1] || '' };
+      return { at: String(history[i].at || ''), format: (note.match(/, chọn (Online|Gặp trực tiếp)/) || [])[1] || '', name: (note.match(/, lần này ghi tên (.+)$/) || [])[1] || '' };
     }
     if (/^(G1 |Hoàn tác|Đã xem|Đã nhận )/.test(note)) break;
   }
-  return { at: '', name: '' };
+  return { at: '', name: '', format: '' };
 }
 
 function buildLeadsSnapshot_() {
@@ -786,7 +795,7 @@ function buildLeadsSnapshot_() {
     return l;
   }).sort(function (a, b) { return String(b.sort_at).localeCompare(String(a.sort_at)); }).slice(0, 300).map(function (l) {
     return {
-      resubmitted_at: l.resubmit.at, resubmitted_name: l.resubmit.name,
+      resubmitted_at: l.resubmit.at, resubmitted_name: l.resubmit.name, resubmitted_format: l.resubmit.format,
       lead_id: l.lead_id, name: l.name, salutation: l.salutation, phone: l.phone, email: l.email, field: l.field,
       source: l.source, source_label: LEAD_SOURCES[l.source] || l.source, source_note: l.source_note,
       service: l.service, service_label: LEAD_SERVICES[l.service] || '', answers: l.answers, extra_answers: l.extra_answers,
@@ -877,7 +886,7 @@ function ccCreateLead(input) {
   if (!answers.q2 && !answers.q3 && input.need) answers.q2 = String(input.need);
   var res = handleLeadSubmit_({
     name: input.name, phone: input.phone, email: input.email, salutation: input.salutation,
-    source: input.source || 'OTHER', source_note: input.source_note || 'Nhập tay', service: input.service || 'UNSURE',
+    source: input.source || 'OTHER', source_note: input.source_note || 'Nhập tay', service: input.service || 'UNSURE', format: input.format || '',
     answers: answers
   });
   if (!res.ok) throw new Error(res.error);
