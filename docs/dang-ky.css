@@ -313,11 +313,10 @@ body {
 
 .hero-sign-mark {
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   color: var(--gold-bright);
-  opacity: 0.9;
 }
 
 /* ==================== MODULAR FORM ARCHITECTURE ==================== */
@@ -1475,10 +1474,10 @@ body {
 .success-sign__name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.20em;
-  color: var(--on-navy);
+  letter-spacing: 0.18em;
+  color: var(--gold-bright);
 }
 
 .success-footer {
@@ -1486,8 +1485,7 @@ body {
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.18em;
-  color: var(--gold-bright);
-  opacity: 0.92;
+  color: var(--on-navy-muted);
 }
 
 /* ==================== STATUS VIEW (#l=<token>) ==================== */

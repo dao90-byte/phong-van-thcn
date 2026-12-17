@@ -201,6 +201,14 @@ var chs = Logic.groupQuestionsIntoChapters(sampleMerged);
 assert(chs.length === 4 && chs[0].questions.length === 2 && chs[3].questions[0].code === 'Q23A',
   'chapters: chia giai đoạn gộp Buổi 1+2 thành 4 phần nhỏ nhẹ nhàng cho khách');
 
+var withContent = Logic.groupQuestionsIntoChapters(sampleMerged.concat([{ code: 'Q26', group: 'B3.N1' }, { code: 'Q31', group: 'B3.N3' }]));
+assert(withContent.length === 5 && withContent[4].id === 'c5' && withContent[4].questions.length === 2, 'chapters: phần Nội dung là chặng cuối của bài online');
+var ses24 = { client: { stages_locked: [] }, edit_until: { 2: '2026-12-18T08:00:00.000Z' }, questions: [{ stage: 2 }, { stage: 4 }] };
+Logic.closeExpiredStages(ses24, Date.parse('2026-12-18T07:59:00.000Z'));
+assert(!ses24.client.stages_locked.length && !ses24.questions[0].locked, 'Chưa hết 24 giờ: bài vẫn mở');
+Logic.closeExpiredStages(ses24, Date.parse('2026-12-18T08:00:01.000Z'));
+assert(ses24.client.stages_locked.join() === '2' && ses24.questions[0].locked && !ses24.questions[1].locked, 'Hết 24 giờ: chỉ khóa đúng bài đã gửi');
+
 function answersFor(codes) {
   var m = {};
   codes.forEach(function (c) { m[c] = { answer: 'đã trả lời' }; });

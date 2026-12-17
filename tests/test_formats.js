@@ -33,7 +33,7 @@ var s = session(on);
 assert(s.client.format === 'online' && s.client.stages_open.join() === '2' && !s.client.stages_locked.length, 'Online: khách chỉ thấy một phần duy nhất');
 assert(s.needs_branch_choice && s.questions.length === 0, 'Online: hỏi hướng trước, chưa hiện câu nào');
 function shownIn(list, answers) { return list.filter(function (q) { return isShown_(q, answers || {}); }); }
-assert(s.pending_branch_count === 31 && shownIn(s.branch_preview.A).length === 31 && shownIn(s.branch_preview.B).length === 30, 'Online: 31 câu khi đã có doanh nghiệp, 30 câu khi mới bắt đầu, đủ cả câu trước đây chỉ hỏi trực tiếp');
+assert(s.pending_branch_count === 37 && shownIn(s.branch_preview.A).length === 37 && shownIn(s.branch_preview.B).length === 36, 'Online: 37 câu khi đã có doanh nghiệp, 36 câu khi mới bắt đầu, đủ cả câu trước đây chỉ hỏi trực tiếp');
 assert(!/buổi gặp|buổi trao đổi|chuẩn bị trước/i.test(JSON.stringify([s.client.intro, s.stage_titles[2], s.branch_preview])), 'Online: không nhắc tới buổi gặp ở bất cứ đâu');
 assert(/Chúng ta sẽ dành buổi trò chuyện này/.test(s.client.intro) && !/Chào mừng/.test(s.client.intro), 'Online: lời mở đầu mới, không lặp câu chào đã có ở tiêu đề');
 ccUpdateClient({ client_id: on.client_id, intro: OLD_DEFAULT_INTROS[1] });
@@ -49,7 +49,7 @@ var q12 = s.questions.filter(function (q) { return q.code === 'Q12'; })[0];
 assert(q12.mode === 'hybrid' && !/Pre-work|ảnh chụp/.test(q12.question_self) && q12.self_hint, 'Online: Q12 là bản tự trả lời');
 function textOf(list, code) { return list.filter(function (q) { return q.code === code; })[0] || {}; }
 assert(!has(codes, 'Q02A') && codes.indexOf('ON_XACNHAN') === codes.indexOf('Q09') + 1 && codes.indexOf('ON_BINHLUAN') === codes.indexOf('Q13') + 1 &&
-  codes.indexOf('ON_DUYET') === codes.indexOf('Q13') + 2 && codes[codes.length - 1] === 'ON_NGANSACH' && codes.indexOf('ON_BAIHOC') === codes.indexOf('Q10') + 1 && codes.indexOf('ON_KHACHKHO') === codes.indexOf('Q18') + 1, 'Online: bỏ câu trùng, câu tách ra nằm đúng chỗ');
+  codes.indexOf('ON_DUYET') === codes.indexOf('Q13') + 2 && codes.slice(codes.indexOf('ON_NGANSACH')).join() === 'ON_NGANSACH,Q26,Q27,Q28,Q29,Q30,Q31' && codes.indexOf('ON_BAIHOC') === codes.indexOf('Q10') + 1 && codes.indexOf('ON_KHACHKHO') === codes.indexOf('Q18') + 1, 'Online: bỏ câu trùng, câu tách ra nằm đúng chỗ');
 resetExecutionCache_();
 var both = ['A', 'B'].map(function (b) { return resolveClientQuestions_(Object.assign({}, client(on), { branch: b }), getStaticBundle_(), {}).questions; });
 both = both[0].concat(both[1]);
@@ -65,19 +65,19 @@ assert(vis.length === 11 && codes.indexOf('ON_TAMNHIN') === codes.indexOf('Q15')
 assert(textOf(s.questions, 'ON_TAMNHIN').choices.length === 2 && vis.every(function (c) { return textOf(s.questions, c).follow_up; }), 'Tầm nhìn: câu lọc có hai lựa chọn, câu nào cũng có câu hỏi bổ sung');
 function progressOf(c) { resetExecutionCache_(); return buildCleanAnswersText_(c.client_id, 2, 'R1').match(/Tiến độ tự điền: (\S+)/)[1]; }
 post('saveAnswer', on.token, { code: 'ON_TAMNHIN', answer: VISION_CHOICES[1], round: 'R1' });
-assert(progressOf(on) === '1/31' && !/ON_TRANTRO/.test(buildCleanAnswersText_(on.client_id, 2, 'R1')), 'Tầm nhìn: chọn tập trung công việc thì không tính 11 câu');
+assert(progressOf(on) === '1/37' && !/ON_TRANTRO/.test(buildCleanAnswersText_(on.client_id, 2, 'R1')), 'Tầm nhìn: chọn tập trung công việc thì không tính 11 câu');
 post('saveAnswer', on.token, { code: 'ON_TAMNHIN', answer: VISION_CHOICES[0], round: 'R1' });
-assert(progressOf(on) === '1/42', 'Tầm nhìn: chọn chia sẻ thì bài có 42 câu');
+assert(progressOf(on) === '1/48', 'Tầm nhìn: chọn chia sẻ thì bài có 48 câu');
 post('saveAnswer', on.token, { code: 'ON_TRANTRO', answer: 'Điều trăn trở riêng', round: 'R1' });
 var dossier = function (c) { resetExecutionCache_(); var d = buildAiDossier_(c.client_id, false); return d.text || d; };
 assert(/Điều trăn trở riêng/.test(buildCleanAnswersText_(on.client_id, 2, 'R1')) && /Điều trăn trở riêng/.test(dossier(on)), 'Tầm nhìn: bản xuất và hồ sơ có câu trả lời');
 post('saveAnswer', on.token, { code: 'ON_TAMNHIN', answer: VISION_CHOICES[1], round: 'R1' });
-assert(progressOf(on) === '1/31' && !/Điều trăn trở riêng/.test(dossier(on)) && session(on).responses.ON_TRANTRO.answer === 'Điều trăn trở riêng', 'Tầm nhìn: khách đổi ý thì không đưa vào bản xuất, câu đã viết vẫn còn');
+assert(progressOf(on) === '1/37' && !/Điều trăn trở riêng/.test(dossier(on)) && session(on).responses.ON_TRANTRO.answer === 'Điều trăn trở riêng', 'Tầm nhìn: khách đổi ý thì không đưa vào bản xuất, câu đã viết vẫn còn');
 post('saveAnswer', on.token, { code: 'ON_TAMNHIN', answer: VISION_CHOICES[0], round: 'R1' });
 var keepChoice = post; post = function (a, t, p) { return keepChoice(a, t, a === 'saveAnswer' && p.code === 'ON_TAMNHIN' ? Object.assign({}, p, { answer: VISION_CHOICES[0] }) : p); };
 var res = answerAll(on);
 post = keepChoice;
-assert(res.codes.length === 42 && res.bad === 0 && progressOf(on) === '42/42', 'Online: lưu được đủ 42 câu khi khách chọn chia sẻ');
+assert(res.codes.length === 48 && res.bad === 0 && progressOf(on) === '48/48', 'Online: lưu được đủ 48 câu khi khách chọn chia sẻ');
 post('saveAnswer', on.token, { code: 'Q08', answer: 'Ca khó', answer_extra: 'Làm ngược quy trình', round: 'R1' });
 assert(/Câu hỏi bổ sung: Ở ca đó[^\n]*\nTrả lời: Làm ngược quy trình/.test(buildCleanAnswersText_(on.client_id, 2, 'R1')), 'Online: bản xuất ghi đủ câu hỏi bổ sung và câu trả lời');
 var raw = readTabAsObjects_(TABS.RESPONSES).filter(function (r) { return r.client_id === on.client_id; });
@@ -93,9 +93,50 @@ assert(mail && /\[Q01A\]/.test(mail.body) && /\[Q25A\]/.test(mail.body) && /\[ON
 journeyOnEvent_(on.client_id, 'SESSION2_DONE', {});
 s = session(on);
 assert(s.client.stages_locked.join() === '2' && s.questions.every(function (q) { return q.locked; }) && sub(on) === 'S3-WRITE', 'Online: chốt bài thì khóa hết, sang bước báo cáo');
-ccUpdateClient({ client_id: on.client_id, stages_open: [1, 2, 3] });
-assert(session(on).client.stages_open.join() === '2,3', 'Online: mở Phần 3 như bình thường');
+assert(client(on).stages_locked.join() === '1,2,3' && session(on).client.stages_open.join() === '2', 'Online: chốt bài là khóa cả ba phần gốc, chưa tự mở Phần 4');
+ccUpdateClient({ client_id: on.client_id, stages_open: [1, 2, 3, 4] });
+s = session(on);
+assert(s.client.stages_open.join() === '2,4' && s.questions.filter(function (q) { return q.stage === 4 && !q.locked; }).length === 6, 'Online: chuyên gia mở Phần 4 thì khách làm tiếp 6 câu');
 assert(buildAllStagesAnswersText_(on.client_id, 'R1').split('[Q01A]').length === 2, 'Online: bản xuất không lặp câu');
+
+// ---------- Online: 24 giờ tự chỉnh sửa ----------
+var ed = ccCreateClient({ name: 'Khách Sửa', field: 'x', format: 'online' });
+post('setBranch', ed.token, { branch: 'B' });
+function save(c, code, text) { return post('saveAnswer', c.token, { code: code, answer: text, round: 'R1' }); }
+function setUntil(c, ms) { resetExecutionCache_(); upsertRowByHeader_(TABS.STAGE_REVIEWS, { client_id: c.client_id, stage: 2, edit_until: ms === null ? '' : new Date(ms).toISOString() }, function (r) { return r.client_id === c.client_id && Number(r.stage) === 2; }); }
+save(ed, 'Q26', 'Câu khách hay hỏi');
+assert(!Object.keys(session(ed).edit_until).length, 'Chưa gửi thì chưa có hạn chỉnh sửa');
+var s1 = post('submitStage', ed.token, { stage: 2, round: 'R1', codes: ['Q26'] }).data, hours = (Date.parse(s1.edit_until) - Date.parse(s1.submitted_at)) / 3600000;
+assert(Math.abs(hours - 24) < 0.01 && session(ed).edit_until['2'] === s1.edit_until && !session(ed).client.stages_locked.length, 'Gửi xong: khách sửa được đúng 24 giờ');
+setUntil(ed, Date.now() + 3600000);
+assert(save(ed, 'Q26', 'Sửa lại').ok, 'Trong hạn: sửa được câu của Phần 3');
+var s2 = post('submitStage', ed.token, { stage: 2, round: 'R1', codes: ['Q26'] }).data;
+assert(Date.parse(s2.edit_until) - Date.now() < 3700000, 'Gửi lại không kéo dài hạn chỉnh sửa');
+setUntil(ed, Date.now() - 1000);
+s = session(ed);
+assert(s.client.stages_locked.join() === '2' && s.questions.every(function (q) { return q.locked; }) && s.submitted_stages['2'], 'Hết hạn: bài khóa lại, vẫn ghi nhận đã gửi');
+assert(save(ed, 'Q26', 'Muộn').code === 'STAGE_LOCKED' && post('submitStage', ed.token, { stage: 2, round: 'R1', codes: ['Q26'] }).code === 'STAGE_LOCKED', 'Hết hạn: không lưu, không gửi lại được');
+assert(sub(ed) === 'S3-SESSION2' && !client(ed).stages_locked.length, 'Hết hạn sửa không tự chốt bài thay chuyên gia');
+assert(post('admin:ccReopenAnswers', '', {}).ok === false, 'Mở lại cần mã PIN quản trị');
+ccReopenAnswers({ client_id: ed.client_id, stage: 2 });
+assert(save(ed, 'Q26', 'Bổ sung thêm').ok && Date.parse(session(ed).edit_until['2']) - Date.now() > 23 * 3600000, 'Chuyên gia hỏi thêm: mở lại 24 giờ');
+setUntil(ed, null);
+assert(Math.abs(Date.parse(session(ed).edit_until['2']) - Date.parse(s2.submitted_at) - 86400000) < 5000, 'Bài gửi trước khi có cột hạn: tính 24 giờ từ lúc gửi');
+setUntil(ed, Date.now() - 1000);
+ccUpdateClient({ client_id: ed.client_id, stages_open: [1, 2, 3, 4] });
+s = session(ed);
+assert(s.client.stages_open.join() === '2,4' && s.client.stages_locked.join() === '2' && save(ed, 'Q32', 'Phần 4').ok, 'Hết hạn bài đầu mà mở Phần 4: khách trả lời Phần 4 bình thường');
+ccUpdateClient({ client_id: ed.client_id, stages_locked: [1, 2, 3] });
+assert(!session(ed).edit_until['2'] && save(ed, 'Q26', 'x').code === 'STAGE_LOCKED', 'Chuyên gia đã chốt thì không còn khung chỉnh sửa');
+ccUpdateClient({ client_id: ed.client_id, stages_locked: [] });
+assert(save(ed, 'Q26', 'Được mở khóa').ok, 'Chuyên gia mở khóa lại trong Hồ sơ: khách sửa được tiếp');
+var nx = ccCreateClient({ name: 'Khách Nối', field: 'x', format: 'online' });
+var opened = ccCompleteAndOpenNextStage({ client_id: nx.client_id, stage: 2, round: 'R1' });
+assert(opened.opened_stage === 4 && opened.stages_locked.join() === '1,2,3', 'Duyệt bài online và mở tiếp thì sang thẳng Phần 4');
+var mod = ccCreateClient({ name: 'Khách Solo', field: 'x', format: 'online', template: 'v32-solo' });
+post('setBranch', mod.token, { branch: 'A' });
+codes = session(mod).questions.map(function (q) { return q.code; });
+assert(has(codes, 'A1') && codes.indexOf('A1') < codes.indexOf('Q26'), 'Câu chuyên sâu đứng trước phần Nội dung');
 
 // ---------- Gặp trực tiếp ----------
 var me = ccCreateClient({ name: 'Khách Gặp', field: 'Tư vấn', format: 'meet' });
@@ -104,7 +145,7 @@ assert(s.client.format === 'meet' && s.client.stages_open.join() === '1' && s.pe
 post('setBranch', me.token, { branch: 'A' });
 res = answerAll(me);
 post('submitStage', me.token, { stage: 1, round: 'R1', codes: res.codes });
-assert(res.codes.length === 4 && sub(me) === 'S3-SESSION1', 'Gặp trực tiếp: gửi xong chờ duyệt');
+assert(res.codes.length === 4 && sub(me) === 'S3-SESSION1' && !Object.keys(session(me).edit_until).length, 'Gặp trực tiếp: gửi xong chờ duyệt, không có hạn 24 giờ');
 var meetQs = session(me).questions, all2 = resolveClientQuestions_(client(me), getStaticBundle_(), { includeLive: true, stageFilter: 2 }).questions;
 assert(['Q01A', 'Q03A', 'Q04A'].every(function (c) { return textOf(meetQs, c).question_self === ONLINE_QUESTION_TEXT[c].question && textOf(meetQs, c).follow_up; }), 'Gặp trực tiếp: 3 câu tự điền dùng lời mới, có câu hỏi bổ sung');
 var seed = {}; getStaticBundle_().questions.forEach(function (q) { seed[q.code] = q; });
@@ -141,9 +182,9 @@ res = answerAll(sw);
 post('submitStage', sw.token, { stage: 1, round: 'R1', codes: res.codes });
 ccUpdateClient({ client_id: sw.client_id, format: 'online', stages_open: [1], stages_locked: [1] });
 s = session(sw);
-assert(shownIn(s.questions).length === 31 && Object.keys(s.responses).length === 3 && !s.questions[0].locked && !s.submitted_stages['2'] && sub(sw) === 'S3-PREWORK', 'Đổi sang online: giữ 4 câu đã trả lời, mở tiếp phần còn lại');
+assert(shownIn(s.questions).length === 37 && Object.keys(s.responses).length === 3 && !s.questions[0].locked && !s.submitted_stages['2'] && sub(sw) === 'S3-PREWORK', 'Đổi sang online: giữ 4 câu đã trả lời, mở tiếp phần còn lại');
 assert(/\[Q02A\][^\n]*\nTrả lời: Trả lời Q02A/.test(buildCleanAnswersText_(sw.client_id, 2, 'R1')) && /Trả lời Q02A/.test(buildAiDossier_(sw.client_id, false).text || buildAiDossier_(sw.client_id, false)), 'Đổi sang online: câu 2 đã trả lời vẫn tới chuyên gia');
-assert(/Tiến độ tự điền: 3\/31/.test(buildCleanAnswersText_(sw.client_id, 2, 'R1')), 'Đổi sang online: tiến độ chỉ tính 31 câu của bài');
+assert(/Tiến độ tự điền: 3\/37/.test(buildCleanAnswersText_(sw.client_id, 2, 'R1')), 'Đổi sang online: tiến độ chỉ tính 37 câu của bài');
 assert(post('saveAnswer', sw.token, { code: 'ON_NGANSACH', answer: '10 triệu', round: 'R1' }).ok, 'Online: lưu được câu ngân sách');
 post('saveAnswer', sw.token, { code: 'Q05', answer: 'Đã trả lời online', round: 'R1' });
 ccUpdateClient({ client_id: sw.client_id, format: 'meet' });
@@ -152,7 +193,7 @@ assert(s.questions.length === 4 && s.client.stages_open.join() === '1' && s.subm
   readTabAsObjects_(TABS.RESPONSES).some(function (r) { return r.client_id === sw.client_id && r.code === 'Q05' && r.answer; }), 'Đổi lại gặp trực tiếp: câu đã trả lời online vẫn còn cho buổi gặp');
 assert(!session(sw).questions.some(function (q) { return /^ON_/.test(q.code); }) && /10 triệu/.test(buildCleanAnswersText_(sw.client_id, 2, 'R1')), 'Đổi lại gặp trực tiếp: khách không thấy câu online, chuyên gia vẫn đọc được');
 ccUpdateClient({ client_id: on.client_id, format: 'meet' });
-assert(client(on).stages_open.join() === '1,2,3' && client(on).stages_locked.join() === '1,2', 'Đã chốt rồi thì đổi hình thức không động tới phần nào');
+assert(client(on).stages_open.join() === '1,2,3,4' && client(on).stages_locked.join() === '1,2,3', 'Đã chốt rồi thì đổi hình thức không động tới phần nào');
 ccUpdateClient({ client_id: me.client_id, name: 'Tên mới', format: 'meet' });
 assert(client(me).stages_open.join() === '1', 'Lưu hồ sơ mà không đổi hình thức: không mở thêm gì');
 
@@ -166,7 +207,7 @@ assert(mail && /phỏng vấn online/.test(mail.body) && !/lịch hẹn|90 phút
 var view = buildLeadPublicView_(getLead_(l1));
 assert(view.format === 'online' && !view.booking_url, 'Đăng ký online: trang thanh toán không có nút đặt lịch');
 var paid = ccLeadMarkPaid({ lead_id: l1 });
-assert(client(paid).format === 'online' && client(paid).stages_open.join() === '1,2', 'Đăng ký online: nhận tiền xong tạo đúng hồ sơ online');
+assert(client(paid).format === 'online' && client(paid).stages_open.join() === '1,2,3', 'Đăng ký online: nhận tiền xong tạo đúng hồ sơ online');
 mail = env.sentEmails.filter(function (m) { return m.to === 'le@example.com'; }).pop();
 assert(/Bài phỏng vấn online/.test(mail.body) && !/buổi gặp|Chuẩn bị/.test(mail.subject + mail.body), 'Đăng ký online: email chào không nhắc buổi gặp');
 var l2 = lead('Trần Gặp', '0904445556', 'tran@example.com');

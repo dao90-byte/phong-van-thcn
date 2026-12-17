@@ -661,12 +661,14 @@
     }
     function maxStageOf(c) { return Math.max(4, (templateOf(c).stage_titles || []).length); }
     function isOnline(c) { return isV32Client(c) && c.format === 'online'; }
-    /** Khách online làm Phần 1 và Phần 2 thành một bài nên chỉ hiện một dòng (phần 2). */
-    function stageRange(c) { var out = []; for (var i = isOnline(c) ? 2 : 1; i <= maxStageOf(c); i++) out.push(i); return out; }
-    function stageTitleOf(c, st) { return isOnline(c) && st === 2 ? 'Chuẩn bị, khám phá & chẩn đoán' : String((templateOf(c).stage_titles || [])[st - 1] || ''); }
+    /** Khách online làm Phần 1 tới Phần 3 thành một bài nên chỉ hiện một dòng (phần 2): ONLINE_MERGED_STAGES trong gas/Core.gs. */
+    function shownPart(c, st) { return isOnline(c) && st <= 3 ? 2 : st; }
+    function nextPart(c, st) { return isOnline(c) && st <= 3 ? 4 : st + 1; }
+    function stageRange(c) { var out = []; for (var i = 1; i <= maxStageOf(c); i++) if (shownPart(c, i) === i) out.push(i); return out; }
+    function stageTitleOf(c, st) { return isOnline(c) && st === 2 ? 'Chuẩn bị, khám phá, chẩn đoán & nội dung' : String((templateOf(c).stage_titles || [])[st - 1] || ''); }
     function partName(c, st) { return isOnline(c) && Number(st) === 2 ? 'Phỏng vấn online' : 'Phần ' + st; }
     /** Câu trả lời lưu ở phần gốc nào thì hiện ở đâu. */
-    function inPart(c, raw, st) { return raw === st || (isOnline(c) && raw === 1 && st === 2); }
+    function inPart(c, raw, st) { return shownPart(c, raw) === st; }
     /** Bản dễ đọc của STAGE_CHECKLIST_LABELS_V32 (gas/Core.gs): cùng ý, cùng thứ tự check_1..4. */
     var CHECKS = {
       1: ['Có link kênh cá nhân hoặc tài liệu nền', 'Có kết quả cụ thể, tốt nhất là có số liệu trước và sau', 'Rõ quỹ thời gian và phần việc cần hỗ trợ', 'Rõ kiểu nội dung khách thích và muốn tránh'],
@@ -735,7 +737,7 @@
     function activeStage(c) {
       var open = (c.stages_open || []).filter(function (s) { return !isLocked(c, s); });
       var pool = open.length ? open : (c.stages_open || []);
-      return Math.max(isOnline(c) ? 2 : 1, pool.length ? Math.max.apply(null, pool) : 1);
+      return shownPart(c, pool.length ? Math.max.apply(null, pool) : 1);
     }
     /** Phần 2 của khách gặp trực tiếp: hỏi trong buổi gặp, không hiện trên link. */
     function askedInPerson(c, st) { return isV32Client(c) && !isOnline(c) && st === 2 && !isOpen(c, 2); }
@@ -777,7 +779,7 @@
       if (decided && (st < 3 || isLocked(c, st))) {
         var choice = DECISION_LABELS[j.client_decision] || j.label;
         if (sub === 'S4-RECEIVED' && st < maxStageOf(c)) {
-          var nx = Math.max(3, st + 1);
+          var nx = Math.max(3, nextPart(c, st));
           return mk(5, 'me', 3, cap(who) + ' chọn đi tiếp', 'Mở Phần ' + nx + ' trên link của khách khi anh chị sẵn sàng.', { label: 'Mở Phần ' + nx, act: 'open-part', arg: cid + '|' + nx }, go('Xem báo cáo', 'report'));
         }
         return mk(5, 'done', 9, sub === 'S4-RECEIVED' ? 'Đã xong các phần' : 'Khách chọn: ' + choice, 'Không còn việc chờ xử lý.', go('Xem báo cáo', 'report'));
@@ -1134,7 +1136,7 @@
       var c = clientOf(cid);
       S.scr = 'client'; S.cid = cid; S.tab = tab || 'overview'; S.round = 'R1'; S.editing = ''; S.ansFilter = 'all'; S.reportEdit = ''; S.reportPreview = false;
       if (S.tab === 'meet' && isOnline(c)) S.tab = 'answers';
-      S.st = st >= 1 && st <= maxStageOf(c) ? Math.max(st, stageRange(c)[0]) : activeStage(c);
+      S.st = st >= 1 && st <= maxStageOf(c) ? shownPart(c, st) : activeStage(c);
       if (S.tab === 'meet' && isV32Client(c) && !(st >= 1)) S.st = Math.max(2, S.st);
     }
     /** Đổi màn hình. Có nội dung chưa lưu thì hỏi trước. */
@@ -1438,7 +1440,7 @@
       var html = '<div class="row row--between" style="margin-bottom:18px">' + partPicker(c) + (P.done ? '<button class="btn btn-sec btn-sm" data-act="copy-answers" type="button">Copy câu trả lời</button>' : '') + '</div>';
       if (last) html += roundPicker(c);
       if (!isOpen(c, S.st) && !P.done) {
-        return html + '<div class="card"><div class="empty"><strong>' + partName(c, S.st) + ' ' + (askedInPerson(c, S.st) ? 'hỏi trong buổi gặp</strong>Anh chị hỏi và ghi câu trả lời ở tab Buổi gặp, ghi xong hiện ở đây.' : 'chưa mở cho khách</strong>') + (askedInPerson(c, S.st) ? '' : S.st === 3 ? 'Phần này mở sau khi khách nhận báo cáo và chọn đi tiếp.' : S.st > 1 ? 'Duyệt Phần ' + (S.st - 1) + ' xong thì phần này mở.' : 'Mở ở mục Hồ sơ.') + '</div></div>';
+        return html + '<div class="card"><div class="empty"><strong>' + partName(c, S.st) + ' ' + (askedInPerson(c, S.st) ? 'hỏi trong buổi gặp</strong>Anh chị hỏi và ghi câu trả lời ở tab Buổi gặp, ghi xong hiện ở đây.' : 'chưa mở cho khách</strong>') + (askedInPerson(c, S.st) ? '' : S.st === nextPart(c, 2) ? 'Phần này mở sau khi khách nhận báo cáo và chọn đi tiếp. Muốn mở sớm hơn thì vào mục Hồ sơ.' : S.st > 1 ? 'Duyệt Phần ' + (S.st - 1) + ' xong thì phần này mở.' : 'Mở ở mục Hồ sơ.') + '</div></div>';
       }
       if (!P.done && !P.submitted && isV32Client(c)) {
         return html + '<div class="card"><div class="empty"><strong>Khách chưa trả lời câu nào</strong>' + partName(c, S.st) + ' có ' + P.total + ' câu. Câu trả lời hiện ở đây ngay khi khách làm.</div></div>' + (isOpen(c, S.st) && !isOnline(c) ? finishCard(c, P) : '');
@@ -1488,12 +1490,14 @@
     /** Duyệt phần: chỉ một chỗ trên màn hình, ở cuối phần đọc. */
     function finishInfo(c, st) {
       var v32 = isV32Client(c), j = journeyOf(c.client_id);
-      if (v32 && j && st === 2 && isOnline(c)) return { title: 'Chốt bài phỏng vấn', label: 'Chốt bài, sang báo cáo', then: 'Khách không sửa bài được nữa. ' + (aiOn() ? 'AI bắt đầu viết nháp báo cáo.' : 'Bước tiếp theo là anh chị viết báo cáo.') };
+      if (v32 && j && st === 2 && isOnline(c)) return { title: 'Chốt bài phỏng vấn', label: 'Chốt bài, sang báo cáo', then: 'Chốt xong thì khách không sửa bài được nữa. ' + (aiOn() ? 'AI bắt đầu viết nháp báo cáo.' : 'Bước tiếp theo là anh chị viết báo cáo.') };
       if (v32 && j && st === 1) return { title: 'Duyệt Phần 1', label: 'Duyệt, sang buổi gặp', then: 'Khách không sửa Phần 1 được nữa. Bước tiếp theo là buổi gặp, câu hỏi Phần 2 nằm sẵn trong tab Buổi gặp.', canOpen: true };
       if (v32 && j && st === 2) return { title: 'Chốt Phần 2', label: 'Xong buổi gặp, chốt Phần 2', then: aiOn() ? 'Khách không sửa Phần 2 được nữa. AI bắt đầu viết nháp báo cáo.' : 'Khách không sửa Phần 2 được nữa. Bước tiếp theo là anh chị viết báo cáo.' };
-      if (st < maxStageOf(c)) return { title: 'Duyệt ' + partName(c, st), label: 'Duyệt và mở ' + partName(c, st + 1), then: 'Khách không sửa ' + partName(c, st) + ' được nữa, ' + partName(c, st + 1) + ' mở trên link của khách.' };
+      if (st < maxStageOf(c)) return { title: 'Duyệt ' + partName(c, st), label: 'Duyệt và mở ' + partName(c, nextPart(c, st)), then: 'Khách không sửa ' + partName(c, st) + ' được nữa, ' + partName(c, nextPart(c, st)) + ' mở trên link của khách.' };
       return { title: 'Chốt ' + partName(c, st), label: 'Chốt ' + partName(c, st), then: 'Khách không sửa phần này được nữa.' };
     }
+    /** Hạn khách online tự sửa bài đã gửi: onlineEditUntil_ trong gas/Core.gs. */
+    function editUntilOf(P) { return P.submitted ? Date.parse(P.review.edit_until || '') || Date.parse(P.review.submitted_at) + 24 * 3600 * 1000 : 0; }
     function finishCard(c, P) {
       var f = finishInfo(c, P.st), sum = String(P.review.approved_summary || '').trim();
       var approved = isLocked(c, P.st) && !(P.st === 1 && stepOf(c).phase === 0);
@@ -1501,7 +1505,8 @@
         return '<div class="card card--pad row row--between"><div><h2 class="sec-title">' + partName(c, P.st) + ' đã duyệt</h2><p class="sec-desc">' + (sum ? 'Có bản tóm tắt đã thống nhất.' : 'Cần sửa lại thì mở khóa ở mục Hồ sơ.') + '</p></div><div class="row">' +
           (sum ? btnHtml({ label: 'Copy tóm tắt gửi khách', act: 'copy-summary', arg: P.st }, 'btn-sec btn-sm') : '') + btnHtml({ label: 'Ghi chú và tóm tắt', act: 'finish', arg: P.st }, 'btn-sec btn-sm') + '</div></div>';
       }
-      return '<div class="card card--pad row row--between"><div style="flex:1 1 320px"><h2 class="sec-title">' + f.title + '</h2><p class="sec-desc">' + (P.submitted || askedInPerson(c, P.st) ? '' : 'Khách chưa bấm gửi. ') + f.then + '</p></div>' +
+      return '<div class="card card--pad row row--between"><div style="flex:1 1 320px"><h2 class="sec-title">' + f.title + '</h2><p class="sec-desc">' + (P.submitted || askedInPerson(c, P.st) ? '' : 'Khách chưa bấm gửi. ') +
+        (isOnline(c) && P.submitted ? (editUntilOf(P) > Date.now() ? 'Khách tự sửa được đến ' + esc(fmtTime(new Date(editUntilOf(P)).toISOString())) + '. ' : 'Đã hết 24 giờ chỉnh sửa, copy tin hỏi thêm sẽ mở lại 24 giờ cho khách. ') : '') + f.then + '</p></div>' +
         '<div class="row">' + (isOnline(c) && P.submitted ? btnHtml({ label: 'Copy tin hỏi thêm', act: 'copy-more', arg: P.st }, 'btn-sec') : '') + btnHtml({ label: f.title, act: 'finish', arg: P.st }, P.submitted || askedInPerson(c, P.st) ? 'btn-primary' : 'btn-sec') + '</div></div>';
     }
     function openFinish(c, st) {
@@ -1837,7 +1842,12 @@
       },
       'copy-next': function (b, a) { var p = a.split('|'); closeModal(); copyText(nextPartText(clientOf(p[0]), p[1]), 'Đã copy tin nhắn, dán vào Zalo gửi khách'); },
       'copy-answers': function () { var c = clientOf(S.cid); copyText(answersText(c, S.st), 'Đã copy câu trả lời ' + partName(c, S.st)); },
-      'copy-more': function (b, a) { var t = askMoreText(clientOf(S.cid), parseInt(a, 10)); copyText(t, t.indexOf('một ý: ') === -1 ? 'Đã copy tin hỏi thêm, dán vào Zalo gửi khách' : 'Đã copy tin. Anh chị ghi thêm câu muốn hỏi rồi gửi khách'); },
+      'copy-more': function (b, a) {
+        var c = clientOf(S.cid), st = parseInt(a, 10), P = partOf(c, st, S.round), t = askMoreText(c, st);
+        // Khách đã hết hạn tự sửa thì mở lại, nếu không tin nhắn dẫn khách tới một bài không sửa được
+        if (editUntilOf(P) <= Date.now()) act('ccReopenAnswers', { client_id: c.client_id, stage: st, round: S.round }, b, function (res) { P.review.edit_until = res.edit_until; saveCachedSnapshot(); render(true); });
+        copyText(t, t.indexOf('một ý: ') === -1 ? 'Đã copy tin hỏi thêm, dán vào Zalo gửi khách' : 'Đã copy tin. Anh chị ghi thêm câu muốn hỏi rồi gửi khách');
+      },
       'copy-summary': function (b, a) { var c = clientOf(S.cid), st = parseInt(a, 10); copyText(summaryText(c, st, partOf(c, st, S.round).review.approved_summary), 'Đã copy bản tóm tắt'); },
 
       'edit-answer': function (b, a) {
@@ -2073,7 +2083,7 @@
       profile: function (f, cid, btn) {
         var c = clientOf(cid), open = [], locked = [];
         if (!$('pName').value.trim()) { showToast('Anh chị chưa nhập họ tên'); $('pName').focus(); return; }
-        Array.prototype.forEach.call(f.querySelectorAll('[data-stage]'), function (s) { var n = parseInt(s.getAttribute('data-stage'), 10); var part1 = isOnline(c) && n === 2, hidden = s.value === 'locked' && isLocked(c, n) && !isOpen(c, n); if (s.value !== 'closed' && !hidden) { if (part1) open.push(1); open.push(n); } if (s.value === 'locked') { if (part1) locked.push(1); locked.push(n); } });
+        Array.prototype.forEach.call(f.querySelectorAll('[data-stage]'), function (s) { var n = parseInt(s.getAttribute('data-stage'), 10); var merged = isOnline(c) && n === 2, hidden = s.value === 'locked' && isLocked(c, n) && !isOpen(c, n); if (s.value !== 'closed' && !hidden) open = open.concat(merged ? [1, 2, 3] : n); if (s.value === 'locked') locked = locked.concat(merged ? [1, 2, 3] : n); });
         var p = { client_id: cid, name: $('pName').value, salutation: $('pSal').value, field: $('pField').value, phone: $('pPhone').value, email: $('pEmail').value, deadline: $('pDue').value, intro: $('pIntro').value, branch: $('pBranch').value, include: $('pInc').value, exclude: $('pExc').value, show_probes: $('pProbes').checked, stages_open: open, stages_locked: locked };
         if ($('pFormat')) p.format = $('pFormat').value;
         var was = has(['closed', 'archived'], c.status) ? c.status : 'active';

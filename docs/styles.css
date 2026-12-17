@@ -282,10 +282,6 @@ body.asking .app-header { position: relative; }
   border-top: 1px solid oklch(1 0 0 / 0.11);
 }
 
-.hero-sign .success-sign__name {
-  color: var(--gold-bright);
-}
-
 @media (max-width: 640px) {
   .hero-sign {
     flex-direction: column;
@@ -1324,10 +1320,10 @@ body.asking .app-header { position: relative; }
 .success-sign__name {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.20em;
-  color: var(--on-navy);
+  letter-spacing: 0.18em;
+  color: var(--gold-bright);
 }
 
 .success-footer {
@@ -1335,9 +1331,40 @@ body.asking .app-header { position: relative; }
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: 0.18em;
-  color: var(--gold-bright);
-  opacity: 0.92;
+  color: var(--on-navy-muted);
 }
+
+/* Khung cho khách quay lại chỉnh sửa trong 24 giờ, nằm trong màn THANK YOU */
+.success-edit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 56ch;
+  margin: 0 auto 30px;
+  padding: 8px 8px 8px 20px;
+  border: 1px solid var(--gold-border-dark);
+  border-radius: var(--radius-pill);
+}
+.success-edit__until { margin: 0; font-size: 14px; line-height: 1.5; color: var(--on-navy-body); }
+.success-edit__btn {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--gold-bright);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: 600 14px var(--font-body);
+  color: var(--gold-bright);
+  cursor: pointer;
+  transition: background-color 220ms ease;
+}
+.success-edit__btn:hover { background: oklch(0.80 0.082 75 / 0.12); }
+.success-edit__btn:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+
+/* Màn hoàn thành chỉ còn logo ở đầu trang: không còn gì để làm tiếp */
+body.finished .header-right,
+body.finished .progress-track { display: none; }
 
 #viewDone .success-screen {
   display: flex;
@@ -1613,6 +1640,8 @@ body.asking .app-header { position: relative; }
   .success-content { padding: 6px 22px 30px; }
   .success-lead { font-size: 16px; }
   .success-sign { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .success-edit { gap: 10px; padding-left: 18px; }
+  .success-edit__btn { padding: 0 15px; }
   .hub-chapter-item { padding: 20px 20px 16px; }
   .hub-footer { flex-direction: column; align-items: stretch; }
   .hub-footer .btn { width: 100%; }

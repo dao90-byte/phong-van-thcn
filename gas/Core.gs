@@ -99,7 +99,7 @@ var SCHEMAS = {
   StageReviews: [
     'client_id', 'round', 'stage', 'submitted_at',
     'check_1', 'check_2', 'check_3', 'check_4',
-    'review_note', 'approved_summary'
+    'review_note', 'approved_summary', 'edit_until'
   ],
   Config: [
     'key', 'value', 'note'
@@ -160,7 +160,7 @@ var PLAIN_TEXT_COLUMNS = {
   Clients: ['client_id', 'token', 'template', 'include', 'exclude', 'branch', 'stages_open', 'stages_locked', 'deadline', 'consent_at', 'consent_version', 'created_at', 'salutation', 'phone', 'lead_id', 'project_id'],
   Responses: ['client_id', 'round', 'code', 'flags', 'matched_vague', 'updated_at'],
   LiveNotes: ['client_id', 'round', 'code', 'tag', 'created_at'],
-  StageReviews: ['client_id', 'round', 'submitted_at'],
+  StageReviews: ['client_id', 'round', 'submitted_at', 'edit_until'],
   Config: ['key', 'value'],
   EventLog: ['timestamp', 'level', 'event', 'client_id'],
   Pipelines: ['pipeline_id', 'step_key', 'depends_on', 'model', 'effort', 'transport', 'output_kind'],
@@ -806,6 +806,10 @@ function normalizeClient_(raw) {
  * nên đổi hình thức giữa chừng không mất câu trả lời nào.
  */
 var ONLINE_STAGE = 2;
+/** Các phần gốc gộp thành một bài online: Chuẩn bị, Khám phá & Chẩn đoán, Nội dung. Phần 4 chuyên gia mở sau. */
+var ONLINE_MERGED_STAGES = [1, 2, 3];
+/** Gửi bài xong, khách online tự sửa câu trả lời được trong chừng này giờ. */
+var ONLINE_EDIT_HOURS = 24;
 var ONLINE_STAGE_TITLE = 'Phỏng vấn online';
 
 /**
@@ -1168,7 +1172,7 @@ function isOnlineClient_(client) {
 
 /** Phần mà khách nhìn thấy ứng với phần lưu trong Sheet. */
 function portalStage_(client, stage) {
-  return isOnlineClient_(client) && stage === 1 ? ONLINE_STAGE : stage;
+  return isOnlineClient_(client) && ONLINE_MERGED_STAGES.indexOf(stage) !== -1 ? ONLINE_STAGE : stage;
 }
 
 /** Danh sách phần đang mở như khách nhìn thấy. */
@@ -1183,7 +1187,41 @@ function portalOpenStages_(client) {
 
 /** Danh sách phần đã khóa như khách nhìn thấy: bài online chỉ khóa khi Phần 2 khóa. */
 function portalLockedStages_(client) {
-  return isOnlineClient_(client) ? client.stages_locked.filter(function (s) { return s !== 1; }) : client.stages_locked;
+  return isOnlineClient_(client)
+    ? client.stages_locked.filter(function (s) { return s === ONLINE_STAGE || ONLINE_MERGED_STAGES.indexOf(s) === -1; })
+    : client.stages_locked;
+}
+
+/** Phần kế tiếp sau một phần: bài online đã gồm Phần 1 tới 3 nên sau đó là Phần 4. */
+function nextStageOf_(client, stage) {
+  return portalStage_(client, stage) === ONLINE_STAGE && isOnlineClient_(client) ? Math.max.apply(null, ONLINE_MERGED_STAGES) + 1 : stage + 1;
+}
+
+function editDeadline_(fromMs) {
+  return new Date(fromMs + ONLINE_EDIT_HOURS * 3600 * 1000).toISOString();
+}
+
+/** Hạn tự sửa của từng phần khách online đã gửi: {phần: giờ ISO}. Gửi lại không kéo dài hạn, chỉ chuyên gia mở lại được. */
+function onlineEditUntil_(client, round) {
+  var out = {};
+  if (!isOnlineClient_(client)) return out;
+  readTabAsObjects_(TABS.STAGE_REVIEWS).forEach(function (r) {
+    var sent = String(r.submitted_at || '').trim(), st = parseInt(r.stage, 10);
+    if (String(r.client_id || '').trim() !== client.client_id || !sent || portalStage_(client, st) !== st) return;
+    if ((String(r.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND) !== round) return;
+    out[st] = String(r.edit_until || '').trim() || editDeadline_(Date.parse(sent));
+  });
+  return out;
+}
+
+/** Phần khách không sửa được nữa: chuyên gia đã khóa, hoặc bài online đã quá hạn tự sửa. */
+function portalClosedStages_(client, round) {
+  var closed = portalLockedStages_(client).slice();
+  var until = onlineEditUntil_(client, round);
+  Object.keys(until).forEach(function (s) {
+    if (Date.parse(until[s]) <= Date.now() && closed.indexOf(Number(s)) === -1) closed.push(Number(s));
+  });
+  return closed;
 }
 
 /** Câu dùng cho bài online: có lời riêng thì dùng lời riêng, câu chỉ hỏi trực tiếp thành câu tự trả lời. */
@@ -1244,8 +1282,8 @@ function resolveClientQuestions_(client, bundle, options) {
   var effectiveBranch = client.branch || tpl.default_branch || '';
   var openStages = stageFilter ? [stageFilter] : client.stages_open;
   var online = isOnlineClient_(client);
-  if (online && (openStages.indexOf(ONLINE_STAGE) !== -1 || (!stageFilter && openStages.indexOf(1) !== -1))) {
-    openStages = openStages.concat([1, ONLINE_STAGE]);
+  if (online && (openStages.indexOf(ONLINE_STAGE) !== -1 || (!stageFilter && openStages.some(function (s) { return ONLINE_MERGED_STAGES.indexOf(s) !== -1; })))) {
+    openStages = openStages.concat(ONLINE_MERGED_STAGES);
   }
   var needsBranchChoice = false;
   var hasBranchA = false;
@@ -1285,6 +1323,9 @@ function resolveClientQuestions_(client, bundle, options) {
   if (!effectiveBranch && !(hasBranchA && hasBranchB)) {
     needsBranchChoice = false;
   }
+
+  // Bài online nối nhiều phần gốc: câu chuyên sâu của Phần 2 phải đứng trước câu của Phần 3
+  if (online) matched = [1, 2, 3, 4, 5].reduce(function (out, st) { return out.concat(matched.filter(function (q) { return q.stage === st; })); }, []);
 
   return {
     questions: matched.concat(kept),

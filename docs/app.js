@@ -174,6 +174,7 @@
       'viewBranch', 'branchABtn', 'branchBBtn',
       'viewReview', 'reviewTitle', 'reviewSub', 'reviewList', 'backFromReviewBtn', 'submitStageBtn', 'finishMissingBtn',
       'viewDone', 'doneTimestamp', 'doneMain', 'sendState', 'sendSpinner', 'sendTitle', 'sendText', 'sendActions', 'resendBtn', 'sendBackBtn', 'reopenReviewBtn',
+      'doneKicker', 'doneBodyOnline', 'doneBodyMeet', 'doneEdit', 'doneEditUntil', 'doneEditBtn', 'doneActions',
       'viewReport', 'reportTitle', 'reportMeta', 'reportBody', 'reportDecisionBtns', 'reportDecisionDone', 'reportToAnswersBtn', 'reportPrintBtn', 'reportContinueBtn', 'welcomeReportBtn',
       'drawerBackdrop', 'questionDrawer', 'drawerSummary', 'closeDrawerBtn', 'drawerBody', 'drawerToReviewBtn'
     ].forEach(function (id) { el[id] = $(id); });
@@ -280,6 +281,11 @@
       openQuestionByIndex(idx);
     });
     el.reopenReviewBtn.addEventListener('click', openReviewView);
+    el.doneEditBtn.addEventListener('click', function () {
+      Logic.closeExpiredStages(state.session, Date.now()); // trang để mở qua hạn
+      if (isActiveStageLocked()) renderDoneExtras();
+      else openReviewView();
+    });
     el.sendBackBtn.addEventListener('click', function () { clearPendingSubmit(); openReviewView(); });
     el.resendBtn.addEventListener('click', function () { if (!state.submitting) sendStage(state.activeStage, state.session.round); });
     el.reportToAnswersBtn.addEventListener('click', openReviewView);
@@ -451,11 +457,12 @@
   }
 
   function sessionShape(s) {
-    return JSON.stringify([s.client, s.round, s.needs_branch_choice, s.stage_titles, s.report, s.questions, s.submitted_stages, s.approved_summaries]);
+    return JSON.stringify([s.client, s.round, s.needs_branch_choice, s.stage_titles, s.report, s.questions, s.submitted_stages, s.edit_until, s.approved_summaries]);
   }
 
   /** Ghép bản mới vào màn đang mở. Khách chưa chạm gì thì vẽ lại thoải mái; đang làm dở thì không được giật màn hay mất chữ. */
   function applyFresh(fresh) {
+    Logic.closeExpiredStages(fresh, Date.now());
     var theirs = fresh.responses || {};
     function differs(code) { return hashResponse(state.responses[code] || {}) !== hashResponse(theirs[code] || {}); }
     var changed = Object.keys(Object.assign({}, state.responses, theirs)).filter(differs);
@@ -487,7 +494,7 @@
   }
 
   function hydrateSession(sessionData) {
-    state.session = sessionData;
+    state.session = Logic.closeExpiredStages(sessionData, Date.now());
     state.activeStage = Logic.determineActiveStage(
       sessionData.client.stages_open,
       sessionData.client.stages_locked
@@ -517,7 +524,7 @@
     updateHeaderProgress();
 
     var gate = getChapterGate();
-    var showDoneScreen = isActiveStageSubmitted() && (isActiveStageLocked() || Boolean(gate && gate.allDone));
+    var showDoneScreen = isActiveStageSubmitted() && (isActiveStageLocked() || (gate ? gate.allDone : isOnlineFormat()));
 
     if (sessionData.report && sessionData.client.has_consented && !hasStageAfterReport()) {
       // Chuyên gia đã duyệt gửi báo cáo chẩn đoán -> mở thẳng báo cáo
@@ -1700,12 +1707,31 @@
     sendStage(state.activeStage, state.session.round);
   }
 
+  function isOnlineFormat() { return state.session.client.format === 'online'; }
+
+  /**
+   * Bài online: vừa gửi xong chỉ có lời cảm ơn. Khách quay lại trong hạn thì có thêm khung chỉnh sửa, hết hạn thì lại chỉ còn lời cảm ơn.
+   * Khách gặp trực tiếp giữ nút xem lại câu trả lời như cũ.
+   */
+  function renderDoneExtras() {
+    var online = isOnlineFormat();
+    var until = online && !state.submittedHere && !isActiveStageLocked() && (state.session.edit_until || {})[String(state.activeStage)];
+    el.doneKicker.textContent = online ? 'Buổi phỏng vấn đã hoàn thành!' : 'Đã tiếp nhận thông tin';
+    el.doneBodyOnline.classList.toggle('hidden', !online);
+    el.doneBodyMeet.classList.toggle('hidden', online);
+    el.doneEdit.classList.toggle('hidden', !until);
+    if (until) el.doneEditUntil.textContent = 'Có thể sửa câu trả lời ' + ('đến ' + formatDeadlineVi(until)).replace(/ /g, '\u00a0');
+    el.doneTimestamp.classList.toggle('hidden', online);
+    el.doneActions.classList.toggle('hidden', online);
+  }
+
   /** kind: 'sending' | 'failed' | 'done'. Chỉ 'done' mới hiện lời cảm ơn. */
   function setSendState(kind, text) {
     el.sendState.classList.toggle('hidden', kind === 'done');
     el.doneMain.classList.toggle('hidden', kind !== 'done');
     el.sendSpinner.classList.toggle('hidden', kind !== 'sending');
     el.sendActions.classList.toggle('hidden', kind !== 'failed');
+    if (kind === 'done') renderDoneExtras();
     el.sendTitle.textContent = kind === 'failed' ? 'Chưa gửi được' : 'Đang gửi câu trả lời';
     (kind === 'done' ? el.doneTimestamp : el.sendText).textContent = txt(text);
   }
@@ -1740,7 +1766,7 @@
           return callApi('getSession', {}).then(function (fresh) {
             var at = (fresh.submitted_stages || {})[String(stage)];
             if (!at) throw err;
-            return { submitted_at: at, stages_locked: fresh.client.stages_locked };
+            return { submitted_at: at, edit_until: (fresh.edit_until || {})[String(stage)], stages_locked: fresh.client.stages_locked };
           });
         }
         (err.missing || []).forEach(function (code) {
@@ -1758,6 +1784,8 @@
       setSyncStatus('saved', 'Đã gửi ✓');
       state.session.submitted_stages = state.session.submitted_stages || {};
       state.session.submitted_stages[String(stage)] = res.submitted_at;
+      state.session.edit_until = Object.assign({}, state.session.edit_until);
+      if (res.edit_until) state.session.edit_until[String(stage)] = res.edit_until;
       setSendState('done', 'Đã ghi nhận lúc ' + formatTimeVi(res.submitted_at));
       if (Array.isArray(res.stages_locked)) applyLocks(res.stages_locked);
       rememberSession();
@@ -2267,8 +2295,11 @@
   function onLockedElsewhere(stage) {
     stopVoiceIfRunning();
     callApi('getSession', {}).then(function (fresh) {
+      var until = (fresh.edit_until || {})[String(stage)];
       hydrateSession(fresh);
-      alert(txt(partLabel(stage) + ' đã được gửi từ một cửa sổ khác nên không sửa thêm được. Anh chị cần bổ sung thì nhắn Thuận nhé.'));
+      alert(txt(until && Date.parse(until) <= Date.now()
+        ? 'Đã hết 24 giờ chỉnh sửa nên câu vừa sửa chưa được lưu. Anh chị cần bổ sung thì nhắn Thuận nhé.'
+        : partLabel(stage) + ' đã được gửi từ một cửa sổ khác nên không sửa thêm được. Anh chị cần bổ sung thì nhắn Thuận nhé.'));
     }, scheduleRetry);
   }
 
@@ -2290,7 +2321,7 @@
     return txt(Logic.stageTitle(state.session && state.session.stage_titles, stage));
   }
 
-  /** Khách online không có Phần 1, Phần 2 riêng nên gọi bằng tên, tránh nhảy số từ bài phỏng vấn sang "Phần 3". */
+  /** Bài online gộp Phần 1 tới Phần 3 nên gọi bằng tên, tránh nhảy số từ bài phỏng vấn sang "Phần 4". */
   function partLabel(stage) {
     if (state.session.client.format !== 'online') return 'Phần ' + stage;
     return stage === 2 ? 'Bài phỏng vấn' : 'Phần ' + stageName(stage);
@@ -2358,6 +2389,7 @@
     });
     if (viewId !== 'viewQuestion') el.viewQuestion.parentNode.style.minHeight = '';
     document.body.classList.toggle('asking', viewId === 'viewQuestion');
+    document.body.classList.toggle('finished', viewId === 'viewDone');
     document.body.classList.toggle('printing-report', viewId === 'viewReport');
   }
 
@@ -2378,6 +2410,12 @@
 
   function escapeHtml(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function formatDeadlineVi(iso) {
+    var d = new Date(iso);
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ' ngày ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
   }
 
   function formatTimeVi(iso) {

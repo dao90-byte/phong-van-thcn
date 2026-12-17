@@ -218,6 +218,20 @@
   }
 
   /**
+   * Bài online đã quá hạn tự sửa thì coi như đã khóa. Phiên có thể được dựng sẵn từ trước nên phải so lại với giờ hiện tại.
+   */
+  function closeExpiredStages(session, now) {
+    var until = (session && session.edit_until) || {};
+    Object.keys(until).forEach(function (s) {
+      var st = Number(s);
+      if (!(Date.parse(until[s]) <= now)) return;
+      if (session.client.stages_locked.indexOf(st) === -1) session.client.stages_locked = session.client.stages_locked.concat(st);
+      session.questions.forEach(function (q) { if (q.stage === st) q.locked = true; });
+    });
+    return session;
+  }
+
+  /**
    * Tìm chỉ số câu hỏi chưa trả lời kế tiếp trong cùng activeStage (quét vòng tròn, loại trừ excludeIndex).
    */
   function findNextUnansweredIndex(questions, responses, activeStage, excludeIndex) {
@@ -443,7 +457,9 @@
       { id: 'c3', groups: ['B2.N1', 'B2.N2', 'B2.N3'], title: 'Khách hàng & Góc nhìn Khác biệt', subtitle: 'Chân dung khách hàng lý tưởng, quan điểm riêng và tuyên bố định vị.',
         doneNote: 'Biết rõ mình muốn phục vụ ai và nhìn vấn đề khác ở đâu là nền tảng của định vị. Anh chị đã đi được một chặng rất quan trọng.' },
       { id: 'c4', groups: ['B2.N4', 'MA', 'MB', 'MC'], title: 'Mô hình Kinh doanh & Vận hành', subtitle: 'Sản phẩm chủ lực, quy trình bàn giao và năng lực đáp ứng.',
-        doneNote: 'Cách anh chị đang làm việc và tạo ra giá trị giờ đã rõ hơn nhiều. Cảm ơn anh chị đã chia sẻ cụ thể.' }
+        doneNote: 'Cách anh chị đang làm việc và tạo ra giá trị giờ đã rõ hơn nhiều. Cảm ơn anh chị đã chia sẻ cụ thể.' },
+      { id: 'c5', groups: ['B3.N1', 'B3.N2', 'B3.N3'], title: 'Nội dung & Kênh chia sẻ', subtitle: 'Điều khách hay hỏi, câu chuyện anh chị muốn kể và kênh hợp với mình.',
+        doneNote: 'Cảm ơn anh chị. Những chất liệu này giúp Thuận hình dung được tiếng nói riêng của anh chị.' }
     ];
 
     var chapters = [];
@@ -581,6 +597,7 @@
     groupQuestionsIntoChapters: groupQuestionsIntoChapters,
     computeChapterProgress: computeChapterProgress,
     findChapterStep: findChapterStep,
+    closeExpiredStages: closeExpiredStages,
     formatVoiceSegment: formatVoiceSegment
   };
 }));

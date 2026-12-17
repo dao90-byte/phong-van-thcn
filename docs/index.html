@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:wght@500;600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="brand-system.css?v=20261216a">
-  <link rel="stylesheet" href="styles.css?v=20261216n">
+  <link rel="stylesheet" href="styles.css?v=20261217f">
 </head>
 <body>
   <!-- Cảnh báo trình duyệt nhúng Zalo / Messenger -->
@@ -359,12 +359,27 @@
       <div id="doneMain" class="hidden">
       <article class="success-screen">
         <div class="success-hero">
-          <p class="success-kicker">ĐÃ TIẾP NHẬN THÔNG TIN</p>
+          <p id="doneKicker" class="success-kicker">Đã tiếp nhận thông tin</p>
           <h1 class="success-title">THANK YOU!</h1>
           <div class="success-ornament" aria-hidden="true"><span></span></div>
         </div>
         <div class="success-content">
-          <div class="success-body">
+          <!-- Chỉ hiện khi khách online quay lại trong 24 giờ sau khi gửi -->
+          <div id="doneEdit" class="success-edit hidden">
+            <p id="doneEditUntil" class="success-edit__until"></p>
+            <button id="doneEditBtn" class="success-edit__btn" type="button">Chỉnh sửa</button>
+          </div>
+          <!-- Bài phỏng vấn online -->
+          <div id="doneBodyOnline" class="success-body hidden">
+            <p class="success-lead">Mỗi câu chuyện đều có giá trị riêng của nó.</p>
+            <p>Cảm ơn anh chị đã rất cởi mở khi chia sẻ về hành trình, góc nhìn và những dự định sắp tới của mình.</p>
+            <p>Những câu chuyện này giúp Thuận nhìn rõ hơn con người phía sau chuyên môn, hiểu được điều anh chị đang tạo ra và hướng đi còn đang ấp ủ.</p>
+            <p>Hơn cả việc thu thập thông tin để xây dựng thương hiệu cá nhân, Thuận xem đây là dịp để cùng anh chị đào sâu và định hình những giá trị có thể đi đường dài trong tương lai.</p>
+            <p>Thuận tin rằng mỗi người đều có một giá trị riêng đáng được khám phá và lan tỏa.</p>
+            <p class="success-wish">Thuận sẽ sớm phản hồi lại anh chị trong thời gian sớm nhất. Rất vui được đồng hành cùng anh chị trên hành trình này!</p>
+          </div>
+          <!-- Khách gặp trực tiếp gửi phần chuẩn bị: buổi phỏng vấn chưa diễn ra -->
+          <div id="doneBodyMeet" class="success-body">
             <p class="success-lead">Cảm ơn anh chị đã dành thời gian chia sẻ những thông tin về bản thân, công việc và định hướng tương lai.</p>
             <p>Thuận sẽ trực tiếp xem xét để hiểu rõ hơn về tình hình hiện tại cũng như những mong muốn của anh chị.</p>
             <p>Thuận tin rằng mỗi người đều có những giá trị riêng đáng được khám phá, phát triển và lan tỏa.</p>
@@ -380,7 +395,7 @@
         </div>
       </article>
       <p id="doneTimestamp" class="muted small done-timestamp" role="status"></p>
-      <div class="done-actions">
+      <div id="doneActions" class="done-actions">
         <button id="reopenReviewBtn" class="btn btn-secondary" type="button">Xem lại câu trả lời của anh chị</button>
       </div>
       </div>
@@ -434,7 +449,7 @@
   </aside>
 
   <script src="config.js?v=20261216a"></script>
-  <script src="logic.js?v=20261216g"></script>
-  <script src="app.js?v=20261216p"></script>
+  <script src="logic.js?v=20261217a"></script>
+  <script src="app.js?v=20261217d"></script>
 </body>
 </html>
