@@ -63,12 +63,7 @@
     0 1px 2px oklch(0.18 0.024 254 / 0.03),
     0 10px 28px -10px oklch(0.18 0.024 254 / 0.06),
     0 24px 48px -24px oklch(0.18 0.024 254 / 0.04);
-  --shadow-navy:
-    0 2px 6px oklch(0.10 0.028 254 / 0.24),
-    0 20px 44px -18px oklch(0.10 0.032 254 / 0.42);
-  --shadow-navy-hover:
-    0 6px 14px oklch(0.10 0.028 254 / 0.28),
-    0 26px 54px -18px oklch(0.10 0.032 254 / 0.52);
+  --shadow-navy: 0 14px 30px -14px oklch(0.10 0.032 254 / 0.46);
 
   --transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -89,6 +84,7 @@ body {
     radial-gradient(ellipse 75% 420px at 18% 0%, oklch(0.95 0.018 74 / 0.40), transparent 72%),
     radial-gradient(ellipse 70% 440px at 86% 6%, oklch(0.935 0.016 254 / 0.42), transparent 72%);
   background-repeat: no-repeat;
+  background-size: 100% 520px; /* Chỉ vẽ vệt sáng ở đầu trang, không trải hết trang dài */
   color: var(--ink-body);
   font-family: var(--font-body);
   font-size: 15px;
@@ -305,7 +301,6 @@ body {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--on-navy-body);
-  backdrop-filter: blur(8px);
 }
 
 .hero-meta__dot {
@@ -346,11 +341,6 @@ body {
   border-radius: var(--radius-xl);
   padding: 40px 44px;
   box-shadow: var(--shadow-module);
-  transition: border-color var(--transition), box-shadow var(--transition);
-}
-
-.form-section.form-module:hover {
-  border-color: var(--border);
 }
 
 .section-head {
@@ -426,7 +416,7 @@ body {
   outline: none;
   appearance: none;
   -webkit-appearance: none;
-  transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+  transition: border-color var(--transition);
 }
 
 .field-input::placeholder,
@@ -449,8 +439,9 @@ body {
 
 .field-textarea {
   min-height: 108px;
-  resize: vertical;
+  resize: none;
   overflow-y: hidden;
+  field-sizing: content; /* Ô tự cao theo chữ; trình duyệt cũ dùng autoExpandTextarea */
 }
 
 .field.has-error .field-input,
@@ -505,7 +496,7 @@ body {
   background: var(--surface-subtle);
   cursor: pointer;
   user-select: none;
-  transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+  transition: border-color var(--transition);
 }
 
 .radio-card:hover {
@@ -585,7 +576,8 @@ body {
   cursor: pointer;
   user-select: none;
   overflow: hidden;
-  transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition), background var(--transition);
+  /* Thẻ lớn đổi trạng thái tức thì: mỗi khung hình chuyển động là một lần vẽ lại cả thẻ, máy yếu sẽ giật. */
+  will-change: transform;
 }
 
 .service-card input[type="radio"] {
@@ -596,10 +588,6 @@ body {
   pointer-events: none;
 }
 
-.service-card:hover {
-  transform: translateY(-2px);
-}
-
 .service-card:focus-within {
   outline: 2px solid var(--gold-bright);
   outline-offset: 2px;
@@ -607,10 +595,7 @@ body {
 
 /* --- UNIFIED MIDNIGHT NAVY (80% ĐEN) BASE FOR ALL 3 SERVICE CARDS --- */
 .service-card--navy {
-  background:
-    radial-gradient(ellipse 85% 58% at 92% 0%, oklch(0.275 0.052 252 / 0.52), transparent 68%),
-    radial-gradient(ellipse 55% 45% at 0% 100%, oklch(0.32 0.045 74 / 0.12), transparent 72%),
-    linear-gradient(162deg, var(--navy-80) 0%, var(--navy-85) 100%);
+  background: linear-gradient(200deg, oklch(0.20 0.042 253) 0%, var(--navy-80) 34%, var(--navy-85) 100%);
   border: 1px solid oklch(0.80 0.082 75 / 0.24);
   box-shadow: var(--shadow-navy);
   color: var(--on-navy);
@@ -622,20 +607,14 @@ body {
   top: 0; left: 22px; right: 22px;
   height: 2px;
   background: linear-gradient(90deg, transparent, oklch(0.80 0.082 75 / 0.65), transparent);
-  transition: left var(--transition), right var(--transition), opacity var(--transition);
 }
 
 .service-card--navy:hover {
   border-color: oklch(0.80 0.082 75 / 0.52);
-  box-shadow: var(--shadow-navy-hover);
 }
 
-/* Subtle warmer gold radiance for the 6-week flagship card */
+/* Thẻ 6 tuần: viền vàng rõ hơn một chút */
 .service-card--flagship {
-  background:
-    radial-gradient(ellipse 88% 62% at 94% 0%, oklch(0.32 0.055 74 / 0.22), transparent 66%),
-    radial-gradient(ellipse 72% 55% at 10% 100%, oklch(0.28 0.054 252 / 0.42), transparent 70%),
-    linear-gradient(162deg, oklch(0.172 0.033 254) 0%, var(--navy-85) 100%);
   border-color: oklch(0.80 0.082 75 / 0.34);
 }
 
@@ -644,8 +623,7 @@ body {
   border-color: var(--gold-bright);
   box-shadow:
     0 0 0 1.5px var(--gold-bright),
-    0 14px 36px -12px oklch(0.75 0.088 74 / 0.34),
-    0 24px 50px -18px oklch(0.10 0.032 254 / 0.58);
+    var(--shadow-navy);
 }
 
 .service-card--navy.is-selected::before {
@@ -881,8 +859,6 @@ body {
   border: 1px solid oklch(0.80 0.082 75 / 0.42);
   background: oklch(1 0 0 / 0.08);
   color: var(--on-navy);
-  backdrop-filter: blur(8px);
-  transition: background var(--transition), color var(--transition), border-color var(--transition), box-shadow var(--transition);
 }
 
 .service-card--navy:hover .service-card__cta {
@@ -903,10 +879,6 @@ body {
   margin-bottom: 18px;
   padding: 34px 32px 30px;
   border-radius: 22px;
-  background:
-    radial-gradient(ellipse 72% 55% at 96% 0%, oklch(0.36 0.062 74 / 0.24), transparent 64%),
-    radial-gradient(ellipse 68% 58% at 4% 100%, oklch(0.27 0.048 252 / 0.42), transparent 68%),
-    linear-gradient(158deg, oklch(0.145 0.026 254) 0%, oklch(0.115 0.022 254) 100%);
   border: 1px solid oklch(0.80 0.082 75 / 0.42);
 }
 
@@ -1137,12 +1109,10 @@ body {
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: linear-gradient(180deg, var(--gold-bright), var(--gold));
-  transition: top var(--transition), bottom var(--transition), width var(--transition);
 }
 
 .service-card--consult:hover {
   border-color: var(--gold);
-  box-shadow: 0 8px 22px -10px oklch(0.20 0.024 254 / 0.16);
 }
 
 .service-card--consult.is-selected {
@@ -1225,7 +1195,6 @@ body {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   color: var(--ink);
-  backdrop-filter: none;
 }
 
 .service-card--consult:hover .service-card__cta {
@@ -1337,16 +1306,13 @@ body {
   text-transform: uppercase;
   cursor: pointer;
   box-shadow: 0 10px 24px -10px oklch(0.14 0.03 254 / 0.48);
-  transition: background var(--transition), transform var(--transition), box-shadow var(--transition), opacity var(--transition);
+  transition: border-color var(--transition), opacity var(--transition);
 }
 
 .btn:hover:not(:disabled) {
   background: linear-gradient(180deg, oklch(0.25 0.04 254) 0%, var(--navy-85) 100%);
   border-color: var(--gold-bright);
-  box-shadow: 0 14px 30px -10px oklch(0.14 0.03 254 / 0.58);
-  transform: translateY(-1px);
 }
-.btn:active:not(:disabled) { transform: translateY(0); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 

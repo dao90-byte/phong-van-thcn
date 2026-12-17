@@ -607,9 +607,16 @@
     });
   }
 
+  // Trình duyệt mới tự giãn ô bằng CSS (field-sizing), không phải tính lại ở mỗi phím gõ
+  var CSS_SIZES_FIELDS = Boolean(window.CSS && CSS.supports && CSS.supports('field-sizing', 'content'));
+
   function autoExpandTextarea(ta) {
+    if (CSS_SIZES_FIELDS) return;
+    var pageTop = window.pageYOffset;
     ta.style.height = 'auto';
-    ta.style.height = Math.max(108, ta.scrollHeight) + 'px';
+    ta.style.height = Math.max(108, ta.scrollHeight + ta.offsetHeight - ta.clientHeight) + 'px';
+    // Lúc ô co lại để đo, trang ngắn đi và có thể bị kéo lên: trả về đúng chỗ khách đang gõ
+    if (window.pageYOffset !== pageTop) window.scrollTo({ top: pageTop, behavior: 'instant' });
   }
 
   // ==================== MOUNT & EVENTS ====================

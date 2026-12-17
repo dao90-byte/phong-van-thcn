@@ -85,6 +85,7 @@
     speechSupported: false,
     wantVoiceActive: false,
     activeVoiceTarget: null, // { input, btn, label }
+    voiceSession: null, // lượt thu đang mở, kể cả khi vừa bấm dừng và còn chờ kết quả cuối
     recognition: null,
     usedVoiceOnCurrent: false,
     usedTypeOnCurrent: false,
@@ -190,7 +191,6 @@
     el.answerInput.addEventListener('input', onAnswerInput);
     el.savedExtraInput.addEventListener('input', onSavedExtraInput);
     el.extraInput.addEventListener('input', onSavedExtraInput);
-    window.addEventListener('resize', fitAnswerBoxes);
     el.editAnswerBtn.addEventListener('click', onEditAnswer);
 
     el.voiceBtn.addEventListener('click', function () {
@@ -242,6 +242,14 @@
       else leaveSentHash = '';
     });
     window.addEventListener('pagehide', flushBeforeLeave);
+    var lastWidth = window.innerWidth;
+    window.addEventListener('resize', function () {
+      // Bàn phím điện thoại chỉ đổi chiều cao: không kéo trang. Đổi độ rộng thì chữ xuống dòng lại, phải đặt lại vị trí.
+      var widthChanged = window.innerWidth !== lastWidth;
+      lastWidth = window.innerWidth;
+      if (widthChanged && document.body.classList.contains('asking')) showFromQuestion();
+      else fitAnswerBoxes();
+    });
 
     el.skipEvidenceBtn.addEventListener('click', onSkipEvidence);
 
@@ -953,6 +961,8 @@
 
   function openQuestionByIndex(index) {
     stopVoiceIfRunning();
+    // Kết quả nghe về muộn của câu trước không được ghi sang câu mới
+    if (state.voiceSession) state.voiceSession.discard();
     el.voiceStatus.classList.add('hidden');
     var qs = state.session.questions;
     if (!qs.length) {
@@ -1054,8 +1064,35 @@
     updateWordCountDisplay();
     updateHeaderProgress();
     showOnly('viewQuestion');
+    showFromQuestion();
+  }
+
+  var TALK_GAP = 18;
+
+  /** Phần trên cùng cần thấy: câu hỏi đang mở. Ở lượt hỏi bổ sung, câu hỏi cũ và lời vừa kể chỉ giữ lại khi còn đủ chỗ. */
+  function getTalkAnchor() {
+    if (el.evidenceBox.classList.contains('hidden')) return el.qTurn;
+    var more = el.evidenceBox.querySelector('.ask-label');
+    var used = el.viewQuestion.getBoundingClientRect().bottom - el.qTurn.getBoundingClientRect().top;
+    return used + TALK_GAP <= window.innerHeight ? el.qTurn : more;
+  }
+
+  /** Màn hình bắt đầu ngay từ dòng "Câu …" (logo, tên chặng và dãy số nằm phía trên, kéo lên là thấy) để thấy cùng lúc câu hỏi, khung trả lời và nút sang câu, không phải kéo xuống. */
+  function showFromQuestion() {
+    var main = el.viewQuestion.parentNode;
+    var q = getCurrentQuestion();
+    main.style.minHeight = '';
     fitAnswerBoxes();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (q && q.locked) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    var pageTop = window.pageYOffset;
+    var top = Math.max(0, Math.round(getTalkAnchor().getBoundingClientRect().top + pageTop - TALK_GAP));
+    var mainTop = main.getBoundingClientRect().top + pageTop;
+    // Trang phải đủ dài thì câu ngắn mới nằm đúng chỗ như câu dài
+    main.style.minHeight = 'calc(100vh + ' + Math.ceil(top - mainTop) + 'px)';
+    window.scrollTo({ top: top, behavior: 'instant' });
   }
 
   /** Bước kế tiếp theo phần nhỏ; null khi đang xem lại / giai đoạn không chia phần -> dùng điều hướng tuần tự cũ. */
@@ -1114,13 +1151,32 @@
     scheduleDualSave();
   }
 
-  /** Ô trả lời cao theo lời kể để luôn đọc được trọn câu, không phải cuộn bên trong ô. */
+  /**
+   * Ô trả lời cao theo lời kể. Lúc đang trả lời, ô chỉ cao tới mức câu hỏi và nút sang câu vẫn nằm trong màn hình,
+   * dài hơn thì cuộn trong ô. Lúc xem lại, hoặc khi có hai ô, thì hiện trọn câu.
+   */
   function fitAnswerBoxes() {
     [el.answerInput, el.extraInput, el.savedExtraInput].forEach(function (box) {
       if (!box.offsetParent) return;
+      var innerTop = box.scrollTop;
+      box.style.minHeight = '';
       box.style.height = 'auto';
-      box.style.height = box.scrollHeight + 'px';
+      var height = box.scrollHeight;
+      var room = getAnswerRoom(box);
+      box.style.overflowY = height > room ? 'auto' : '';
+      if (height > room) box.style.minHeight = '0';
+      box.style.height = Math.min(height, room) + 'px';
+      box.scrollTop = innerTop;
     });
+  }
+
+  function getAnswerRoom(box) {
+    var alone = box === el.extraInput || (box === el.answerInput && el.savedExtraWrap.classList.contains('hidden'));
+    if (!alone || box.disabled || state.returnToReviewMode) return Infinity;
+    var b = box.getBoundingClientRect();
+    var above = b.top - getTalkAnchor().getBoundingClientRect().top;
+    var below = el.viewQuestion.getBoundingClientRect().bottom - b.bottom;
+    return Math.max(76, Math.floor(window.innerHeight - TALK_GAP - above - below - 12));
   }
 
   function updateWordCountDisplay() {
@@ -1315,7 +1371,7 @@
     setFollowUpMode(true);
     el.nextBtn.textContent = getNextButtonLabel();
     el.extraInput.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showFromQuestion();
   }
 
   // Khách tắt trang khi đang ở câu bổ sung: nhớ lại để lần sau mở đúng câu đó
@@ -1857,7 +1913,13 @@
     startVoiceSession(targetInput, targetBtn, targetLabel);
   }
 
+  /**
+   * Mỗi lượt thu ghi = chữ có sẵn trong ô + phần vừa nghe được.
+   * Khách sửa hoặc xóa chữ khi micro đang mở thì chữ đang có trong ô là gốc mới:
+   * bỏ câu đang nghe dở (nó còn chứa đoạn vừa xóa) rồi nghe lại từ đầu.
+   */
   function startVoiceSession(targetInput, targetBtn, targetLabel) {
+    if (state.voiceSession) state.voiceSession.discard();
     var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     var p = detectPlatformInfo();
     state.wantVoiceActive = true;
@@ -1868,9 +1930,41 @@
 
     var baseText = targetInput.value.trim();
     var committedText = '';
+    var lastWritten = targetInput.value;
+    var current = null;
+    var relaunchTimer = null;
+    var session = { discard: discard };
+    state.voiceSession = session;
+    targetInput.addEventListener('input', onUserEdit);
+
+    function isAlive() {
+      return state.wantVoiceActive && state.voiceSession === session;
+    }
+
+    function dropRecognizer() {
+      clearTimeout(relaunchTimer);
+      var old = current;
+      current = null;
+      if (old) { try { old.abort(); } catch (e) {} }
+    }
+
+    function discard() {
+      dropRecognizer();
+      targetInput.removeEventListener('input', onUserEdit);
+      if (state.voiceSession === session) state.voiceSession = null;
+    }
+
+    function onUserEdit() {
+      dropRecognizer();
+      baseText = targetInput.value.trim();
+      committedText = '';
+      lastWritten = targetInput.value;
+      // Chờ khách sửa xong rồi mới nghe tiếp
+      if (isAlive()) relaunchTimer = setTimeout(launchRecognizer, 400);
+    }
 
     function launchRecognizer() {
-      if (!state.wantVoiceActive) return;
+      if (!isAlive() || current) return;
       var rec = new SpeechRecognition();
       rec.lang = 'vi-VN';
       rec.continuous = !p.isSafari && !p.isMobile;
@@ -1884,6 +1978,8 @@
       };
 
       rec.onresult = function (event) {
+        if (rec !== current) return;
+        if (targetInput.value !== lastWritten) { onUserEdit(); return; }
         var interim = '';
         for (var i = event.resultIndex; i < event.results.length; i++) {
           var t = event.results[i][0].transcript;
@@ -1897,10 +1993,13 @@
         }
         var combined = [baseText, (committedText + sessionFinal + interim).trim()].filter(Boolean).join(' ');
         targetInput.value = combined;
+        lastWritten = targetInput.value;
         updateWordCountDisplay();
+        targetInput.scrollTop = targetInput.scrollHeight;
       };
 
       rec.onerror = function (ev) {
+        if (rec !== current) return;
         var code = (ev && ev.error) || 'unknown';
         if (code === 'no-speech' && state.wantVoiceActive) {
           return;
@@ -1922,20 +2021,19 @@
       };
 
       rec.onend = function () {
-        if (sessionFinal) {
-          committedText += sessionFinal;
-          sessionFinal = '';
+        if (rec !== current) return;
+        current = null;
+        committedText += sessionFinal;
+        sessionFinal = '';
+        if (isAlive()) {
+          relaunchTimer = setTimeout(launchRecognizer, 120);
+          return;
         }
-        if (state.wantVoiceActive && state.activeVoiceTarget && state.activeVoiceTarget.btn === targetBtn) {
-          try {
-            setTimeout(launchRecognizer, 120);
-            return;
-          } catch (e) {}
-        }
-        resetVoiceButtonState();
+        discard();
         scheduleDualSave();
       };
 
+      current = rec;
       state.recognition = rec;
       try {
         rec.start();
@@ -2258,6 +2356,8 @@
     ['viewLoading', 'viewError', 'viewWelcome', 'viewHub', 'viewChapterDone', 'viewQuestion', 'viewBranch', 'viewReview', 'viewDone', 'viewReport'].forEach(function (id) {
       if (el[id]) el[id].classList.toggle('hidden', id !== viewId);
     });
+    if (viewId !== 'viewQuestion') el.viewQuestion.parentNode.style.minHeight = '';
+    document.body.classList.toggle('asking', viewId === 'viewQuestion');
     document.body.classList.toggle('printing-report', viewId === 'viewReport');
   }
 
