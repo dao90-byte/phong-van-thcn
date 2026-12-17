@@ -26,8 +26,14 @@
     { value: 'UNSURE', label: 'Tôi muốn được tư vấn để lựa chọn hình thức phù hợp.' }
   ];
 
+  var FORMAT_OPTIONS = [
+    { value: 'online', label: 'Online', desc: 'Anh chị trả lời trên đường link riêng, vào lúc thuận tiện.' },
+    { value: 'meet', label: 'Gặp trực tiếp', desc: 'Anh chị trò chuyện 1:1 cùng Thuận theo lịch hẹn.' }
+  ];
+
   var ALLOWED_PRONOUNS = ['anh', 'chị', 'khác'];
   var ALLOWED_SERVICES = ['DIAGNOSTIC', 'ARCHITECTURE', 'PERSONAL', 'UNSURE'];
+  var ALLOWED_FORMATS = ['online', 'meet'];
 
   function trimStr(val) {
     return String(val === null || val === undefined ? '' : val).trim();
@@ -97,6 +103,10 @@
         return ALLOWED_SERVICES.indexOf(trimStr(d.interested_service).toUpperCase()) !== -1
           ? ''
           : 'Anh chị vui lòng chọn hình thức quan tâm.';
+      case 'interview_format':
+        return ALLOWED_FORMATS.indexOf(trimStr(d.interview_format)) !== -1
+          ? ''
+          : 'Anh chị vui lòng chọn phỏng vấn online hoặc gặp trực tiếp.';
       case 'privacy_consent':
         return d.privacy_consent === true
           ? ''
@@ -110,7 +120,7 @@
     ['full_name', 'preferred_pronoun', 'preferred_pronoun_other', 'phone', 'email', 'contact_method'],
     ['current_profession', 'desired_outcome', 'main_obstacle', 'implementation_timeline'],
     ['unique_strengths', 'future_vision'],
-    ['interested_service'],
+    ['interested_service', 'interview_format'],
     ['privacy_consent']
   ];
 
@@ -174,6 +184,7 @@
       unique_strengths: q6,
       future_vision: q7,
       interested_service: svc,
+      interview_format: trimStr(d.interview_format),
       privacy_consent: Boolean(d.privacy_consent),
       submitted_at: new Date().toISOString(),
       status: 'new',
@@ -181,6 +192,7 @@
       name: fullName,
       salutation: pronoun,
       service: svc,
+      format: trimStr(d.interview_format),
       source: trimStr(source).toUpperCase() || 'OTHER',
       website: String(website || ''),
       answers: {
@@ -199,6 +211,7 @@
     PRONOUN_OPTIONS: PRONOUN_OPTIONS,
     TIMELINE_OPTIONS: TIMELINE_OPTIONS,
     SERVICE_OPTIONS: SERVICE_OPTIONS,
+    FORMAT_OPTIONS: FORMAT_OPTIONS,
     STEP_FIELDS: STEP_FIELDS,
     isValidEmail: isValidEmail,
     isValidPhone: isValidPhone,

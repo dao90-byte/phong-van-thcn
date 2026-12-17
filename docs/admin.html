@@ -1326,7 +1326,7 @@
       var html = '<div class="page"><button class="back" data-act="screen" data-arg="leads" type="button">‹ Đăng ký mới</button>' +
         '<div class="page-head"><div><h1 class="page-title">' + esc(sal + l.name) + '</h1><p class="page-sub">' + esc(LEAD_TEXT[l.status] || l.status_label) + '. Đăng ký lúc ' + esc(fmtTime(l.created_at)) + '.</p></div>' + btnHtml({ label: 'Xóa đăng ký', act: 'delete-lead', arg: l.lead_id }, 'btn-sec btn-sm') + '</div>';
       if (l.resubmitted_at) {
-        html += '<div class="note note--new row row--between"><span><strong>Vừa đăng ký lại lúc ' + esc(fmtTime(l.resubmitted_at)) + (l.resubmitted_name ? ', ghi tên ' + esc(l.resubmitted_name) : '') + '.</strong> Trùng số điện thoại hoặc email nên được gộp vào đây. Phần mới nằm sau chữ [Bổ sung] trong câu trả lời.</span>' +
+        html += '<div class="note note--new row row--between"><span><strong>Vừa đăng ký lại lúc ' + esc(fmtTime(l.resubmitted_at)) + (l.resubmitted_name ? ', ghi tên ' + esc(l.resubmitted_name) : '') + (l.resubmitted_format ? ', chọn phỏng vấn ' + esc(l.resubmitted_format.toLowerCase()) : '') + '.</strong> Trùng số điện thoại hoặc email nên được gộp vào đây. Phần mới nằm sau chữ [Bổ sung] trong câu trả lời.</span>' +
           (l.status === 'WAIT_DECISION' ? '' : btnHtml({ label: 'Đã xem', act: 'lead-seen', arg: l.lead_id }, 'btn-sec btn-sm')) + '</div>';
       }
 
@@ -1343,7 +1343,7 @@
 
       var qa = Object.keys(LEAD_QUESTION_LABELS).filter(function (k) { return (l.answers || {})[k]; }).map(function (k) { return [LEAD_QUESTION_LABELS[k], l.answers[k]]; })
         .concat((l.extra_answers || []).map(function (x) { return [x.q, x.a]; }));
-      html += '<div class="card section">' + '<div class="line-item stack"><div><div class="li-title">' + esc(l.service_label || 'Chưa chọn dịch vụ') + '</div><div class="li-sub">Biết tới qua ' + esc(l.source_label) + (l.dup_of ? '. Trùng thông tin với khách ' + esc(l.dup_of) : '') + '</div></div>' +
+      html += '<div class="card section">' + '<div class="line-item stack"><div><div class="li-title">' + esc(l.service_label || 'Chưa chọn dịch vụ') + '</div><div class="li-sub">' + (l.format ? 'Phỏng vấn ' + FORMATS[l.format].toLowerCase() + '. ' : '') + 'Biết tới qua ' + esc(l.source_label) + (l.dup_of ? '. Trùng thông tin với khách ' + esc(l.dup_of) : '') + '</div></div>' +
         '<div class="row">' + (l.phone ? '<a class="btn btn-sec btn-sm" href="https://zalo.me/' + esc(String(l.phone).replace(/\D/g, '')) + '" target="_blank" rel="noopener">Zalo ' + esc(l.phone) + '</a>' : '') +
         (l.email ? '<a class="btn btn-sec btn-sm" href="mailto:' + esc(l.email) + '">Email</a>' : '') + '</div></div>' +
         qa.map(function (x) { return '<div class="qa"><div class="qa-q">' + esc(x[0]) + '</div><div class="qa-a" style="margin-left:0">' + linkify(x[1]) + '</div></div>'; }).join('') + '</div>';
@@ -1952,6 +1952,7 @@
           '<div><label class="fld" for="lPhone">Số điện thoại hoặc Zalo</label><input id="lPhone" class="inp" inputmode="tel"></div><div><label class="fld" for="lEmail">Email</label><input id="lEmail" class="inp" type="email"></div>' +
           '<div><label class="fld" for="lSrc">Biết tới qua</label><select id="lSrc" class="inp">' + (L.sources || []).map(function (s) { return '<option value="' + esc(s.key) + '"' + (s.key === 'ZALO' ? ' selected' : '') + '>' + esc(s.label) + '</option>'; }).join('') + '</select></div>' +
           '<div><label class="fld" for="lSvc">Dịch vụ quan tâm</label><select id="lSvc" class="inp"><option value="UNSURE">Chưa rõ, cần tư vấn</option><option value="DIAGNOSTIC">Expert Diagnostic</option><option value="ARCHITECTURE">Expert System Architecture</option><option value="PERSONAL">Personal Architecture</option></select></div>' +
+          '<div><label class="fld" for="lForm">Hình thức phỏng vấn</label><select id="lForm" class="inp"><option value="">Chưa rõ</option><option value="online">Online</option><option value="meet">Gặp trực tiếp</option></select></div>' +
           '<div class="full"><label class="fld" for="lNeed">Khách cần gì</label><textarea id="lNeed" class="inp" placeholder="Có thể dán tin nhắn của khách"></textarea></div></div><div class="form-foot"><span class="err" id="lErr" role="alert"></span><div class="row"><button class="btn btn-primary" type="submit">Lưu đăng ký</button></div></div></form>');
       },
       'lead-undo': function (b, a) { act('ccLeadUndo', { lead_id: a }, b, function () { afterChange('Đã hoàn tác, đăng ký chờ anh chị duyệt lại'); }); },
@@ -2113,7 +2114,7 @@
         });
       },
       'lead-new': function (f, a, btn) {
-        var p = { name: $('lName').value.trim(), salutation: $('lSal').value, phone: $('lPhone').value.trim(), email: $('lEmail').value.trim(), source: $('lSrc').value, service: $('lSvc').value, need: $('lNeed').value.trim() };
+        var p = { name: $('lName').value.trim(), salutation: $('lSal').value, phone: $('lPhone').value.trim(), email: $('lEmail').value.trim(), source: $('lSrc').value, service: $('lSvc').value, format: $('lForm').value, need: $('lNeed').value.trim() };
         if (!p.name || (!p.phone && !p.email) || !p.need) { $('lErr').textContent = 'Cần họ tên, số điện thoại hoặc email, và điều khách cần.'; return; }
         act('ccCreateLead', p, btn, function (r) { closeModal(); S.leadFilter = ''; if (r && r.lead_id) { S.scr = 'lead'; S.leadId = r.lead_id; } afterChange(r && r.duplicate ? 'Người này đã đăng ký, đã gộp thông tin' : 'Đã lưu đăng ký'); });
       },

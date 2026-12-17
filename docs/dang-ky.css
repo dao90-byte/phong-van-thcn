@@ -484,6 +484,11 @@ body {
   gap: 10px;
 }
 
+.radio-group--pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
 .radio-card {
   position: relative;
   display: flex;
@@ -1209,6 +1214,17 @@ body {
   box-shadow: 0 6px 18px -6px oklch(0.14 0.03 254 / 0.42);
 }
 
+.radio-desc {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+.format-pick { margin-top: 28px; }
+.format-pick .field { margin-bottom: 0; }
+
 .service-footer-note {
   margin: 20px 0 0;
   padding-top: 16px;
@@ -1692,7 +1708,7 @@ body {
   .section-head { padding-bottom: 16px; margin-bottom: 20px; }
   .section-heading { font-size: 19px; }
   .field-grid-2 { grid-template-columns: 1fr; gap: 20px; }
-  .radio-group--inline { grid-template-columns: 1fr; }
+  .radio-group--inline, .radio-group--pair { grid-template-columns: 1fr; }
   .service-card { padding: 24px 20px 22px; }
   .service-card__price { font-size: 25px; }
   .service-card--private { padding: 24px 20px 22px; }

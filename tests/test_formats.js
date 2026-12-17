@@ -210,6 +210,23 @@ var paid = ccLeadMarkPaid({ lead_id: l1 });
 assert(client(paid).format === 'online' && client(paid).stages_open.join() === '1,2,3', 'Đăng ký online: nhận tiền xong tạo đúng hồ sơ online');
 mail = env.sentEmails.filter(function (m) { return m.to === 'le@example.com'; }).pop();
 assert(/Bài phỏng vấn online/.test(mail.body) && !/buổi gặp|Chuẩn bị/.test(mail.subject + mail.body), 'Đăng ký online: email chào không nhắc buổi gặp');
+// ---------- Khách tự chọn hình thức trên form ----------
+function form(name, phone, email, fmt) { return dispatchLeadAction_('submit', '', { name: name, phone: phone, email: email, source: 'WEBSITE', format: fmt, answers: { q2: 'Muốn rõ định vị' } }); }
+function byMail(m) { return readLeads_().filter(function (l) { return l.email === m; })[0]; }
+form('Ngô Chọn', '0907770001', 'chon@example.com', 'online');
+assert(byMail('chon@example.com').format === 'online' && buildLeadsSnapshot_().items.filter(function (l) { return l.email === 'chon@example.com'; })[0].format === 'online', 'Form: lựa chọn online vào hồ sơ đăng ký và hiện trong admin');
+form('Ngô Chọn', '0907770001', 'chon@example.com', 'meet');
+assert(byMail('chon@example.com').format === 'meet', 'Form: chưa duyệt mà đăng ký lại thì theo lựa chọn mới');
+ccLeadDecide({ lead_id: byMail('chon@example.com').lead_id, outcome: 'QUALIFIED' });
+assert(byMail('chon@example.com').format === 'meet', 'Form: duyệt mà không đổi thì giữ lựa chọn của khách');
+form('Ngô Chọn Hai', '0907770001', 'chon@example.com', 'online');
+var rs = buildLeadsSnapshot_().items.filter(function (l) { return l.email === 'chon@example.com'; })[0];
+assert(rs.format === 'meet' && rs.resubmitted_format === 'Online' && rs.resubmitted_name === 'Ngô Chọn Hai', 'Form: đã mời thanh toán thì chỉ báo lựa chọn mới, không tự đổi');
+var won = ccLeadMarkPaid({ lead_id: rs.lead_id });
+assert(client(won).format === 'meet' && client(won).stages_open.join() === '1', 'Form: nhận tiền xong tạo hồ sơ đúng hình thức');
+form('Đỗ Cũ', '0907770002', 'cu@example.com');
+form('Đỗ Lạ', '0907770003', 'la@example.com', 'abc');
+assert(byMail('cu@example.com').format === '' && byMail('la@example.com').format === '', 'Form: thiếu hoặc sai hình thức thì để trống cho chuyên gia chọn');
 var l2 = lead('Trần Gặp', '0904445556', 'tran@example.com');
 ccLeadDecide({ lead_id: l2, outcome: 'QUALIFIED', format: 'meet' });
 paid = ccLeadMarkPaid({ lead_id: l2, format: 'online' });

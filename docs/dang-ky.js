@@ -127,7 +127,7 @@
   }
 
   function renderRadioGroup(opts) {
-    var cls = 'radio-group' + (opts.inline ? ' radio-group--inline' : '');
+    var cls = 'radio-group' + (opts.inline ? ' radio-group--inline' : '') + (opts.pair ? ' radio-group--pair' : '');
     return '<div class="field" data-field="' + esc(opts.name) + '">' +
       '<span class="field-label" id="lbl_' + esc(opts.name) + '">' + esc(opts.label) + '<span class="field-req" aria-hidden="true">*</span></span>' +
       '<div class="' + cls + '" role="radiogroup" aria-labelledby="lbl_' + esc(opts.name) + '" aria-describedby="err_' + esc(opts.name) + '">' +
@@ -138,7 +138,7 @@
         return '<label class="radio-card" for="' + esc(rid) + '">' +
           '<input type="radio" id="' + esc(rid) + '" name="' + esc(opts.name) + '" value="' + esc(val) + '">' +
           '<span class="radio-dot" aria-hidden="true"></span>' +
-          '<span class="radio-text">' + esc(lab) + '</span>' +
+          '<span class="radio-text">' + esc(lab) + (o.desc ? '<span class="radio-desc">' + esc(o.desc) + '</span>' : '') + '</span>' +
           '</label>';
       }).join('') +
       '</div>' +
@@ -443,6 +443,14 @@
       '</label>' +
       '<p class="field-error" id="err_interested_service" role="alert"></p>' +
       '</div>' +
+      '<div class="format-pick">' +
+      renderRadioGroup({
+        name: 'interview_format',
+        label: 'Anh chị muốn phỏng vấn theo hình thức nào?',
+        options: V.FORMAT_OPTIONS,
+        pair: true
+      }) +
+      '</div>' +
       '<p class="service-footer-note">Anh chị chỉ thực hiện thanh toán sau khi Thuận đã trao đổi và xác nhận mức độ phù hợp của nhu cầu.</p>' +
       '</section>';
   }
@@ -469,7 +477,7 @@
       '</section>';
   }
 
-  function renderSuccessPage() {
+  function renderSuccessPage(format) {
     return '<div class="success-wrap">' +
       '<div class="success-brand">' +
       '<img class="brand-logo" src="logo-dao-thuan.svg" alt="Đào Thuận — Strategic Thinking &amp; Execution">' +
@@ -485,7 +493,7 @@
       '<p class="success-lead">Cảm ơn anh chị đã dành thời gian chia sẻ những thông tin về bản thân, công việc và định hướng tương lai.</p>' +
       '<p>Thuận đã nhận được thông tin đăng ký của anh chị.</p>' +
       '<p>Thuận sẽ trực tiếp xem xét và đánh giá nhu cầu để hiểu rõ hơn về tình hình hiện tại cũng như những mong muốn của anh chị.</p>' +
-      '<p>Nếu nhận thấy có sự phù hợp, Thuận sẽ chủ động liên hệ để trao đổi thêm và thống nhất thời gian cho buổi phỏng vấn chuyên sâu.</p>' +
+      '<p>Nếu nhận thấy có sự phù hợp, Thuận sẽ chủ động liên hệ để trao đổi thêm và ' + (format === 'online' ? 'gửi anh chị đường link phỏng vấn online' : 'thống nhất thời gian cho buổi phỏng vấn chuyên sâu') + '.</p>' +
       '<p>Thuận tin rằng mỗi người đều có những giá trị riêng đáng được khám phá, phát triển và lan tỏa.</p>' +
       '<p class="success-wish">Hy vọng chúng ta sẽ có cơ hội gặp gỡ và đồng hành cùng nhau trên hành trình kiến tạo thương hiệu cá nhân.</p>' +
       '</div>' +
@@ -529,6 +537,7 @@
       unique_strengths: val('unique_strengths'),
       future_vision: val('future_vision'),
       interested_service: radio('interested_service'),
+      interview_format: radio('interview_format'),
       privacy_consent: Boolean(consent && consent.checked)
     };
   }
@@ -667,7 +676,7 @@
     Array.prototype.forEach.call(form.querySelectorAll('label.service-card'), function (card) {
       card.addEventListener('click', function (ev) {
         var radio = card.querySelector('input[type="radio"]');
-        if (!radio) return;
+        if (!radio || ev.target === radio) return; // chọn bằng bàn phím: để trình duyệt tự xử lý
         ev.preventDefault();
         if (!radio.checked) {
           radio.checked = true;
@@ -738,7 +747,7 @@
         try { localStorage.setItem(STORE_KEY, resp.lead_token); } catch (e) {}
       }
       // SCREEN 02 — Success Page độc lập, chỉ hiện sau khi backend xác nhận đã lưu thành công
-      $('successView').innerHTML = renderSuccessPage();
+      $('successView').innerHTML = renderSuccessPage(data.interview_format);
       showView('successView');
     }).catch(function (e) {
       state.submitting = false;

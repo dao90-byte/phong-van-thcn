@@ -294,6 +294,7 @@ var validData = {
   unique_strengths: '12 năm thiết kế công trình xanh và tư duy hệ thống',
   future_vision: 'Trở thành chuyên gia dẫn dắt tư duy kiến trúc bền vững tại Việt Nam',
   interested_service: 'DIAGNOSTIC',
+  interview_format: 'online',
   privacy_consent: true
 };
 assert(V.validateAll(validData).ok === true, 'IntakeValidation: dữ liệu hợp lệ đủ 7 câu pass toàn bộ');
@@ -309,12 +310,13 @@ assert(!V.validateStep(2, Object.assign({}, validData, { unique_strengths: '' })
 assert(!V.validateStep(2, Object.assign({}, validData, { future_vision: '   ' })).ok, 'IntakeValidation: bắt buộc Q7');
 assert(V.validateStep(3, Object.assign({}, validData, { interested_service: 'PERSONAL' })).ok, 'IntakeValidation: chấp nhận gói PERSONAL (Personal Architecture)');
 assert(!V.validateStep(3, Object.assign({}, validData, { interested_service: '' })).ok, 'IntakeValidation: bắt buộc chọn dịch vụ');
+assert(V.validateStep(3, Object.assign({}, validData, { interview_format: 'meet' })).ok && !V.validateStep(3, Object.assign({}, validData, { interview_format: '' })).ok, 'IntakeValidation: bắt buộc chọn online hoặc gặp trực tiếp');
 assert(!V.validateStep(4, Object.assign({}, validData, { privacy_consent: false })).ok, 'IntakeValidation: bắt buộc đồng ý bảo mật');
 
 var crmPayload = V.buildCrmPayload(validData, 'WEBSITE', '');
 assert(crmPayload.full_name === 'Nguyễn Minh Quân' && crmPayload.preferred_pronoun === 'Cô' && crmPayload.salutation === 'Cô' &&
   crmPayload.unique_strengths === validData.unique_strengths && crmPayload.future_vision === validData.future_vision &&
-  crmPayload.status === 'new' && crmPayload.answers.q6 === validData.unique_strengths && crmPayload.answers.q7 === validData.future_vision,
+  crmPayload.format === 'online' && crmPayload.status === 'new' && crmPayload.answers.q6 === validData.unique_strengths && crmPayload.answers.q7 === validData.future_vision,
   'buildCrmPayload tạo đúng object CRM chuẩn, gán xưng hô Khác cụ thể và trường tương thích Intake.gs');
 
 // Gửi thẳng CRM payload vào backend Intake.gs (không cần truyền trường cũ name/answers)
