@@ -103,7 +103,8 @@ function ccLoadSnapshot() {
       check_3: toBool_(sr.check_3),
       check_4: toBool_(sr.check_4),
       review_note: String(sr.review_note || ''),
-      approved_summary: String(sr.approved_summary || '')
+      approved_summary: String(sr.approved_summary || ''),
+      edit_until: String(sr.edit_until || '').trim()
     });
   });
 
@@ -164,6 +165,7 @@ function ccBootstrap() {
     var activeStage = unlocked.length > 0
       ? Math.max.apply(null, unlocked)
       : (c.stages_open.length > 0 ? Math.max.apply(null, c.stages_open) : 1);
+    activeStage = portalStage_(c, activeStage);
 
     var resolved = resolveClientQuestions_(c, bundle, { includeLive: false, stageFilter: activeStage });
     var allowedMap = {};
@@ -300,7 +302,7 @@ function ccGetClientWorkspace(clientId, stage, round, anonymize) {
     };
   });
 
-  var nextStage = Math.min(stageNum + 1, 4);
+  var nextStage = Math.min(nextStageOf_(client, stageNum), 4);
 
   return {
     client: {
@@ -391,7 +393,7 @@ function ccCreateClient(input) {
       include: '',
       exclude: '',
       branch: tpl.default_branch || '',
-      stages_open: String((input && input.stages_open) || (format === 'online' ? '1|2' : '1')).trim(),
+      stages_open: String((input && input.stages_open) || (format === 'online' ? ONLINE_MERGED_STAGES.join('|') : '1')).trim(),
       stages_locked: '',
       show_probes: false,
       intro: defaultIntro,
@@ -490,6 +492,13 @@ function ccUpdateClient(input) {
   }
 
   if (substate) setJourney_(clientId, { substate: substate });
+  // Chuyên gia mở khóa lại một phần khách online đã gửi: tính lại hạn tự sửa từ bây giờ
+  if (patch.stages_locked !== undefined && isOnlineClient_(before)) {
+    var still = parseStageList_(patch.stages_locked);
+    portalLockedStages_(before).forEach(function (s) {
+      if (still.indexOf(s) === -1 && onlineEditUntil_(before, DEFAULT_ROUND)[s]) ccReopenAnswers({ client_id: clientId, stage: s });
+    });
+  }
 
   var updated = findClientById_(clientId);
   return {
@@ -515,10 +524,11 @@ function applyFormatChange_(client, patch, format) {
     return String(r.client_id || '').trim() === client.client_id && parseInt(r.stage, 10) === 2 &&
       (String(r.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND) === DEFAULT_ROUND && String(r.submitted_at || '').trim();
   });
-  var later = open.filter(function (s) { return s > 2; });
+  // Phần 3 nằm sẵn trong bài online; gặp trực tiếp thì chuyên gia mở riêng sau
+  var later = open.filter(function (s) { return ONLINE_MERGED_STAGES.indexOf(s) === -1; });
   var sub = '';
   if (format === 'online') {
-    open = [1, 2].concat(later);
+    open = mergeStages_(later);
     locked = locked.filter(function (s) { return s !== 1; });
     sub = sentPart2 ? 'S3-SESSION2' : 'S3-PREWORK';
   } else if (sentPart2) {
@@ -752,6 +762,30 @@ function ccSaveStageReview(input) {
   return { ok: true, review: record };
 }
 
+/** Cho khách online sửa tiếp bài đã gửi thêm ONLINE_EDIT_HOURS giờ, tính từ bây giờ. */
+function ccReopenAnswers(input) {
+  var clientId = String((input && input.client_id) || '').trim();
+  var stageNum = parseInt(input && input.stage, 10) || ONLINE_STAGE;
+  var roundStr = String((input && input.round) || DEFAULT_ROUND).trim() || DEFAULT_ROUND;
+  var client = findClientById_(clientId);
+  if (!client) throw new Error('Không tìm thấy khách hàng: ' + clientId);
+  if (!onlineEditUntil_(client, roundStr)[stageNum]) throw new Error('Khách chưa gửi bài này nên chưa cần mở lại.');
+  var until = editDeadline_(Date.now());
+  var lock = scriptLock_();
+  lock.waitLock(10000);
+  try {
+    ensureColumn_(TABS.STAGE_REVIEWS, 'edit_until');
+    upsertRowByHeader_(TABS.STAGE_REVIEWS, { client_id: clientId, round: roundStr, stage: stageNum, edit_until: until }, function (row) {
+      return String(row.client_id || '').trim() === clientId && parseInt(row.stage, 10) === stageNum &&
+        (String(row.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND) === roundStr;
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  logEvent_('INFO', 'ANSWERS_REOPENED', clientId, stageNum, until);
+  return { ok: true, client_id: clientId, stage: stageNum, round: roundStr, edit_until: until };
+}
+
 function ccCompleteAndOpenNextStage(input) {
   var clientId = String((input && input.client_id) || '').trim();
   var stageNum = parseInt(input && input.stage, 10) || 1;
@@ -762,7 +796,7 @@ function ccCompleteAndOpenNextStage(input) {
   if (!client) throw new Error('Không tìm thấy khách hàng: ' + clientId);
 
   var maxStage = getMaxStageForClient_(getStaticBundle_(), client);
-  var nextStage = stageNum < maxStage ? (stageNum + 1) : maxStage;
+  var nextStage = Math.min(nextStageOf_(client, stageNum), maxStage);
   // Khách gặp trực tiếp: duyệt Phần 1 xong thì Phần 2 hỏi trong buổi gặp, không hiện trên link
   var keepClosed = input.open_next === false;
   var newOpen = client.stages_open.slice();
@@ -772,7 +806,7 @@ function ccCompleteAndOpenNextStage(input) {
 
   var newLocked = client.stages_locked.slice();
   if (newLocked.indexOf(stageNum) === -1) newLocked.push(stageNum);
-  if (isOnlineClient_(client) && stageNum === ONLINE_STAGE && newLocked.indexOf(1) === -1) newLocked.push(1);
+  if (isOnlineClient_(client) && stageNum === ONLINE_STAGE) newLocked = mergeStages_(newLocked);
   newLocked.sort(function (a, b) { return a - b; });
 
   var reviewRecord = {

@@ -197,6 +197,11 @@ function setModuleD_(clientId, status, rationale) {
   return updated;
 }
 
+/** Thêm đủ các phần gốc của bài online vào danh sách phần. */
+function mergeStages_(list) {
+  return ONLINE_MERGED_STAGES.concat(list.filter(function (s) { return ONLINE_MERGED_STAGES.indexOf(s) === -1; })).sort(function (a, b) { return a - b; });
+}
+
 /** Mở/khóa phiên trên cổng khách (stages_open / stages_locked trong tab Clients). */
 function setPortalStages_(client, openList, lockedList) {
   upsertRowByHeader_(TABS.CLIENTS, {
@@ -248,12 +253,15 @@ function journeyOnEvent_(clientId, event, data) {
       return j;
 
     case 'SESSION1_DONE':
-      if (v32) setPortalStages_(client, [P.PREWORK, P.DISCOVERY], [P.PREWORK]);
+      if (v32 && !isOnlineClient_(client)) setPortalStages_(client, [P.PREWORK, P.DISCOVERY], [P.PREWORK]);
       return setJourney_(clientId, { substate: 'S3-SESSION2' });
 
     case 'SESSION2_DONE':
     case 'RUN_DIAGNOSIS':
-      if (v32) {
+      if (isOnlineClient_(client)) {
+        // Bài online gồm Phần 1 tới 3: chốt một lần là khóa cả ba, phần mở sau giữ nguyên
+        setPortalStages_(client, mergeStages_(client.stages_open), mergeStages_(client.stages_locked));
+      } else if (v32) {
         // Phần 2 hỏi trong buổi gặp thì chưa từng hiện trên link: chốt xong vẫn để ẩn
         var shown = client.stages_open.indexOf(P.DISCOVERY) !== -1;
         setPortalStages_(client, shown ? [P.PREWORK, P.DISCOVERY] : [P.PREWORK], [P.PREWORK, P.DISCOVERY]);

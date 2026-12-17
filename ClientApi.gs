@@ -95,6 +95,8 @@ function dispatchAdminAction_(adminAction, adminPin, payload) {
         return { ok: true, data: ccSaveStageReview(payload) };
       case 'ccCompleteAndOpenNextStage':
         return { ok: true, data: ccCompleteAndOpenNextStage(payload) };
+      case 'ccReopenAnswers':
+        return { ok: true, data: ccReopenAnswers(payload) };
       default:
         var v5 = dispatchAdminV5_(adminAction, payload);
         if (v5 !== undefined) return { ok: true, data: v5 };
@@ -238,7 +240,9 @@ function handleGetSession_(client, payload) {
   var resolved = resolveClientQuestions_(client, bundle, { includeLive: false });
   var online = isOnlineClient_(client);
   var openStages = portalOpenStages_(client);
-  var lockedStages = portalLockedStages_(client);
+  var lockedStages = portalClosedStages_(client, round);
+  var editUntil = onlineEditUntil_(client, round);
+  portalLockedStages_(client).forEach(function (s) { delete editUntil[s]; });
 
   var mapClientQuestion_ = function (q) {
     var stage = portalStage_(client, q.stage);
@@ -309,7 +313,7 @@ function handleGetSession_(client, payload) {
     if (String(sr.client_id || '').trim() !== client.client_id) return;
     var rowRound = String(sr.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND;
     var stNum = parseInt(sr.stage, 10) || 1;
-    if (online && stNum === 1) return; // khách online không có Phần 1 riêng
+    if (portalStage_(client, stNum) !== stNum) return; // khách online không có Phần 1, Phần 3 riêng
     if (rowRound === round && String(sr.submitted_at || '').trim()) {
       submittedStages[String(stNum)] = String(sr.submitted_at).trim();
     }
@@ -350,6 +354,7 @@ function handleGetSession_(client, payload) {
       questions: safeQuestions,
       responses: responsesMap,
       submitted_stages: submittedStages,
+      edit_until: editUntil,
       approved_summaries: approvedSummaries,
       config: {
         vague_words: parsePipeList_(bundle.config.vague_words),
@@ -450,7 +455,7 @@ function handleSaveAnswer_(client, payload) {
     return { ok: false, code: 'FORBIDDEN_QUESTION', error: 'Câu hỏi này không thuộc phiên phỏng vấn hiện tại.' };
   }
 
-  if (portalLockedStages_(client).indexOf(portalStage_(client, targetQuestion.stage)) !== -1) {
+  if (portalClosedStages_(client, round).indexOf(portalStage_(client, targetQuestion.stage)) !== -1) {
     return { ok: false, code: 'STAGE_LOCKED', error: 'Phần này đã được khóa, chỉ được xem lại.' };
   }
 
@@ -506,11 +511,14 @@ function handleSubmitStage_(client, payload) {
   if (isNaN(stage) || portalOpenStages_(client).indexOf(stage) === -1) {
     return { ok: false, code: 'INVALID_STAGE', error: 'Phần này vừa được cập nhật. Anh chị tải lại trang rồi gửi lại nhé.' };
   }
-  if (portalLockedStages_(client).indexOf(stage) !== -1) {
+  if (portalClosedStages_(client, round).indexOf(stage) !== -1) {
     return { ok: false, code: 'STAGE_LOCKED', error: 'Phần này đã được khóa.' };
   }
 
   var ts = nowIso_();
+  var online = isOnlineClient_(client);
+  var editUntil = online ? onlineEditUntil_(client, round)[stage] || editDeadline_(Date.now()) : '';
+  if (online) ensureColumn_(TABS.STAGE_REVIEWS, 'edit_until');
   var notifyJobId = '';
   var lock = scriptLock_();
   if (!lock.tryLock(10000)) {
@@ -532,12 +540,12 @@ function handleSubmitStage_(client, payload) {
     if (!Object.keys(savedCodes).length) {
       return { ok: false, code: 'EMPTY_STAGE', error: 'Chưa có câu trả lời nào. Anh chị trả lời ít nhất một câu rồi gửi nhé.' };
     }
-    upsertRowByHeader_(TABS.STAGE_REVIEWS, {
+    upsertRowByHeader_(TABS.STAGE_REVIEWS, Object.assign({
       client_id: client.client_id,
       round: round,
       stage: stage,
       submitted_at: ts
-    }, function (row) {
+    }, online ? { edit_until: editUntil } : {}), function (row) {
       return String(row.client_id || '').trim() === client.client_id &&
         (String(row.round || DEFAULT_ROUND).trim() || DEFAULT_ROUND) === round &&
         parseInt(row.stage, 10) === stage;
@@ -573,7 +581,7 @@ function handleSubmitStage_(client, payload) {
   return {
     ok: true,
     data: {
-      stage: stage, round: round, submitted_at: ts,
+      stage: stage, round: round, submitted_at: ts, edit_until: editUntil,
       stages_locked: portalLockedStages_(findClientById_(client.client_id) || client)
     }
   };

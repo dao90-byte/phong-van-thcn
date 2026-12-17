@@ -397,7 +397,7 @@ function buildAiDossier_(clientId, anonymize) {
   allStages.stages_locked = [];
   // Câu thiếu chỉ tính trong phạm vi đang chẩn đoán: v32 = Chuẩn bị · Buổi 1 · Buổi 2, hoặc phần khách đã được mở.
   var openMax = client.stages_open.length ? Math.max.apply(null, client.stages_open) : 1;
-  var missingMax = Math.max(isV32Client_(client) ? V32_DIAGNOSIS_MAX_STAGE : maxStage, openMax);
+  var missingMax = Math.max(isOnlineClient_(client) ? Math.max.apply(null, ONLINE_MERGED_STAGES) : isV32Client_(client) ? V32_DIAGNOSIS_MAX_STAGE : maxStage, openMax);
   var titles = buildStageTitlesMap_(bundle, client);
   var displayName = anonymize ? client.client_id : client.name;
   var interp = anonymize ? { name: client.client_id, field: client.field, salutation: client.salutation } : client;
