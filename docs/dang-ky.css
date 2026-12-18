@@ -564,20 +564,22 @@ body {
   line-height: 1.45;
 }
 
+/* Đang chọn: viền vàng mảnh trên nền ấm, cùng ngôn ngữ với thẻ dịch vụ */
 .radio-card.is-selected {
-  background: var(--surface);
-  border-color: var(--ink);
-  box-shadow: 0 0 0 1px var(--ink), 0 6px 16px -8px oklch(0.20 0.024 254 / 0.16);
+  background: var(--surface-warm);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 0.5px var(--gold);
 }
 
 .radio-card.is-selected .radio-dot {
-  border-color: var(--ink);
-  background: var(--ink);
+  border-color: var(--gold);
+  background: var(--gold);
 }
 .radio-card.is-selected .radio-dot::after { transform: scale(1); }
 
-.radio-card:focus-within {
-  box-shadow: 0 0 0 3px oklch(0.20 0.024 254 / 0.14);
+/* Viền ngoài chỉ hiện khi di chuyển bằng bàn phím */
+.radio-card:has(input:focus-visible) {
+  box-shadow: 0 0 0 3px var(--gold-border);
 }
 
 /* ==================== SECTION 04: UNIFIED MIDNIGHT NAVY (80% ĐEN) SERVICE SUITE ==================== */
@@ -611,7 +613,7 @@ body {
   pointer-events: none;
 }
 
-.service-card:focus-within {
+.service-card:has(input:focus-visible) {
   outline: 2px solid var(--gold-bright);
   outline-offset: 2px;
 }
@@ -1151,9 +1153,9 @@ body {
 }
 
 .service-card--consult.is-selected {
-  border-color: var(--navy-80);
-  background: var(--surface);
-  box-shadow: 0 0 0 1.5px var(--navy-80), 0 12px 26px -12px oklch(0.18 0.024 254 / 0.22);
+  border-color: var(--gold);
+  background: var(--surface-warm);
+  box-shadow: 0 0 0 0.5px var(--gold);
 }
 
 .service-card--consult.is-selected::before {
@@ -1238,11 +1240,11 @@ body {
 }
 
 .service-card--consult.is-selected .service-card__cta {
-  background: var(--navy-80);
-  border-color: var(--navy-80);
-  color: var(--on-navy);
+  background: linear-gradient(135deg, oklch(0.83 0.082 76), var(--gold-rich));
+  border-color: var(--gold-bright);
+  color: var(--navy-85);
   font-weight: 700;
-  box-shadow: 0 6px 18px -6px oklch(0.14 0.03 254 / 0.42);
+  box-shadow: 0 8px 22px -6px oklch(0.80 0.082 75 / 0.48);
 }
 
 .radio-desc {
@@ -1304,8 +1306,8 @@ body {
 }
 
 .consent-box input[type="checkbox"]:checked {
-  background: var(--navy-80);
-  border-color: var(--navy-80);
+  background: var(--gold);
+  border-color: var(--gold);
 }
 
 .consent-box input[type="checkbox"]:checked::after {
@@ -1319,7 +1321,7 @@ body {
 }
 
 .consent-box input[type="checkbox"]:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 
