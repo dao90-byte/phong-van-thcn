@@ -161,7 +161,7 @@
       'welcomePrevSummary', 'welcomePrevSummaryBody',
       'drawerPrevSummary', 'drawerPrevSummaryBody',
       'consentNote', 'consentText', 'startBtn',
-      'viewHub', 'hubBanner', 'hubOverallStat', 'hubChapters', 'hubToReviewBtn',
+      'viewHub', 'hubBanner', 'hubChapters', 'hubToReviewBtn',
       'viewChapterDone', 'chapterDoneTitle', 'chapterDoneNote', 'chapterNextKicker', 'chapterNextTitle', 'chapterNextDesc', 'chapterNextBtn',
       'viewQuestion', 'qPartLabel', 'qPartTitle', 'qNav', 'pauseToast', 'lockedNotice', 'qTurn', 'qNumber', 'qOpening',
       'qContextEcho', 'qContextEchoLabel', 'qContextEchoText', 'qTitle', 'qNotes',
@@ -738,29 +738,23 @@
     el.hubBanner.textContent = txt(message || '');
     el.hubBanner.classList.toggle('hidden', !message);
 
-    var prog = Logic.computeStageProgress(state.session.questions, state.responses, state.activeStage);
-    el.hubOverallStat.textContent = prog.answered + '/' + prog.total + ' câu';
-
     if (gate.allDone) {
-      el.hubChapters.innerHTML = '<div class="hub-chapter-item is-done is-static">' +
-        '<div class="hub-chapter-main">' +
-          '<div class="hub-chapter-title">' + escapeHtml(txt('Anh chị đã hoàn thành cả ' + gate.items.length + ' phần')) + '</div>' +
-          '<p class="hub-chapter-desc">' + escapeHtml(txt('Anh chị xem lại một lượt rồi bấm gửi nhé.')) + '</p>' +
-        '</div></div>';
+      el.hubChapters.innerHTML =
+        '<h1 class="hub-next__title">' + escapeHtml(txt('Anh chị đã hoàn thành cả ' + gate.items.length + ' phần')) + '</h1>' +
+        '<p class="hub-next__desc">' + escapeHtml(txt('Anh chị xem lại một lượt rồi bấm gửi nhé.')) + '</p>' +
+        '<div class="hub-next__line" style="--done:100%"></div>';
     } else {
       var cur = gate.items[gate.currentPos];
       var ch = cur.chapter;
-      el.hubChapters.innerHTML = '<button type="button" class="hub-chapter-item is-next">' +
-        '<div class="hub-chapter-main">' +
-          '<div class="hub-chapter-kicker">Chặng ' + ch.index + '</div>' +
-          '<div class="hub-chapter-title">' + escapeHtml(txt(ch.title)) + '</div>' +
-          '<p class="hub-chapter-desc">' + escapeHtml(txt(ch.subtitle)) + '</p>' +
-        '</div>' +
-        '<div class="hub-chapter-foot">' +
-          '<span class="hub-chapter-meta">' + (cur.answered > 0 ? 'Đã trả lời ' + cur.answered + '/' + cur.total + ' câu' : cur.total + ' câu, khoảng ' + ch.estMinutes + ' phút') + '</span>' +
-          '<span class="hub-chapter-action">' + (cur.answered > 0 ? 'Làm tiếp →' : 'Bắt đầu →') + '</span>' +
-        '</div>' +
-      '</button>';
+      el.hubChapters.innerHTML =
+        '<p class="hub-next__kicker">Chặng ' + ch.index + '</p>' +
+        '<h1 class="hub-next__title">' + escapeHtml(txt(ch.title)) + '</h1>' +
+        '<p class="hub-next__desc">' + escapeHtml(txt(ch.subtitle)) + '</p>' +
+        '<div class="hub-next__line" style="--done:' + Math.round(cur.answered / Math.max(cur.total, 1) * 100) + '%"></div>' +
+        '<div class="hub-next__foot">' +
+          '<span class="hub-next__meta">' + (cur.answered > 0 ? 'Đã trả lời ' + cur.answered + '/' + cur.total + ' câu' : cur.total + ' câu, khoảng ' + ch.estMinutes + ' phút') + '</span>' +
+          '<button type="button" class="btn btn-gold btn-lg">' + (cur.answered > 0 ? 'Làm tiếp →' : 'Bắt đầu →') + '</button>' +
+        '</div>';
       el.hubChapters.querySelector('button').addEventListener('click', function () { openChapter(ch); });
     }
 

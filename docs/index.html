@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Lora:wght@500;600&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="brand-system.css?v=20261216a">
-  <link rel="stylesheet" href="styles.css?v=20261217f">
+  <link rel="stylesheet" href="styles.css?v=20261218c">
 </head>
 <body>
   <!-- Cảnh báo trình duyệt nhúng Zalo / Messenger -->
@@ -154,27 +154,22 @@
     <section id="viewHub" class="hub-shell hidden" aria-label="Phần đang thực hiện">
       <div id="hubBanner" class="hub-celebration hidden" role="status"></div>
 
-      <div class="surface-card hub-card">
-        <div class="hub-head">
-          <div class="muted hub-sub">
-            <p>Anh chị cứ thong thả hoàn thành từng phần nhé!</p>
-            <p>Mọi câu trả lời sẽ được tự động lưu ngay khi anh chị nhập. Anh chị có thể nghỉ ngơi bất cứ khi nào anh chị muốn.</p>
-            <p>Khi quay lại, anh chị chỉ cần mở lại đường link này trên bất kỳ thiết bị nào để tiếp tục. Toàn bộ thông tin đã nhập trước đó vẫn được lưu nguyên vẹn.</p>
-            <p>Anh chị chia sẻ một cách thoải mái nhất có thể nhé. Bởi chất lượng thông tin quan trọng hơn tốc độ hoàn thành.</p>
-            <div class="hub-sign">
-              <p class="success-sign__regards">Thân mến!</p>
-              <p class="success-sign__name">ĐÀO THUẬN</p>
-            </div>
-          </div>
-          <div id="hubOverallStat" class="hub-stat">0/0 câu</div>
+      <div class="surface-card hub-letter">
+        <h2 class="hub-letter__lead">Anh chị cứ thong thả hoàn thành từng phần nhé!</h2>
+        <div class="hub-letter__body">
+          <p>Mọi câu trả lời sẽ được tự động lưu ngay khi anh chị nhập. Anh chị có thể nghỉ ngơi bất cứ khi nào anh chị muốn.</p>
+          <p>Khi quay lại, anh chị chỉ cần mở lại đường link này trên bất kỳ thiết bị nào để tiếp tục. Toàn bộ thông tin đã nhập trước đó vẫn được lưu nguyên vẹn.</p>
+          <p>Anh chị chia sẻ một cách thoải mái nhất có thể nhé. Bởi chất lượng thông tin quan trọng hơn tốc độ hoàn thành.</p>
         </div>
-
-        <div id="hubChapters" class="hub-chapters"></div>
-
-        <div class="hub-footer">
-          <span class="hub-save-note">Tự động lưu liên tục trên máy &amp; hệ thống — tắt trang bất cứ lúc nào không mất bài.</span>
-          <button id="hubToReviewBtn" class="btn btn-primary hidden" type="button">Xem lại &amp; Gửi cho Thuận →</button>
+        <div class="hub-sign">
+          <p class="success-sign__regards">Thân mến!</p>
+          <p class="success-sign__name">ĐÀO THUẬN</p>
         </div>
+      </div>
+
+      <div class="hero-showcase hub-next">
+        <div id="hubChapters"></div>
+        <button id="hubToReviewBtn" class="btn btn-gold btn-lg hidden" type="button">Xem lại &amp; Gửi cho Thuận →</button>
       </div>
     </section>
 
@@ -450,6 +445,6 @@
 
   <script src="config.js?v=20261216a"></script>
   <script src="logic.js?v=20261217a"></script>
-  <script src="app.js?v=20261217d"></script>
+  <script src="app.js?v=20261218a"></script>
 </body>
 </html>
