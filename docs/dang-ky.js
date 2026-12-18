@@ -78,18 +78,12 @@
 
   // ==================== COMPONENTS ====================
 
-  function renderBrandHeader(showReturnLink) {
-    var stored = '';
-    if (showReturnLink) {
-      try { stored = localStorage.getItem(STORE_KEY) || ''; } catch (e) {}
-    }
+  function renderBrandHeader() {
     return '<header class="brand-header">' +
       '<a class="brand-logo-link" href="dang-ky.html" aria-label="Đào Thuận — Personal Brand Architecture">' +
       '<img class="brand-logo" src="logo-dao-thuan.svg" alt="Đào Thuận — Strategic Thinking &amp; Execution">' +
       '</a>' +
-      (stored
-        ? '<a class="brand-return-link" href="#l=' + encodeURIComponent(stored) + '">Xem hồ sơ đã gửi</a>'
-        : '<span class="brand-tag">PERSONAL BRAND ARCHITECTURE</span>') +
+      '<span class="brand-tag">PERSONAL BRAND ARCHITECTURE</span>' +
       '</header>';
   }
 
@@ -97,7 +91,7 @@
     return '<section class="hero">' +
       '<div class="hero-inner">' +
       '<div class="hero-top">' +
-      '<div class="hero-eyebrow-row"><span class="hero-rule" aria-hidden="true"></span><p class="hero-eyebrow">Kết nối cùng Đào Thuận</p></div>' +
+      '<p class="hero-eyebrow">Kết nối cùng Đào Thuận</p>' +
       '</div>' +
       '<h1 class="hero-title">Khởi đầu hành trình <span class="hero-title__line">thương hiệu cá nhân</span></h1>' +
       '<div class="hero-divider" aria-hidden="true"></div>' +
@@ -109,8 +103,11 @@
       '<p class="hero-closing">Anh chị vui lòng dành vài phút hoàn thành biểu mẫu giúp Thuận nhé!</p>' +
       '</div>' +
       '<div class="hero-footer">' +
+      '<div class="hero-sign">' +
+      '<p class="success-sign__regards">Thân mến!</p>' +
+      '<p class="success-sign__name">ĐÀO THUẬN</p>' +
+      '</div>' +
       '<span class="hero-meta hero-meta--full"><span class="hero-meta__dot" aria-hidden="true"></span>THỜI GIAN HOÀN THÀNH: 5–7 PHÚT</span>' +
-      '<span class="hero-sign-mark">ĐÀO THUẬN</span>' +
       '</div>' +
       '</div>' +
       '</section>';
@@ -379,9 +376,9 @@
     var priceArch = formatPriceParts((cfg && cfg.price_architecture) || 29800000);
     var pricePers = formatPriceParts((cfg && cfg.price_personal) || 500000000);
     return '<section class="form-section form-module" id="sec-04">' +
-      '<div class="section-head">' +
+      '<div class="section-head section-head--split">' +
       '<h2 class="section-heading">Giải pháp đồng hành</h2>' +
-      '<p class="section-desc section-desc--lead">Biến chuyên môn thành hệ thống định vị rõ nét, thu hút đúng khách hàng và dễ dàng mở rộng.</p>' +
+      '<p class="section-desc section-desc--lead"><span class="section-desc__line">Biến chuyên môn thành hệ thống định vị rõ nét,</span> <span class="section-desc__line">thu hút đúng khách hàng và dễ dàng mở rộng.</span></p>' +
       '</div>' +
       '<div class="field" data-field="interested_service" role="radiogroup" aria-label="Chọn giải pháp đồng hành" aria-describedby="err_interested_service">' +
       '<div class="service-grid">' +
@@ -499,7 +496,7 @@
       '</div>' +
       '<div class="success-sign">' +
       '<div>' +
-      '<p class="success-sign__regards">Thân mến,</p>' +
+      '<p class="success-sign__regards">Thân mến!</p>' +
       '<p class="success-sign__name">ĐÀO THUẬN</p>' +
       '</div>' +
       '<div class="success-footer">PERSONAL BRAND ARCHITECTURE</div>' +
@@ -637,7 +634,7 @@
       return;
     }
 
-    $('brandHeaderSlot').innerHTML = renderBrandHeader(true);
+    $('brandHeaderSlot').innerHTML = renderBrandHeader();
     $('heroSlot').innerHTML = renderHeroSection();
     $('sec01Slot').innerHTML = renderContactSection();
     $('sec02Slot').innerHTML = renderCurrentSituationSection();
@@ -764,7 +761,7 @@
 
   function loadStatus(token, quiet) {
     clearTimeout(pollTimer);
-    $('statusHeaderSlot').innerHTML = renderBrandHeader(false);
+    $('statusHeaderSlot').innerHTML = renderBrandHeader();
     api('status', token).then(function (v) { renderStatus(token, v); }).catch(function (e) {
       // Lượt tự cập nhật bị rớt mạng: giữ nguyên trang đang xem, lát nữa thử lại
       if (quiet && !e.fromServer) { pollTimer = setTimeout(function () { loadStatus(token, true); }, 30000); return; }

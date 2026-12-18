@@ -153,23 +153,6 @@ body {
   white-space: nowrap;
 }
 
-.brand-return-link {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink);
-  text-decoration: none;
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  transition: border-color var(--transition), background var(--transition);
-  white-space: nowrap;
-}
-.brand-return-link:hover {
-  border-color: var(--gold-border);
-  background: var(--surface-warm);
-}
-
 /* ==================== EXECUTIVE MIDNIGHT NAVY HERO SHOWCASE ==================== */
 .hero {
   position: relative;
@@ -204,47 +187,44 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 28px;
 }
 
-.hero-eyebrow-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.hero-rule {
-  width: 28px;
-  height: 1.5px;
-  background: var(--gold-bright);
-  border-radius: 2px;
-}
-
+/* Khung bo tròn viền vàng mảnh, cùng kiểu với nhãn trên thẻ dịch vụ */
 .hero-eyebrow {
   font-family: var(--font-body);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--gold-bright);
   margin: 0;
+  padding: 7px 16px;
+  border: 1px solid oklch(0.80 0.082 75 / 0.30);
+  border-radius: var(--radius-pill);
+  background: oklch(0.80 0.082 75 / 0.08);
 }
 
+/* Dòng trên nhẹ, làm lời dẫn; dòng dưới là điểm nhấn và luôn nằm trọn một hàng */
 .hero-title {
   font-family: var(--font-body);
-  font-size: 36px;
-  font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.01em;
-  color: var(--gold-bright);
-  margin: 0 0 26px;
-  max-width: 21ch;
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--on-navy);
+  margin: 0 0 28px;
 }
 
-/* "thương hiệu cá nhân" luôn nằm trọn một hàng ở dưới */
 .hero-title__line {
   display: block;
+  margin-top: 5px;
+  font-size: 43px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   white-space: nowrap;
+  color: var(--gold-bright);
 }
 
 .hero-divider {
@@ -317,14 +297,6 @@ body {
   box-shadow: 0 0 0 3px oklch(0.80 0.082 75 / 0.22);
 }
 
-.hero-sign-mark {
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  color: var(--gold-bright);
-}
-
 /* ==================== MODULAR FORM ARCHITECTURE ==================== */
 .form-surface {
   background: transparent;
@@ -380,13 +352,36 @@ body {
   max-width: 62ch;
 }
 
+/* Tiêu đề và câu dẫn trên cùng một hàng ngang, ngăn bằng một nét vàng mảnh */
+.section-head--split {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+.section-head--split .section-heading { flex: none; }
+
 .section-desc--lead {
-  color: var(--ink);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.6;
+  position: relative;
+  margin: 0;
+  padding-left: 30px;
   max-width: none;
-  text-wrap: pretty;
+  font-size: 16.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.section-desc--lead::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 4px; bottom: 4px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--gold-rich), transparent);
+}
+.section-desc__line { display: block; }
+
+@media (max-width: 860px) {
+  .section-head--split { display: block; }
+  .section-desc--lead { margin-top: 12px; padding-left: 16px; font-size: 16px; text-wrap: pretty; }
+  .section-desc__line { display: inline; }
 }
 
 /* ==================== FORM FIELDS ==================== */
@@ -1710,7 +1705,8 @@ body {
   .brand-tag { display: none; }
   .hero { border-radius: 20px; margin-bottom: 22px; }
   .hero-inner { padding: 34px 28px 30px; }
-  .hero-title { font-size: 30px; }
+  .hero-title { font-size: 22px; }
+  .hero-title__line { font-size: 37px; }
   .hero-intro { font-size: 15.5px; }
   .form-section.form-module { padding: 30px 26px; border-radius: 20px; }
   .service-grid { grid-template-columns: 1fr; }
@@ -1735,15 +1731,15 @@ body {
   .brand-logo { height: 34px; }
   .hero { border-radius: 18px; }
   .hero-inner { padding: 28px 20px 24px; }
-  .hero-title { font-size: 25px; margin-bottom: 20px; }
+  .hero-title { font-size: 19px; margin-bottom: 22px; }
+  .hero-title__line { margin-top: 3px; font-size: min(30px, 8vw); }
   .hero-intro { font-size: 15px; line-height: 1.78; }
   .hero-footer { margin-top: 22px; padding-top: 18px; }
-  .hero-sign-mark { display: none; }
+  .hero-footer { flex-direction: column; align-items: flex-start; gap: 20px; }
   #leadForm { gap: 18px; }
   .form-section.form-module { padding: 24px 18px; border-radius: 18px; }
   .section-head { padding-bottom: 16px; margin-bottom: 20px; }
   .section-heading { font-size: 21px; }
-  .section-desc--lead { font-size: 15.5px; }
   .field-grid-2 { grid-template-columns: 1fr; gap: 20px; }
   .radio-group--inline, .radio-group--pair { grid-template-columns: 1fr; }
   .service-card { --card-x: 20px; padding: 24px var(--card-x) 22px; }
