@@ -99,7 +99,7 @@
       '<div class="hero-top">' +
       '<div class="hero-eyebrow-row"><span class="hero-rule" aria-hidden="true"></span><p class="hero-eyebrow">Kết nối cùng Đào Thuận</p></div>' +
       '</div>' +
-      '<h1 class="hero-title">Khởi đầu hành trình thương hiệu cá nhân</h1>' +
+      '<h1 class="hero-title">Khởi đầu hành trình <span class="hero-title__line">thương hiệu cá nhân</span></h1>' +
       '<div class="hero-divider" aria-hidden="true"></div>' +
       '<div class="hero-intro">' +
       '<p class="hero-greeting">Mến chào anh chị,</p>' +
@@ -349,7 +349,7 @@
       '</div>' +
       '</div>' +
       '<div class="service-card__divider" aria-hidden="true"></div>' +
-      '<p class="service-card__desc service-card__desc--wide">Dành cho anh chị mong muốn đầu tư sâu vào sự phát triển toàn diện của bản thân, không chỉ ở hình ảnh và sự nghiệp mà còn ở những nền tảng bên trong tạo nên chất lượng cuộc sống.</p>' +
+      '<p class="service-card__desc">Dành cho anh chị mong muốn đầu tư sâu vào sự phát triển toàn diện của bản thân, không chỉ ở hình ảnh và sự nghiệp mà còn củng cố những nền tảng bên trong tạo nên chiều sâu của thương hiệu và chất lượng cuộc sống.</p>' +
       '<p class="service-card__list-label">Các phương diện tư vấn dự kiến:</p>' +
       '<div class="lifecraft-pillars">' +
       pillars.map(function (p) {
@@ -381,7 +381,7 @@
     return '<section class="form-section form-module" id="sec-04">' +
       '<div class="section-head">' +
       '<h2 class="section-heading">Giải pháp đồng hành</h2>' +
-      '<p class="section-desc">Anh chị có thể lựa chọn hình thức phù hợp với nhu cầu hiện tại hoặc đăng ký trao đổi để được tư vấn thêm.</p>' +
+      '<p class="section-desc section-desc--lead">Biến chuyên môn thành hệ thống định vị rõ nét, thu hút đúng khách hàng và dễ dàng mở rộng.</p>' +
       '</div>' +
       '<div class="field" data-field="interested_service" role="radiogroup" aria-label="Chọn giải pháp đồng hành" aria-describedby="err_interested_service">' +
       '<div class="service-grid">' +
@@ -396,7 +396,7 @@
         priceParts: priceDiag,
         duration: '90 PHÚT · 1:1',
         format: '90 phút làm việc chuyên sâu 1:1.',
-        desc: 'Dành cho anh chị muốn hiểu rõ hiện trạng, xác định những điểm nghẽn và tìm ra hướng phát triển phù hợp.',
+        desc: 'Dành cho anh chị đang muốn nhìn rõ vị thế hiện tại của thương hiệu cá nhân, chỉ đúng những vấn đề khiến mình làm nhiều mà chưa ra kết quả, và xác định hướng đi phù hợp nhất cho giai đoạn tới.',
         listLabel: 'Đầu ra:',
         deliverables: [
           'Hồ sơ đánh giá hiện trạng.',
@@ -411,11 +411,11 @@
         eyebrow: '02 · CORE PROGRAM',
         brandName: 'BLUEPRINT',
         subEn: 'BUILD YOUR EXPERT BUSINESS',
-        tagline: 'Kiến tạo hệ thống chuyên gia.',
+        tagline: 'Kiến tạo mô hình kinh doanh chuyên gia.',
         priceParts: priceArch,
         duration: '6 TUẦN',
         format: 'Chương trình đồng hành trong 6 tuần.',
-        desc: 'Dành cho anh chị muốn xây dựng thương hiệu và hệ thống kinh doanh hoàn thiện.',
+        desc: 'Dành cho anh chị muốn đồng hành xây dựng trọn vẹn từ định vị thương hiệu cá nhân đến hệ thống kinh doanh bền vững.',
         listLabel: 'Phạm vi đồng hành:',
         deliverables: [
           'Định vị thương hiệu cá nhân.',

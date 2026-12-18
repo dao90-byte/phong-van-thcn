@@ -241,6 +241,12 @@ body {
   max-width: 21ch;
 }
 
+/* "thương hiệu cá nhân" luôn nằm trọn một hàng ở dưới */
+.hero-title__line {
+  display: block;
+  white-space: nowrap;
+}
+
 .hero-divider {
   width: 100%;
   height: 1px;
@@ -342,18 +348,26 @@ body {
   box-shadow: var(--shadow-module);
 }
 
+/* Kẻ vàng mảnh mờ dần, cùng kiểu với đường kẻ trong khối mở đầu */
 .section-head {
-  padding-bottom: 22px;
-  margin-bottom: 26px;
-  border-bottom: 1px solid var(--border-subtle);
+  position: relative;
+  padding-bottom: 24px;
+  margin-bottom: 28px;
+}
+.section-head::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold-rich), var(--border-subtle) 45%, var(--border-subtle));
 }
 
 .section-heading {
   font-family: var(--font-body);
-  font-size: 21px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1.3;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--ink);
   margin: 0;
 }
@@ -364,6 +378,15 @@ body {
   font-size: 14.5px;
   line-height: 1.65;
   max-width: 62ch;
+}
+
+.section-desc--lead {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+  max-width: none;
+  text-wrap: pretty;
 }
 
 /* ==================== FORM FIELDS ==================== */
@@ -575,7 +598,8 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: 30px 26px 26px;
+  --card-x: 26px;
+  padding: 30px var(--card-x) 26px;
   border-radius: 20px;
   cursor: pointer;
   user-select: none;
@@ -700,9 +724,9 @@ body {
 }
 
 .service-card__title--brand {
-  font-size: 26px;
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  font-size: 29px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
   line-height: 1.15;
   min-height: 0;
   margin: 0 0 8px;
@@ -778,17 +802,32 @@ body {
 }
 
 .service-card__divider {
-  height: 1px;
-  margin-bottom: 18px;
-  background: linear-gradient(90deg, oklch(0.80 0.082 75 / 0.32), oklch(1 0 0 / 0.08) 70%, transparent);
+  height: 0;
 }
 
+/* Dải sáng nhẹ chạy hết chiều ngang thẻ, kẹp giữa hai đường kẻ vàng mảnh.
+   Chữ giữ nguyên cỡ, độ đậm, màu và thẳng hàng với nội dung trên dưới. */
 .service-card__desc {
+  position: relative;
   font-size: 14px;
   line-height: 1.65;
   color: var(--on-navy-body);
-  margin: 0 0 18px;
+  margin: 0 calc(var(--card-x) * -1) 26px;
+  padding: 22px var(--card-x) 23px;
+  background: linear-gradient(90deg, var(--navy-sheen), oklch(0.285 0.052 252 / 0.14));
+  text-wrap: pretty;
 }
+
+.service-card__desc::before,
+.service-card__desc::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, oklch(0.80 0.082 75 / 0.46) 50%, transparent);
+}
+.service-card__desc::before { top: 0; }
+.service-card__desc::after { bottom: 0; }
 
 .service-card__list-label {
   font-family: var(--font-body);
@@ -881,7 +920,8 @@ body {
 /* --- C. PERSONAL ARCHITECTURE: FULL-WIDTH PRIVATE ADVISORY MONOLITH --- */
 .service-card--private {
   margin-bottom: 18px;
-  padding: 34px 32px 30px;
+  --card-x: 32px;
+  padding: 34px var(--card-x) 30px;
   border-radius: 22px;
   border: 1px solid oklch(0.80 0.082 75 / 0.42);
 }
@@ -920,9 +960,9 @@ body {
 }
 
 .service-card__title--lifecraft {
-  font-size: 30px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
+  font-size: 33px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
   line-height: 1.15;
   min-height: 0;
   margin: 0 0 8px;
@@ -989,10 +1029,6 @@ body {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-
-.service-card__desc--wide {
-  max-width: 66ch;
 }
 
 .lifecraft-pillars {
@@ -1680,7 +1716,7 @@ body {
   .service-grid { grid-template-columns: 1fr; }
   .service-card__brand-block { min-height: 0; }
   .service-card__title { min-height: 0; }
-  .service-card--private { padding: 28px 24px 24px; }
+  .service-card--private { --card-x: 24px; padding: 28px var(--card-x) 24px; }
   .service-card__private-head { flex-direction: column; align-items: flex-start; gap: 16px; }
   .service-card__private-price-wrap { text-align: left; }
   .service-card__price-row--private { justify-content: flex-start; }
@@ -1706,13 +1742,14 @@ body {
   #leadForm { gap: 18px; }
   .form-section.form-module { padding: 24px 18px; border-radius: 18px; }
   .section-head { padding-bottom: 16px; margin-bottom: 20px; }
-  .section-heading { font-size: 19px; }
+  .section-heading { font-size: 21px; }
+  .section-desc--lead { font-size: 15.5px; }
   .field-grid-2 { grid-template-columns: 1fr; gap: 20px; }
   .radio-group--inline, .radio-group--pair { grid-template-columns: 1fr; }
-  .service-card { padding: 24px 20px 22px; }
+  .service-card { --card-x: 20px; padding: 24px var(--card-x) 22px; }
   .service-card__price { font-size: 25px; }
-  .service-card--private { padding: 24px 20px 22px; }
-  .service-card__title--lifecraft { font-size: 22px; letter-spacing: 0.11em; }
+  .service-card--private { --card-x: 20px; padding: 24px var(--card-x) 22px; }
+  .service-card__title--lifecraft { font-size: 29px; letter-spacing: 0.15em; }
   .service-card__price-row--private .service-card__price { font-size: 26px; }
   .service-card--consult { padding: 20px 18px; }
   .success-brand .brand-logo { height: 36px; }
